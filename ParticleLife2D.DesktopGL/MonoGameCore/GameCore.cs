@@ -1,0 +1,82 @@
+﻿using Apos.Shapes;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
+using ParticleLife2D.DesktopGL.MonoGameCore.Input;
+using System;
+
+namespace ParticleLife2D.DesktopGL.MonoGameCore;
+
+public class GameCore : Game
+{
+    private static GameCore _instance;
+
+    public static GameCore Instance => _instance;
+
+    public static GraphicsDeviceManager Graphics { get; private set; }
+    public static new GraphicsDevice GraphicsDevice { get; private set; }
+    public static new ContentManager Content { get; private set; }
+    public static SpriteBatch SpriteBatch { get; private set; }
+    public static ShapeBatch ShapeBatch { get; private set; }
+    public static InputManager Input { get; private set; }
+
+    public GameCore(string title, int width, int height, bool fullScreen = false)
+    {
+        // Ensure that multiple cores are not created.
+        if (_instance != null)
+        {
+            throw new InvalidOperationException("Only a single Core instance can be created");
+        }
+
+        _instance = this;
+
+        // Create GraphicsDeviceManager
+        Graphics = new GraphicsDeviceManager(this)
+        {
+            PreferredBackBufferWidth = width,
+            PreferredBackBufferHeight = height,
+            IsFullScreen = fullScreen,
+            GraphicsProfile = GraphicsProfile.HiDef
+        };
+        Graphics.ApplyChanges();
+
+        // Configure ContentManager
+        Content = base.Content;
+        Content.RootDirectory = "Content";
+
+        Window.Title = title;
+
+        IsMouseVisible = true;
+    }
+
+    protected override void Initialize()
+    {
+        base.Initialize();
+
+        // Initialize GraphicsDevice first
+        GraphicsDevice = base.GraphicsDevice;
+
+        SpriteBatch = new SpriteBatch(GraphicsDevice);
+        ShapeBatch = new ShapeBatch(GraphicsDevice, Content);
+        Input = new InputManager();
+    }
+
+    protected override void UnloadContent()
+    {
+        base.UnloadContent();
+
+        Content.Unload();
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        Input.Update();
+
+        base.Update(gameTime);
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        base.Draw(gameTime);
+    }
+}
