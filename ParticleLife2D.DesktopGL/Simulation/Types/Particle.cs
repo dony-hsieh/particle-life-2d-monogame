@@ -4,7 +4,14 @@ namespace ParticleLife2D.DesktopGL.Simulation.Types;
 
 public class Particle
 {
-    public int ParticleType { get; set; }
+    public int TypeId { get; set; }
     public Vector2 Position { get; set; }
     public Vector2 Velocity { get; set; }
+
+    public Particle(int particleType, Vector2 position, Vector2 velocity)
+    {
+        TypeId = particleType;
+        Position = position;
+        Velocity = velocity;
+    }
 }
