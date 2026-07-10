@@ -4,7 +4,6 @@ using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace ParticleLife2D.DesktopGL.Simulation;
 
@@ -21,99 +20,133 @@ public class Space
     private List<Particle> _particles;
 
     // Space partition
-    private Collections.SpatialHashmap _spatialHashmap;
+    private SpatialHashmap _spatialHashmap;
 
-    // Rule matrices
-    private RuleTable<int> _minInteractionRadii;
-    private RuleTable<int> _maxInteractionRadii;
+    // Rule tables
+    private RuleTable<float> _minInteractionRadii;
+    private RuleTable<float> _maxInteractionRadii;
     private RuleTable<float> _attractionFactors;
 
-    public bool WrappedBoundary { get; set; } = false;
+    // Physics factors
+    private float _timeStepFactor = 0.009f;
+    private float _repulsionFactor = 1.0f;
+    private float _frictionFactor = 0.9f;
+
     public ParticleTypeCollection ParticleTypeCollection => _particleTypeCollection;
     public List<Particle> Particles => _particles;
 
     public Space(int width, int height, int particleTypesCount, int particlesCount)
     {
         _random = Random.Shared;
-
         _width = width;
         _height = height;
-
-        _particles = new List<Particle>(particlesCount);
         _particleTypeCollection = new ParticleTypeCollection();
+        _particles = new List<Particle>(particlesCount);
+        _minInteractionRadii = new RuleTable<float>(particleTypesCount);
+        _maxInteractionRadii = new RuleTable<float>(particleTypesCount);
+        _attractionFactors = new RuleTable<float>(particleTypesCount);
 
         CreateRandomParticleTypes(particleTypesCount);
         CreateRandomParticles(particlesCount);
+        CreateRandomMinInteractionRadii(30.0f, 60.0f);
+        CreateRandomMaxInteractionRadii(90.0f, 150.0f);
+        CreateRandomAttractionFactors(-1.0f, 1.0f);
 
-        // TODO : SpatialHashmap 的 CellSize 設定為為 MaxInteractionRadii 的平均值，
-        // DefaultCellCapacity 設定為 (總粒子數 / 總Cell數)
-        _spatialHashmap = new Collections.SpatialHashmap(width, height, 30, 16);
+        float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValuesCount;
+        int defaultCellCapacity = (int)(
+            Math.Ceiling((double)_height / cellSize) * Math.Ceiling((double)_width / cellSize));
+        _spatialHashmap = new SpatialHashmap(width, height, cellSize, defaultCellCapacity);
     }
 
     public void Update(TimeSpan elapsedTime)
     {
-        float squaredDistance;
-        float force;
-        float minInteractionRadius;
-        float maxInteractionRadius;
-        float attractionFactor;
+        float dt = (float)elapsedTime.TotalMilliseconds * _timeStepFactor;
+        float dx, dy;
+        float accX, accY, force;
+        float distance, distanceSquared;
+        float minInteractionRadius, maxInteractionRadius, attractionFactor;
+        List <SpatialHashCell> neighboringCells = new(9);
+        Particle p1, p2;
 
-        //_spatialHashmap.Initialize(Particles);
+        // Partition with the position of particles
+        _spatialHashmap.Partition(_particles);
 
-        //foreach (Particle p in Particles)
-        //{
-        //    var searchableParticles = _spatialHashmap.GetSearchableParticles(p);
-        //    if (searchableParticles == null) { continue; }
+        // Update particle velocities
+        foreach (SpatialHashCell cell in _spatialHashmap)
+        {
+            if (cell.Count == 0) { continue; }
 
-        //    Vector2 acceleration = Vector2.Zero;
+            // Get neighboring cells of current cell
+            _spatialHashmap.GetNeighboringCellIndices(cell.X, cell.Y, neighboringCells);
 
-        //    foreach (Particle np in searchableParticles)
-        //    {
-        //        if (np == p) { continue; }
+            // Traverse cells -> neighboring_cells -> particles
+            foreach (int pIndex1 in cell)
+            {
+                p1 = _particles[pIndex1];
+                accX = 0; accY = 0;
 
-        //        squaredDistance = Vector2.DistanceSquared(p.Position, np.Position);
-        //        minInteractionRadius = _minInteractionRadii.GetValue(p.TypeId.Id, np.TypeId.Id);
-        //        maxInteractionRadius = _maxInteractionRadii.GetValue(p.TypeId.Id, np.TypeId.Id);
-        //        attractionFactor = _attractionFactors.GetValue(p.TypeId.Id, np.TypeId.Id);
+                foreach (SpatialHashCell nbrCell in neighboringCells)
+                {
+                    foreach (int pIndex2 in nbrCell)
+                    {
+                        if (pIndex2 == pIndex1) { continue; }
+                        p2 = _particles[pIndex2];
 
-        //        if (squaredDistance > maxInteractionRadius * maxInteractionRadius)
-        //        {
-        //            continue;
-        //        }
+                        dx = p2.Position.X - p1.Position.X;
+                        dy = p2.Position.Y - p1.Position.Y;
+                        distanceSquared = dx * dx + dy * dy;
+                        maxInteractionRadius = _maxInteractionRadii[p1.TypeId, p2.TypeId];
 
-        //        force = ComputeForce(
-        //            squaredDistance,
-        //            minInteractionRadius,
-        //            maxInteractionRadius,
-        //            attractionFactor);
+                        // Accumulate accelerations
+                        if (distanceSquared <= maxInteractionRadius * maxInteractionRadius)
+                        {
+                            distance = (float)Math.Sqrt(distanceSquared);
+                            minInteractionRadius = _minInteractionRadii[p1.TypeId, p2.TypeId];
+                            attractionFactor = _attractionFactors[p1.TypeId, p2.TypeId];
+                            force = ComputeForce(distance, attractionFactor, minInteractionRadius, maxInteractionRadius);
+                            accX += force * dx / distance;
+                            accY += force * dy / distance;
+                        }
+                    }
+                }
 
-        //        acceleration += force * (np.Position - p.Position);
-        //    }
+                p1.Velocity = new Vector2(
+                    _frictionFactor * p1.Velocity.X + accX * dt,
+                    _frictionFactor * p1.Velocity.Y + accY * dt);
+            }
+        }
 
-        //    p.Velocity = (_frictionFactor * p.Velocity) + (float)elapsedTime.TotalSeconds * acceleration;
-        //    p.Position += (float)elapsedTime.TotalSeconds * p.Velocity;
+        UpdateParticlePositions(dt);
+    }
 
-        //    if (WrappedBoundary)
-        //    {
-        //        if (p.Position.X > _width)
-        //        {
-        //            p.Position = new Vector2(p.Position.X - _width, p.Position.Y);
-        //        }
-        //        else if (p.Position.X < 0)
-        //        {
-        //            p.Position = new Vector2(p.Position.X + _width, p.Position.Y);
-        //        }
+    private void UpdateParticlePositions(float dt)
+    {
+        float posX, posY;
 
-        //        if (p.Position.Y > _height)
-        //        {
-        //            p.Position = new Vector2(p.Position.X, p.Position.Y - _height);
-        //        }
-        //        else if (p.Position.Y < 0)
-        //        {
-        //            p.Position = new Vector2(p.Position.X, p.Position.Y + _height);
-        //        }
-        //    }
-        //}
+        foreach (Particle p in _particles)
+        {
+            posX = p.Position.X + p.Velocity.X * dt;
+            posY = p.Position.Y + p.Velocity.Y * dt;
+
+            if (posX < 0)
+            {
+                posX = 0;
+            }
+            else if (posX > _width)
+            {
+                posX = _width;
+            }
+            if (posY < 0)
+            {
+                posY = 0;
+            }
+            else if (posY > _height)
+            {
+                posY = _height;
+            }
+
+            p.Position = new Vector2(posX, posY);
+        }
     }
 
     private void CreateRandomParticleTypes(int particleTypesCount)
@@ -140,47 +173,46 @@ public class Space
         }
     }
 
-    public void CreateInteractionRadii()
+    public void CreateRandomMinInteractionRadii(float minValue, float maxValue)
     {
-        int typesCount = _particleTypeCollection.Count;
-        if (typesCount == 0) { return; }
+        int ruleTableCapacity = _particleTypeCollection.Count * _particleTypeCollection.Count;
+        if (ruleTableCapacity == 0) { return; }
 
-        Random rand = new();
-        List<int> radiiValues = [];
-        int i;
+        List<float> radii = new List<float>(ruleTableCapacity);
 
-        // Minimum interaction radii
-        // Range is (30, 60)
-        for (i = 0; i < typesCount * typesCount; i++)
+        for (int i = 0; i < ruleTableCapacity; i++)
         {
-            radiiValues.Add(rand.Next(25, 50+1));
+            radii.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
         }
-        _minInteractionRadii = new RuleTable<int>(typesCount, radiiValues);
-
-        // Maximum interaction radii
-        // Range is (90, 150)
-        radiiValues.Clear();
-        for (i = 0; i < typesCount * typesCount; i++)
-        {
-            radiiValues.Add(rand.Next(100, 150+1));
-        }
-        _maxInteractionRadii = new RuleTable<int>(typesCount, radiiValues);
+        _minInteractionRadii.FillValues(radii);
     }
 
-    public void CreateAttractionFactors()
+    public void CreateRandomMaxInteractionRadii(float minValue, float maxValue)
     {
-        int typesCount = _particleTypeCollection.Count;
-        if (typesCount == 0) { return; }
+        int ruleTableCapacity = _particleTypeCollection.Count * _particleTypeCollection.Count;
+        if (ruleTableCapacity == 0) { return; }
 
-        Random rand = new();
-        List<float> values = [];
+        List<float> radii = new List<float>(ruleTableCapacity);
 
-        // Range is (-1.0, 1.0)
-        for (int i = 0; i < typesCount * typesCount; i++)
+        for (int i = 0; i < ruleTableCapacity; i++)
         {
-            values.Add((float)rand.NextDouble() * 2 + (-1));
+            radii.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
         }
-        _attractionFactors = new RuleTable<float>(typesCount, values);
+        _maxInteractionRadii.FillValues(radii);
+    }
+
+    public void CreateRandomAttractionFactors(float minValue, float maxValue)
+    {
+        int ruleTableCapacity = _particleTypeCollection.Count * _particleTypeCollection.Count;
+        if (ruleTableCapacity == 0) { return; }
+
+        List<float> factors = [];
+
+        for (int i = 0; i < ruleTableCapacity; i++)
+        {
+            factors.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
+        }
+        _attractionFactors.FillValues(factors);
     }
 
     private Vector2 CreateRandomPosition(int edgeOffset = 0)
@@ -190,26 +222,32 @@ public class Space
             _random.Next(edgeOffset, _height - edgeOffset));
     }
 
-    // TODO : 力函數的公式最好還是調整到像素尺度，並且適用平方距離參數
-    private float ComputeForce(float squaredDistance,
-                               float minInteractionRadius,
-                               float maxInteractionRadius,
-                               float attractionFactor)
+    /// <summary>
+    /// Compute the force scalar between two particles
+    /// </summary>
+    /// <param name="distance">Distance between two particles.</param>
+    /// <param name="a">Attraction factor.</param>
+    /// <param name="minRadius">Minimum interaction radius.</param>
+    /// <param name="maxRadius">Maximum interaction radius.</param>
+    /// <returns>Force scalar between two particles.</returns>
+    private float ComputeForce(float distance,
+                               float a,
+                               float minRadius,
+                               float maxRadius)
     {
-        float beta = minInteractionRadius / maxInteractionRadius;
-        float r = squaredDistance / (maxInteractionRadius * maxInteractionRadius);
+        // Repulsion case (particles are too close each other)
+        if (distance <= minRadius)
+        {
+            return _repulsionFactor * (distance / minRadius - 1);
+        }
 
-        if (r < beta)
+        // Attraction case (distance is between minInteractionRadius and maxInteractionRadius)
+        if (minRadius < distance && distance <= maxRadius)
         {
-            return (r / beta) - 1;
+            return a * (1 - Math.Abs(2 * distance - minRadius - maxRadius) / (maxRadius - minRadius));
         }
-        else if (beta < r && r < 1)
-        {
-            return attractionFactor * (1 - (Math.Abs(2 * r - 1 - beta) / (1 - beta)));
-        }
-        else
-        {
-            return 0;
-        }
+
+        // The distance is out of maxRadius
+        return 0;
     }
 }

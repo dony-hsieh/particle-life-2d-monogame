@@ -4,16 +4,23 @@ using ParticleLife2D.DesktopGL.MonoGameCore;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
+using System.Collections.Generic;
 
 namespace ParticleLife2D.DesktopGL;
 
 public class MainGame : GameCore
 {
-    public Space Space { get; private set; }
+    private Space _space;
+    private ParticleTypeCollection _typeCollection;
+    private List<Particle> _particles;
 
-    public MainGame() : base("Particle Life", 1280, 720)
+    private float _particleDrawRadius = 2.5f;
+
+    public MainGame() : base("Particle Life", 1600, 900)
     {
-        Space = new Space(1280, 720, 5, 1200);
+        _space = new Space(1600, 900, 6, 3000);
+        _typeCollection = _space.ParticleTypeCollection;
+        _particles = _space.Particles;
     }
 
     protected override void Initialize()
@@ -29,7 +36,7 @@ public class MainGame : GameCore
     protected override void Update(GameTime gameTime)
     {
         // Main update logics
-        Space.Update(gameTime.ElapsedGameTime);
+        _space.Update(gameTime.ElapsedGameTime);
 
         base.Update(gameTime);
     }
@@ -48,10 +55,9 @@ public class MainGame : GameCore
     {
         ShapeBatch.Begin();
 
-        ParticleTypeCollection typeCollection = Space.ParticleTypeCollection;
-        foreach (Particle p in Space.Particles)
+        foreach (Particle p in _particles)
         {
-            ShapeBatch.FillCircle(p.Position, 1.0f, typeCollection.GetColor(p.TypeId));
+            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _typeCollection.GetColor(p.TypeId));
         }
 
         ShapeBatch.End();
