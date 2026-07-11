@@ -30,13 +30,17 @@ public class GameCore : Game
 
         _instance = this;
 
+        // Unlock frame rate limit
+        IsFixedTimeStep = false;
+
         // Create GraphicsDeviceManager
         Graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = width,
             PreferredBackBufferHeight = height,
             IsFullScreen = fullScreen,
-            GraphicsProfile = GraphicsProfile.HiDef
+            GraphicsProfile = GraphicsProfile.HiDef,
+            SynchronizeWithVerticalRetrace = false
         };
         Graphics.ApplyChanges();
 
