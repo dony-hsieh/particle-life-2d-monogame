@@ -19,7 +19,7 @@ public class MouseInfo
     public Point PositionDelta => CurrentState.Position - PreviousState.Position;
     public int XDelta => CurrentState.X - PreviousState.X;
     public int YDelta => CurrentState.Y - PreviousState.Y;
-    public bool WasMoved => PositionDelta != Point.Zero;
+    public bool WasMoved => XDelta != 0 || YDelta != 0;
     public int ScrollWheel => CurrentState.ScrollWheelValue;
     public int ScrollWheelDelta => CurrentState.ScrollWheelValue - PreviousState.ScrollWheelValue;
 
@@ -137,6 +137,19 @@ public class MouseInfo
             MouseButton.Right => CurrentState.RightButton == ButtonState.Released && PreviousState.RightButton == ButtonState.Pressed,
             MouseButton.XButton1 => CurrentState.XButton1 == ButtonState.Released && PreviousState.XButton1 == ButtonState.Pressed,
             MouseButton.XButton2 => CurrentState.XButton2 == ButtonState.Released && PreviousState.XButton2 == ButtonState.Pressed,
+            _ => false
+        };
+    }
+
+    public bool IsButtonPressing(MouseButton button)
+    {
+        return button switch
+        {
+            MouseButton.Left => CurrentState.LeftButton == ButtonState.Pressed && PreviousState.LeftButton == ButtonState.Pressed,
+            MouseButton.Middle => CurrentState.MiddleButton == ButtonState.Pressed && PreviousState.MiddleButton == ButtonState.Pressed,
+            MouseButton.Right => CurrentState.RightButton == ButtonState.Pressed && PreviousState.RightButton == ButtonState.Pressed,
+            MouseButton.XButton1 => CurrentState.XButton1 == ButtonState.Pressed && PreviousState.XButton1 == ButtonState.Pressed,
+            MouseButton.XButton2 => CurrentState.XButton2 == ButtonState.Pressed && PreviousState.XButton2 == ButtonState.Pressed,
             _ => false
         };
     }

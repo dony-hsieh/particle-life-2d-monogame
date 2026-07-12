@@ -1,27 +1,34 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ParticleLife2D.DesktopGL.MonoGameCore;
+using ParticleLife2D.DesktopGL.MonoGameCore.Input;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace ParticleLife2D.DesktopGL;
 
 public class MainGame : GameCore
 {
+    // Simulation
     private Space _space;
     private ParticleTypeCollection _typeCollection;
     private List<Particle> _particles;
 
-    private FpsHud _fpsHud;
-    private SpriteFont _fpsFont;
-
+    // Simulation parameters
+    private int _randomParticleTypeNumber = 7;
+    private int _particleNumber = 5000;
     private float _particleDrawRadius = 2.5f;
+
+    private FpsHud _fpsHud;
+    private SpriteFont _defaultFont;
+    private Camera2D _camera;
 
     public MainGame() : base("Particle Life", 1600, 900)
     {
-        _space = new Space(1600, 900, 6, 3000);
+        _space = new Space(1600, 900, _randomParticleTypeNumber, _particleNumber);
         _typeCollection = _space.ParticleTypeCollection;
         _particles = _space.Particles;
 
@@ -31,13 +38,16 @@ public class MainGame : GameCore
     protected override void Initialize()
     {
         base.Initialize();
+
+        /* Main initialization logics */
+        _camera = new Camera2D(GraphicsDevice, zoomStep: 0.15f, minZoom: 0.3f, maxZoom: 3.3f);
     }
 
     protected override void LoadContent()
     {
         base.LoadContent();
 
-        _fpsFont = Content.Load<SpriteFont>("Fonts/FpsFont");
+        _defaultFont = Content.Load<SpriteFont>("Fonts/DefaultFont");
     }
 
     protected override void UnloadContent()
@@ -50,7 +60,10 @@ public class MainGame : GameCore
     protected override void Update(GameTime gameTime)
     {
         /* Main update logics */
+        UpdateCamera();
+
         _fpsHud.Update(gameTime);
+
         _space.Update(gameTime.ElapsedGameTime);
 
         base.Update(gameTime);
@@ -62,13 +75,13 @@ public class MainGame : GameCore
 
         /* Main drawing logics */
         // Draw particles
-        ShapeBatch.Begin();
+        ShapeBatch.Begin(view: _camera.GetTransformMatrix());
         DrawParticles();
         ShapeBatch.End();
 
         // Draw FPS hud
         SpriteBatch.Begin();
-        _fpsHud.Draw(SpriteBatch, _fpsFont, new Vector2(0, 0), Color.White);
+        _fpsHud.Draw(SpriteBatch, _defaultFont, new Vector2(0, 0), Color.White);
         SpriteBatch.End();
 
         base.Draw(gameTime);
@@ -79,6 +92,27 @@ public class MainGame : GameCore
         foreach (Particle p in _particles)
         {
             ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _typeCollection.GetColor(p.TypeId));
+        }
+    }
+
+    public void UpdateCamera()
+    {
+        // Zoom of camera
+        if (Input.Mouse.ScrollWheelDelta > 0)
+        {
+            _camera.ZoomIn();
+        }
+        else if (Input.Mouse.ScrollWheelDelta < 0)
+        {
+            _camera.ZoomOut();
+        }
+
+        // Drag movement of camera
+        // TODO : 這個拖曳移動的判斷邏輯需要更嚴謹。
+        if (Input.Mouse.IsButtonPressing(MouseButton.Left))
+        {
+            // 讓 Camera 的位置往滑鼠移動方向的反方向移動
+            _camera.MoveBy(-Input.Mouse.XDelta, -Input.Mouse.YDelta);
         }
     }
 }

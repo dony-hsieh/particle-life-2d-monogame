@@ -28,7 +28,7 @@ public class Space
     private RuleTable<float> _attractionFactors;
 
     // Physics factors
-    private float _timeStepFactor = 0.009f;
+    private float _timeStepFactor = 0.007f;
     private float _repulsionFactor = 1.0f;
     private float _frictionFactor = 0.9f;
 
