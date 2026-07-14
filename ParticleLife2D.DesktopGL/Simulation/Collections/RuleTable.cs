@@ -7,11 +7,11 @@ namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
 public class RuleTable<ValueType> where ValueType : INumber<ValueType>
 {
-    private int _fieldsCount;
+    private int _fieldCount;
     private ValueType[,] _values;
 
-    public int FieldsCount => _fieldsCount;
-    public int ValuesCount => _fieldsCount * _fieldsCount;
+    public int FieldCount => _fieldCount;
+    public int ValueCapacity => _fieldCount * _fieldCount;
     public ValueType Max => GetMax();
     public ValueType Min => GetMin();
     public ValueType Sum => GetSum();
@@ -39,8 +39,8 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         }
 
         // Initialization
-        _fieldsCount = fieldsCount;
-        _values = new ValueType[_fieldsCount, _fieldsCount];
+        _fieldCount = fieldsCount;
+        _values = new ValueType[_fieldCount, _fieldCount];
     }
 
     public RuleTable(int fieldsCount, IEnumerable<ValueType> values)
@@ -52,15 +52,15 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         }
 
         // Initialization
-        _fieldsCount = fieldsCount;
-        _values = new ValueType[_fieldsCount, _fieldsCount];
+        _fieldCount = fieldsCount;
+        _values = new ValueType[_fieldCount, _fieldCount];
         FillValues(values);
     }
 
     public void FillValues(IEnumerable<ValueType> values)
     {
         int valuesCount = values.Count();
-        if (valuesCount > _fieldsCount * _fieldsCount)
+        if (valuesCount > _fieldCount * _fieldCount)
         {
             throw new ArgumentException(
                 "The number of values ​​exceeds the maximum capacity of the table.", nameof(values));
@@ -71,8 +71,8 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
 
         foreach (ValueType value in values)
         {
-            row = index / _fieldsCount;
-            col = index % _fieldsCount;
+            row = index / _fieldCount;
+            col = index % _fieldCount;
             _values[row, col] = value;
             index++;
         }
@@ -80,7 +80,7 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
 
     private void ValidateFieldIndex(int rowFieldIndex, int colFieldIndex)
     {
-        if (rowFieldIndex >= _fieldsCount || colFieldIndex >= _fieldsCount
+        if (rowFieldIndex >= _fieldCount || colFieldIndex >= _fieldCount
             || rowFieldIndex < 0 || colFieldIndex < 0)
         {
             throw new IndexOutOfRangeException("RowFieldIndex and ColFieldIndex are out of bound.");
@@ -91,9 +91,9 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
     {
         ValueType max = _values[0, 0];
 
-        for (int row = 0; row < _fieldsCount; row++)
+        for (int row = 0; row < _fieldCount; row++)
         {
-            for (int col = 0; col < _fieldsCount; col++)
+            for (int col = 0; col < _fieldCount; col++)
             {
                 if (_values[row, col] > max)
                 {
@@ -109,9 +109,9 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
     {
         ValueType min = _values[0, 0];
 
-        for (int row = 0; row < _fieldsCount; row++)
+        for (int row = 0; row < _fieldCount; row++)
         {
-            for (int col = 0; col < _fieldsCount; col++)
+            for (int col = 0; col < _fieldCount; col++)
             {
                 if (_values[row, col] < min)
                 {
@@ -127,9 +127,9 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
     {
         ValueType sum = ValueType.Zero;
 
-        for (int row = 0; row < _fieldsCount; row++)
+        for (int row = 0; row < _fieldCount; row++)
         {
-            for (int col = 0; col < _fieldsCount; col++)
+            for (int col = 0; col < _fieldCount; col++)
             {
                 sum += _values[row, col];
             }

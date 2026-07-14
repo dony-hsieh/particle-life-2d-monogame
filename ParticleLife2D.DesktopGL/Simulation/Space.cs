@@ -26,12 +26,18 @@ public class Space
     private RuleTable<float> _minInteractionRadii;
     private RuleTable<float> _maxInteractionRadii;
     private RuleTable<float> _attractionFactors;
+    private RuleTable<float> _densityWeights;
 
     // Physics factors
-    private float _timeStepFactor = 0.007f;
+    private float _minNonZeroDistanceValue = 0.001f;
+    private float _timeStepFactor = 0.005f;
     private float _repulsionFactor = 1.0f;
     private float _frictionFactor = 0.9f;
+    private float _minDensityThreshold = 30.0f;  // TODO : 評估 DensityThreshold 的適當值
+    private float _maxDensityThreshold = 70.0f;
 
+    public int Width => _width;
+    public int Height => _height;
     public ParticleTypeCollection ParticleTypeCollection => _particleTypeCollection;
     public List<Particle> Particles => _particles;
 
@@ -45,14 +51,16 @@ public class Space
         _minInteractionRadii = new RuleTable<float>(particleTypesCount);
         _maxInteractionRadii = new RuleTable<float>(particleTypesCount);
         _attractionFactors = new RuleTable<float>(particleTypesCount);
+        _densityWeights = new RuleTable<float>(particleTypesCount);
 
         CreateRandomParticleTypes(particleTypesCount);
         CreateRandomParticles(particlesCount);
-        CreateRandomMinInteractionRadii(30.0f, 60.0f);
-        CreateRandomMaxInteractionRadii(90.0f, 150.0f);
-        CreateRandomAttractionFactors(-1.0f, 1.0f);
+        CreateRandomRuleTable(_minInteractionRadii, 30.0f, 60.0f);
+        CreateRandomRuleTable(_maxInteractionRadii, 90.0f, 150.0f);
+        CreateRandomRuleTable(_attractionFactors, -1.0f, 1.0f);
+        CreateDensityWeights();
 
-        float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValuesCount;
+        float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
         int defaultCellCapacity = (int)(
             Math.Ceiling((double)_height / cellSize) * Math.Ceiling((double)_width / cellSize));
         _spatialHashmap = new SpatialHashmap(width, height, cellSize, defaultCellCapacity);
@@ -67,6 +75,7 @@ public class Space
         float minInteractionRadius, maxInteractionRadius, attractionFactor;
         List <SpatialHashCell> neighboringCells = new(9);
         Particle p1, p2;
+        float localDensity, densityRegulationFactor;
 
         // Partition with the position of particles
         _spatialHashmap.Partition(_particles);
@@ -83,7 +92,12 @@ public class Space
             foreach (int pIndex1 in cell)
             {
                 p1 = _particles[pIndex1];
-                accX = 0; accY = 0;
+                accX = 0.0f; accY = 0.0f;
+                localDensity = 0.0f;
+
+                // Compute density regulation factor according to local densities of last frame
+                densityRegulationFactor = ComputeDensityRegulationFactor(
+                    p1.LocalDensity, _minDensityThreshold, _maxDensityThreshold);
 
                 foreach (SpatialHashCell nbrCell in neighboringCells)
                 {
@@ -100,19 +114,35 @@ public class Space
                         // Accumulate accelerations
                         if (distanceSquared <= maxInteractionRadius * maxInteractionRadius)
                         {
-                            distance = (float)Math.Sqrt(distanceSquared);
+                            // The distance cannot be zero
+                            distance = Math.Max((float)Math.Sqrt(distanceSquared), _minNonZeroDistanceValue);
                             minInteractionRadius = _minInteractionRadii[p1.TypeId, p2.TypeId];
                             attractionFactor = _attractionFactors[p1.TypeId, p2.TypeId];
+
+                            // Apply repulsion density factor
+                            if (attractionFactor > 0.0f)
+                            {
+                                attractionFactor *= densityRegulationFactor;
+                            }
+
+                            // Compute force and acceleration 
                             force = ComputeForce(distance, attractionFactor, minInteractionRadius, maxInteractionRadius);
                             accX += force * dx / distance;
                             accY += force * dy / distance;
+
+                            // Accumulate local density
+                            localDensity += (1.0f - distance / maxInteractionRadius) * _densityWeights[p1.TypeId, p2.TypeId];
                         }
                     }
                 }
 
+                // Update velocity
                 p1.Velocity = new Vector2(
                     _frictionFactor * p1.Velocity.X + accX * dt,
                     _frictionFactor * p1.Velocity.Y + accY * dt);
+
+                // Update local density
+                p1.LocalDensity = p1.LocalDensity * 0.2f + localDensity * 0.8f;
             }
         }
 
@@ -149,6 +179,13 @@ public class Space
         }
     }
 
+    private Vector2 CreateRandomPosition(int edgeOffset = 0)
+    {
+        return new Vector2(
+            _random.Next(edgeOffset, _width - edgeOffset),
+            _random.Next(edgeOffset, _height - edgeOffset));
+    }
+
     private void CreateRandomParticleTypes(int particleTypesCount)
     {
         if (particleTypesCount <= 0) { return; }
@@ -169,57 +206,43 @@ public class Space
             _particles.Add(new Particle(
                 _random.Next(typesCount),
                 CreateRandomPosition(edgeOffset: 50),
-                Vector2.Zero));
+                Vector2.Zero,
+                _particleTypeCollection.Count));
         }
     }
 
-    public void CreateRandomMinInteractionRadii(float minValue, float maxValue)
+    private void CreateRandomRuleTable(RuleTable<float> ruleTable, float minValue, float maxValue)
     {
-        int ruleTableCapacity = _particleTypeCollection.Count * _particleTypeCollection.Count;
-        if (ruleTableCapacity == 0) { return; }
+        List<float> values = new(ruleTable.ValueCapacity);
 
-        List<float> radii = new List<float>(ruleTableCapacity);
-
-        for (int i = 0; i < ruleTableCapacity; i++)
+        for (int i = 0; i < ruleTable.ValueCapacity; i++)
         {
-            radii.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
+            values.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
         }
-        _minInteractionRadii.FillValues(radii);
+
+        ruleTable.FillValues(values);
     }
 
-    public void CreateRandomMaxInteractionRadii(float minValue, float maxValue)
+    private void CreateDensityWeights()
     {
-        int ruleTableCapacity = _particleTypeCollection.Count * _particleTypeCollection.Count;
-        if (ruleTableCapacity == 0) { return; }
+        List<float> values = new(_densityWeights.ValueCapacity);
 
-        List<float> radii = new List<float>(ruleTableCapacity);
-
-        for (int i = 0; i < ruleTableCapacity; i++)
+        for (int t1 = 0; t1 < _densityWeights.FieldCount; t1++)
         {
-            radii.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
+            for (int t2 = 0; t2 < _densityWeights.FieldCount; t2++)
+            {
+                if (t1 == t2)
+                {
+                    values.Add(1.0f);
+                }
+                else
+                {
+                    values.Add(0.5f);
+                }
+            }
         }
-        _maxInteractionRadii.FillValues(radii);
-    }
 
-    public void CreateRandomAttractionFactors(float minValue, float maxValue)
-    {
-        int ruleTableCapacity = _particleTypeCollection.Count * _particleTypeCollection.Count;
-        if (ruleTableCapacity == 0) { return; }
-
-        List<float> factors = [];
-
-        for (int i = 0; i < ruleTableCapacity; i++)
-        {
-            factors.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
-        }
-        _attractionFactors.FillValues(factors);
-    }
-
-    private Vector2 CreateRandomPosition(int edgeOffset = 0)
-    {
-        return new Vector2(
-            _random.Next(edgeOffset, _width - edgeOffset),
-            _random.Next(edgeOffset, _height - edgeOffset));
+        _densityWeights.FillValues(values);
     }
 
     /// <summary>
@@ -248,6 +271,27 @@ public class Space
         }
 
         // The distance is out of maxRadius
-        return 0;
+        return 0.0f;
+    }
+
+    private float ComputeDensityRegulationFactor(float localDensity,
+                                                 float minDensityThreshold,
+                                                 float maxDensityThreshold)
+    {
+        // Low density, attraction factor will not be affected
+        if (localDensity < minDensityThreshold)
+        {
+            return 1.0f;
+        }
+
+        // Very high density, attraction factor will decrease to zero
+        if (localDensity >= maxDensityThreshold)
+        {
+            return 0.0f;
+        }
+
+        // High density between minDensityThreshold and maxDensityThreshold,
+        // attraction factor will decrease in proportion
+        return (maxDensityThreshold - localDensity) / (maxDensityThreshold - minDensityThreshold);
     }
 }

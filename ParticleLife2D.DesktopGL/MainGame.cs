@@ -6,7 +6,6 @@ using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System.Collections.Generic;
-using System.Diagnostics;
 
 namespace ParticleLife2D.DesktopGL;
 
@@ -19,7 +18,7 @@ public class MainGame : GameCore
 
     // Simulation parameters
     private int _randomParticleTypeNumber = 7;
-    private int _particleNumber = 5000;
+    private int _particleNumber = 6000;
     private float _particleDrawRadius = 2.5f;
 
     private FpsHud _fpsHud;
@@ -28,7 +27,7 @@ public class MainGame : GameCore
 
     public MainGame() : base("Particle Life", 1600, 900)
     {
-        _space = new Space(1600, 900, _randomParticleTypeNumber, _particleNumber);
+        _space = new Space(1920, 1080, _randomParticleTypeNumber, _particleNumber);
         _typeCollection = _space.ParticleTypeCollection;
         _particles = _space.Particles;
 
@@ -40,7 +39,11 @@ public class MainGame : GameCore
         base.Initialize();
 
         /* Main initialization logics */
-        _camera = new Camera2D(GraphicsDevice, zoomStep: 0.15f, minZoom: 0.3f, maxZoom: 3.3f);
+        _camera = new Camera2D(GraphicsDevice, zoomStep: 0.15f, minZoom: 0.3f, maxZoom: 3.3f)
+        {
+            Position = new Vector2(_space.Width / 2, _space.Height / 2),
+            Zoom = 0.7f,
+        };
     }
 
     protected override void LoadContent()
@@ -76,7 +79,10 @@ public class MainGame : GameCore
         /* Main drawing logics */
         // Draw particles
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
-        DrawParticles();
+        foreach (Particle p in _particles)
+        {
+            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _typeCollection.GetColor(p.TypeId));
+        }
         ShapeBatch.End();
 
         // Draw FPS hud
@@ -85,14 +91,6 @@ public class MainGame : GameCore
         SpriteBatch.End();
 
         base.Draw(gameTime);
-    }
-
-    private void DrawParticles()
-    {
-        foreach (Particle p in _particles)
-        {
-            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _typeCollection.GetColor(p.TypeId));
-        }
     }
 
     public void UpdateCamera()
