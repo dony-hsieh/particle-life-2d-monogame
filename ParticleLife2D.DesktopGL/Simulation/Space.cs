@@ -20,7 +20,7 @@ public class Space
     private List<Particle> _particles;
 
     // Space partition
-    private SpatialHashmap _spatialHashmap;
+    private UniformGrid _uniformGrid;
 
     // Rule tables
     private RuleTable<float> _minInteractionRadii;
@@ -30,11 +30,11 @@ public class Space
 
     // Physics factors
     private float _minNonZeroDistanceValue = 0.001f;
-    private float _timeStepFactor = 0.005f;
+    private float _timeStepFactor = 0.006f;
     private float _repulsionFactor = 1.0f;
     private float _frictionFactor = 0.9f;
-    private float _minDensityThreshold = 30.0f;  // TODO : 評估 DensityThreshold 的適當值
-    private float _maxDensityThreshold = 70.0f;
+    private float _minDensityThreshold = 50.0f;  // TODO : 評估 DensityThreshold 的適當值
+    private float _maxDensityThreshold = 80.0f;
 
     public int Width => _width;
     public int Height => _height;
@@ -61,35 +61,39 @@ public class Space
         CreateDensityWeights();
 
         float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
-        int defaultCellCapacity = (int)(
-            Math.Ceiling((double)_height / cellSize) * Math.Ceiling((double)_width / cellSize));
-        _spatialHashmap = new SpatialHashmap(width, height, cellSize, defaultCellCapacity);
+        _uniformGrid = new UniformGrid(width, height, cellSize, particlesCount);
     }
 
     public void Update(TimeSpan elapsedTime)
     {
+        // Variables for updating velocity
         float dt = (float)elapsedTime.TotalMilliseconds * _timeStepFactor;
         float dx, dy;
         float accX, accY, force;
         float distance, distanceSquared;
         float minInteractionRadius, maxInteractionRadius, attractionFactor;
-        List <SpatialHashCell> neighboringCells = new(9);
-        Particle p1, p2;
         float localDensity, densityRegulationFactor;
+        ReadOnlySpan<int> neighboringCells;
+        Particle p1, p2;
+
+        // Variables for updating position
+        float posX, posY;
 
         // Partition with the position of particles
-        _spatialHashmap.Partition(_particles);
+        _uniformGrid.Partition(_particles, _particles.Count);
 
-        // Update particle velocities
-        foreach (SpatialHashCell cell in _spatialHashmap)
+        /***************************************/
+        /****** Phase 1 : update velocity ******/
+        /***************************************/
+        for (int cellIndex = 0; cellIndex < _uniformGrid.CellCount; cellIndex++)
         {
-            if (cell.Count == 0) { continue; }
+            if (_uniformGrid.GetParticleCountOfCell(cellIndex) == 0) { continue; }
 
             // Get neighboring cells of current cell
-            _spatialHashmap.GetNeighboringCellIndices(cell.X, cell.Y, neighboringCells);
+            neighboringCells = _uniformGrid.GetNeighboringCells(cellIndex);
 
             // Traverse cells -> neighboring_cells -> particles
-            foreach (int pIndex1 in cell)
+            foreach (int pIndex1 in _uniformGrid.GetParticleIndices(cellIndex))
             {
                 p1 = _particles[pIndex1];
                 accX = 0.0f; accY = 0.0f;
@@ -99,13 +103,13 @@ public class Space
                 densityRegulationFactor = ComputeDensityRegulationFactor(
                     p1.LocalDensity, _minDensityThreshold, _maxDensityThreshold);
 
-                foreach (SpatialHashCell nbrCell in neighboringCells)
+                foreach (int nbrCellIndex in neighboringCells)
                 {
-                    foreach (int pIndex2 in nbrCell)
+                    foreach (int pIndex2 in _uniformGrid.GetParticleIndices(nbrCellIndex))
                     {
                         if (pIndex2 == pIndex1) { continue; }
-                        p2 = _particles[pIndex2];
 
+                        p2 = _particles[pIndex2];
                         dx = p2.Position.X - p1.Position.X;
                         dy = p2.Position.Y - p1.Position.Y;
                         distanceSquared = dx * dx + dy * dy;
@@ -136,7 +140,7 @@ public class Space
                     }
                 }
 
-                // Update velocity
+                // Compute new velocity
                 p1.Velocity = new Vector2(
                     _frictionFactor * p1.Velocity.X + accX * dt,
                     _frictionFactor * p1.Velocity.Y + accY * dt);
@@ -146,18 +150,15 @@ public class Space
             }
         }
 
-        UpdateParticlePositions(dt);
-    }
-
-    private void UpdateParticlePositions(float dt)
-    {
-        float posX, posY;
-
+        /***************************************/
+        /****** Phase 2 : update position ******/
+        /***************************************/
         foreach (Particle p in _particles)
         {
             posX = p.Position.X + p.Velocity.X * dt;
             posY = p.Position.Y + p.Velocity.Y * dt;
 
+            // Check bounds
             if (posX < 0)
             {
                 posX = 0;
@@ -274,6 +275,14 @@ public class Space
         return 0.0f;
     }
 
+    /// <summary>
+    /// Compute the factor of density regulation that adjust the strength of attraction factor
+    /// according to the local density of a particle.
+    /// </summary>
+    /// <param name="localDensity">Local density of the particle.</param>
+    /// <param name="minDensityThreshold">Second highest acceptable local density value.</param>
+    /// <param name="maxDensityThreshold">The highest acceptable local density value.</param>
+    /// <returns></returns>
     private float ComputeDensityRegulationFactor(float localDensity,
                                                  float minDensityThreshold,
                                                  float maxDensityThreshold)
