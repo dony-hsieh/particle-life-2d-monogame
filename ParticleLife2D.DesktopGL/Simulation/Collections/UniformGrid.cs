@@ -48,7 +48,7 @@ public class UniformGrid
         _insertionIndices = new int[CellCount];
         _cellBeginIndices = new int[CellCount];
 
-        _neighborIndicies = new int[ComputeNeighborIndiciesCapacity()];
+        _neighborIndicies = new int[9 * CellCount];
         _cellNeighborCounts = new int[CellCount];
         _neighborBeginIndices = new int[CellCount];
 
@@ -144,29 +144,22 @@ public class UniformGrid
         }
     }
 
-    private int ComputeNeighborIndiciesCapacity()
-    {
-        /**
-         * The total number of neighboring cells of all cells is the sum of the following terms :
-         *   Corner cell = 16
-         *   Edge cell(excluding corners) = 12 * (_xCellCount + _yCellCount - 4)
-         *   Center cell = 9 * (_xCellCount - 2) * (_yCellCount - 2)
-         */
-        return 16 + 12 * (_xCellCount + _yCellCount - 4) + 9 * (_xCellCount - 2) * (_yCellCount - 2);
-    }
-
     private void FindNeighbors()
     {
-        int cellIndex, x, y, i;
+        int cellIndex, x, y;
         int cx, cy, xOffset, yOffset;
         int insertionIndex = 0;
-        List<int> neighbors = new(9);
 
         for (cellIndex = 0; cellIndex < CellCount; cellIndex++)
         {
+            // Reset counter and set begin index
+            _cellNeighborCounts[cellIndex] = 0;
+            _neighborBeginIndices[cellIndex] = insertionIndex;
+
             y = cellIndex / _xCellCount;
             x = cellIndex % _xCellCount;
 
+            // Find neighboring cells
             for (yOffset = -1; yOffset <= 1; yOffset++)
             {
                 for (xOffset = -1; xOffset <= 1; xOffset++)
@@ -176,20 +169,12 @@ public class UniformGrid
 
                     if (cy >= 0 && cy < _yCellCount && cx >= 0 && cx < _xCellCount)
                     {
-                        neighbors.Add(cy * _xCellCount + cx);
+                        _neighborIndicies[insertionIndex] = cy * _xCellCount + cx;
+                        _cellNeighborCounts[cellIndex]++;
+                        insertionIndex++;
                     }
                 }
             }
-
-            _cellNeighborCounts[cellIndex] = neighbors.Count;
-            _neighborBeginIndices[cellIndex] = insertionIndex;
-            for (i = 0; i < neighbors.Count; i++)
-            {
-                _neighborIndicies[insertionIndex] = neighbors[i];
-                insertionIndex++;
-            }
-
-            neighbors.Clear();
         }
     }
 }

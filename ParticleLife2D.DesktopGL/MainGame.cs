@@ -5,6 +5,7 @@ using ParticleLife2D.DesktopGL.MonoGameCore.Input;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
+using System;
 using System.Collections.Generic;
 
 namespace ParticleLife2D.DesktopGL;
@@ -15,11 +16,13 @@ public class MainGame : GameCore
     private Space _space;
     private ParticleTypeCollection _typeCollection;
     private List<Particle> _particles;
+    private float _simulationTimeStepCounter;
 
     // Simulation parameters
     private int _randomParticleTypeNumber = 7;
     private int _particleNumber = 6000;
     private float _particleDrawRadius = 2.5f;
+    private float _fixedSimulationTimeStep = 1.0f / 60;
 
     private FpsHud _fpsHud;
     private SpriteFont _defaultFont;
@@ -30,8 +33,6 @@ public class MainGame : GameCore
         _space = new Space(1920, 1080, _randomParticleTypeNumber, _particleNumber);
         _typeCollection = _space.ParticleTypeCollection;
         _particles = _space.Particles;
-
-        _fpsHud = new FpsHud();
     }
 
     protected override void Initialize()
@@ -51,6 +52,7 @@ public class MainGame : GameCore
         base.LoadContent();
 
         _defaultFont = Content.Load<SpriteFont>("Fonts/DefaultFont");
+        _fpsHud = new FpsHud(_defaultFont, new Vector2(10, 10), Color.White);
     }
 
     protected override void UnloadContent()
@@ -67,7 +69,13 @@ public class MainGame : GameCore
 
         _fpsHud.Update(gameTime);
 
-        _space.Update(gameTime.ElapsedGameTime);
+        // Check simulation time step
+        _simulationTimeStepCounter += (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (_simulationTimeStepCounter >= _fixedSimulationTimeStep)
+        {
+            _space.Update(_fixedSimulationTimeStep);
+            _simulationTimeStepCounter -= _fixedSimulationTimeStep;
+        }
 
         base.Update(gameTime);
     }
@@ -87,7 +95,7 @@ public class MainGame : GameCore
 
         // Draw FPS hud
         SpriteBatch.Begin();
-        _fpsHud.Draw(SpriteBatch, _defaultFont, new Vector2(0, 0), Color.White);
+        _fpsHud.Draw(SpriteBatch);
         SpriteBatch.End();
 
         base.Draw(gameTime);

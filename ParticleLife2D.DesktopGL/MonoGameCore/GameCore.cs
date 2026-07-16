@@ -27,11 +27,13 @@ public class GameCore : Game
         {
             throw new InvalidOperationException("Only a single Core instance can be created");
         }
-
         _instance = this;
 
-        // Unlock frame rate limit
+        // Set to variable step time
         IsFixedTimeStep = false;
+
+        // Prevent sleeping when the game window is out of focus
+        InactiveSleepTime = TimeSpan.Zero;
 
         // Create GraphicsDeviceManager
         Graphics = new GraphicsDeviceManager(this)

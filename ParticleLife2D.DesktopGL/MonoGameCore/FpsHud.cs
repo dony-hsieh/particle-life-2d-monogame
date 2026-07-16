@@ -4,50 +4,52 @@ using Microsoft.Xna.Framework.Graphics;
 namespace ParticleLife2D.DesktopGL.MonoGameCore;
 
 public class FpsHud
-{
-    public double _updateInterval = 1.0f;  // Determine the time interval of hud update.
-    private double _drawnFrames = 0.0;  // Accumulate the number of drawn frames in the update interval.
-    private double _updateCalls = 0.0;  // Accumulate the number of calls of Update() method in the update interval.
+{ 
+    private double _drawCounter = 0.0;  // Accumulate the number of drawn frames in the update interval.
+    private double _updateCounter = 0.0;  // Accumulate the number of calls of Update() method in the update interval.
     private double _totalElapsed = 0.0;
-    public string _text = "";
+    private string _text = "";
+
+    public SpriteFont Font { get; set; }
+    public Vector2 Position { get; set; }
+    public Color Color { get; set; }
 
     /// <summary>
-    /// Determine the time interval of hud update.
-    /// The unit is seconds.
+    /// // Determine the time interval of hud update.
     /// </summary>
-    public double UpdateInterval
+    public double UpdateInterval { get; set; }
+
+    public FpsHud(SpriteFont font, Vector2 position, Color color, double updateInterval = 1.0)
     {
-        get => _updateInterval;
-        set => _updateInterval = value;
+        Font = font;
+        Position = position;
+        Color = color;
+        UpdateInterval = updateInterval;
     }
 
-    /// <summary>
-    /// The msgFrequency here is the reporting time to update the message.
-    /// </summary>
     public void Update(GameTime gameTime)
     {
         _totalElapsed += gameTime.ElapsedGameTime.TotalSeconds;
 
-        if (_totalElapsed >= _updateInterval)
+        if (_totalElapsed >= UpdateInterval)
         {
             // Update text
-            _text = $" Fps: {(_drawnFrames / _totalElapsed):F6}"
-                + $"\n Elapsed time: {_totalElapsed:F6}"
-                + $"\n Updates: {_updateCalls}"
-                + $"\n Frames: {_drawnFrames}";
+            _text = $"Fps : {(_drawCounter / _totalElapsed):F6}"
+                + $"\nElapsed time : {_totalElapsed:F6}"
+                + $"\nUpdates / Draws : {_updateCounter} / {_drawCounter}";
 
             // Reset accumulations
-            _totalElapsed = 0;
-            _drawnFrames = 0;
-            _updateCalls = 0;
+            _totalElapsed -= UpdateInterval;
+            _drawCounter = 0;
+            _updateCounter = 0;
         }
 
-        _updateCalls++;
+        _updateCounter++;
     }
 
-    public void Draw(SpriteBatch spriteBatch, SpriteFont font, Vector2 displayPosition, Color fontColor)
+    public void Draw(SpriteBatch spriteBatch)
     {
-        spriteBatch.DrawString(font, _text, displayPosition, fontColor);
-        _drawnFrames++;
+        spriteBatch.DrawString(Font, _text, Position, Color);
+        _drawCounter++;
     }
 }

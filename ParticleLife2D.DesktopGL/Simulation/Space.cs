@@ -30,7 +30,7 @@ public class Space
 
     // Physics factors
     private float _minNonZeroDistanceValue = 0.001f;
-    private float _timeStepFactor = 0.006f;
+    private float _timeStepFactor = 6.0f;
     private float _repulsionFactor = 1.0f;
     private float _frictionFactor = 0.9f;
     private float _minDensityThreshold = 50.0f;  // TODO : 評估 DensityThreshold 的適當值
@@ -64,10 +64,9 @@ public class Space
         _uniformGrid = new UniformGrid(width, height, cellSize, particlesCount);
     }
 
-    public void Update(TimeSpan elapsedTime)
+    public void Update(float dt)
     {
         // Variables for updating velocity
-        float dt = (float)elapsedTime.TotalMilliseconds * _timeStepFactor;
         float dx, dy;
         float accX, accY, force;
         float distance, distanceSquared;
@@ -78,6 +77,9 @@ public class Space
 
         // Variables for updating position
         float posX, posY;
+
+        // Adjust the scale of deltatime
+        dt *= _timeStepFactor;
 
         // Partition with the position of particles
         _uniformGrid.Partition(_particles, _particles.Count);
