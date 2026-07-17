@@ -33,7 +33,7 @@ public class Space
     private float _timeStepFactor = 6.0f;
     private float _repulsionFactor = 1.0f;
     private float _frictionFactor = 0.9f;
-    private float _minDensityThreshold = 50.0f;  // TODO : 評估 DensityThreshold 的適當值
+    private float _minDensityThreshold = 50.0f;
     private float _maxDensityThreshold = 80.0f;
 
     public int Width => _width;

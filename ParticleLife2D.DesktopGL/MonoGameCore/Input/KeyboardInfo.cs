@@ -1,9 +1,12 @@
 ﻿using Microsoft.Xna.Framework.Input;
+using System;
 
 namespace ParticleLife2D.DesktopGL.MonoGameCore.Input;
 
 public class KeyboardInfo
 {
+    public static Keys[] AllKeyValues => Enum.GetValues<Keys>();
+
     public KeyboardState PreviousState { get; private set; }
     public KeyboardState CurrentState { get; private set; }
 

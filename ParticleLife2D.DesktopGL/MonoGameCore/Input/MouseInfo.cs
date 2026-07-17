@@ -22,6 +22,8 @@ public class MouseInfo
     public bool WasMoved => XDelta != 0 || YDelta != 0;
     public int ScrollWheel => CurrentState.ScrollWheelValue;
     public int ScrollWheelDelta => CurrentState.ScrollWheelValue - PreviousState.ScrollWheelValue;
+    public int HorizontalScrollWheel => CurrentState.HorizontalScrollWheelValue;
+    public int HorizontalScrollWheelDelta => CurrentState.HorizontalScrollWheelValue - PreviousState.HorizontalScrollWheelValue;
 
     public Point Position
     {

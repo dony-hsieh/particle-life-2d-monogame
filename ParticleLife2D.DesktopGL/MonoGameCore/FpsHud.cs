@@ -10,7 +10,7 @@ public class FpsHud
     private double _totalElapsed = 0.0;
     private string _text = "";
 
-    public SpriteFont Font { get; set; }
+    public SpriteFont? Font { get; set; }
     public Vector2 Position { get; set; }
     public Color Color { get; set; }
 
@@ -51,5 +51,10 @@ public class FpsHud
     {
         spriteBatch.DrawString(Font, _text, Position, Color);
         _drawCounter++;
+    }
+
+    public void Dispose()
+    {
+        Font = null;
     }
 }
