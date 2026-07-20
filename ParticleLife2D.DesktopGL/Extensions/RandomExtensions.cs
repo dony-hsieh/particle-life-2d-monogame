@@ -16,5 +16,15 @@ public static class RandomExtensions
         {
             return new Color(random.Next(256), random.Next(256), random.Next(256), random.Next(256));
         }
+
+        public double NextDouble(int minValue, int maxValue)
+        {
+            return random.NextDouble() * (maxValue - minValue) + minValue;
+        }
+
+        public double NextDouble(float minValue, float maxValue)
+        {
+            return random.NextDouble() * (maxValue - minValue) + minValue;
+        }
     }
 }

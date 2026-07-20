@@ -11,7 +11,7 @@ public class Particle
     public Vector2 Velocity { get; set; }
     public float LocalDensity { get; set; }
 
-    public Particle(int particleType, Vector2 position, Vector2 velocity, int particleTypesCount)
+    public Particle(int particleType, Vector2 position, Vector2 velocity)
     {
         TypeId = particleType;
         Position = position;

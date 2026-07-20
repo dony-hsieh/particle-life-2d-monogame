@@ -80,8 +80,10 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
 
     private void ValidateFieldIndex(int rowFieldIndex, int colFieldIndex)
     {
-        if (rowFieldIndex >= _fieldCount || colFieldIndex >= _fieldCount
-            || rowFieldIndex < 0 || colFieldIndex < 0)
+        if (rowFieldIndex >= _fieldCount
+            || colFieldIndex >= _fieldCount
+            || rowFieldIndex < 0
+            || colFieldIndex < 0)
         {
             throw new IndexOutOfRangeException("RowFieldIndex and ColFieldIndex are out of bound.");
         }

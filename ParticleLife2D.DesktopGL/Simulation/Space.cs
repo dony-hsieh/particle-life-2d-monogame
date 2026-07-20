@@ -1,5 +1,4 @@
 ﻿using Microsoft.Xna.Framework;
-using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System;
@@ -9,8 +8,6 @@ namespace ParticleLife2D.DesktopGL.Simulation;
 
 public class Space
 {
-    private Random _random;
-
     // Space info
     private int _width;
     private int _height;
@@ -44,29 +41,27 @@ public class Space
     public ParticleTypeCollection ParticleTypeCollection => _particleTypeCollection;
     public List<Particle> Particles => _particles;
 
-    public Space(int width, int height, int particleTypesCount, int particlesCount)
+    public Space(int width, int height, int particleTypeNumber, int particleNumber)
     {
-        _random = Random.Shared;
         _width = width;
         _height = height;
         _halfWidth = width / 2;
         _halfHeight = height / 2;
-        _particleTypeCollection = new ParticleTypeCollection();
-        _particles = new List<Particle>(particlesCount);
-        _minInteractionRadii = new RuleTable<float>(particleTypesCount);
-        _maxInteractionRadii = new RuleTable<float>(particleTypesCount);
-        _attractionFactors = new RuleTable<float>(particleTypesCount);
-        _densityWeights = new RuleTable<float>(particleTypesCount);
 
-        CreateRandomParticleTypes(particleTypesCount);
-        CreateRandomParticles(particlesCount);
-        CreateRandomRuleTable(_minInteractionRadii, 30.0f, 60.0f);
-        CreateRandomRuleTable(_maxInteractionRadii, 90.0f, 150.0f);
-        CreateRandomRuleTable(_attractionFactors, -1.0f, 1.0f);
+        _particleTypeCollection = Randomizer.CreateParticleTypeCollection(particleTypeNumber);
+        _particles = Randomizer.CreateParticles(particleNumber, _particleTypeCollection, _width, _height);
+        _minInteractionRadii = new RuleTable<float>(particleTypeNumber);
+        _maxInteractionRadii = new RuleTable<float>(particleTypeNumber);
+        _attractionFactors = new RuleTable<float>(particleTypeNumber);
+        _densityWeights = new RuleTable<float>(particleTypeNumber);
+
+        Randomizer.FillRuleTable(_minInteractionRadii, 30.0f, 60.0f);
+        Randomizer.FillRuleTable(_maxInteractionRadii, 90.0f, 150.0f);
+        Randomizer.FillRuleTable(_attractionFactors, -1.0f, 1.0f);
         CreateDensityWeights();
 
         float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
-        _uniformGrid = new UniformGrid(width, height, cellSize, particlesCount)
+        _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber)
         {
             WrappedBoundary = _wrappedBoundary
         };
@@ -196,50 +191,6 @@ public class Space
 
             p.Position = new Vector2(posX, posY);
         }
-    }
-
-    private Vector2 CreateRandomPosition(int edgeOffset = 0)
-    {
-        return new Vector2(
-            _random.Next(edgeOffset, _width - edgeOffset),
-            _random.Next(edgeOffset, _height - edgeOffset));
-    }
-
-    private void CreateRandomParticleTypes(int particleTypesCount)
-    {
-        if (particleTypesCount <= 0) { return; }
-
-        for (int i = 0; i < particleTypesCount; i++)
-        {
-            _particleTypeCollection.AddNewType(_random.NextColor());
-        }
-    }
-
-    private void CreateRandomParticles(int particlesCount)
-    {
-        int typesCount = _particleTypeCollection.Count;
-        if (particlesCount <= 0 || typesCount == 0) { return; }
-
-        for (int i = 0; i < particlesCount; i++)
-        {
-            _particles.Add(new Particle(
-                _random.Next(typesCount),
-                CreateRandomPosition(edgeOffset: 50),
-                Vector2.Zero,
-                _particleTypeCollection.Count));
-        }
-    }
-
-    private void CreateRandomRuleTable(RuleTable<float> ruleTable, float minValue, float maxValue)
-    {
-        List<float> values = new(ruleTable.ValueCapacity);
-
-        for (int i = 0; i < ruleTable.ValueCapacity; i++)
-        {
-            values.Add((float)_random.NextDouble() * (maxValue - minValue) + minValue);
-        }
-
-        ruleTable.FillValues(values);
     }
 
     private void CreateDensityWeights()
