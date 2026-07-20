@@ -11,9 +11,12 @@ public class Space
 {
     private Random _random;
 
-    // Space size
+    // Space info
     private int _width;
     private int _height;
+    private int _halfWidth;
+    private int _halfHeight;
+    private bool _wrappedBoundary = true;
 
     // Particle collections
     private ParticleTypeCollection _particleTypeCollection;
@@ -33,8 +36,8 @@ public class Space
     private float _timeStepFactor = 6.0f;
     private float _repulsionFactor = 1.0f;
     private float _frictionFactor = 0.9f;
-    private float _minDensityThreshold = 50.0f;
-    private float _maxDensityThreshold = 80.0f;
+    private float _minDensityThreshold = 50.0f;  // 50.0f
+    private float _maxDensityThreshold = 80.0f;  // 80.0f
 
     public int Width => _width;
     public int Height => _height;
@@ -46,6 +49,8 @@ public class Space
         _random = Random.Shared;
         _width = width;
         _height = height;
+        _halfWidth = width / 2;
+        _halfHeight = height / 2;
         _particleTypeCollection = new ParticleTypeCollection();
         _particles = new List<Particle>(particlesCount);
         _minInteractionRadii = new RuleTable<float>(particleTypesCount);
@@ -61,14 +66,16 @@ public class Space
         CreateDensityWeights();
 
         float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
-        _uniformGrid = new UniformGrid(width, height, cellSize, particlesCount);
+        _uniformGrid = new UniformGrid(width, height, cellSize, particlesCount)
+        {
+            WrappedBoundary = _wrappedBoundary
+        };
     }
 
     public void Update(float dt)
     {
         // Variables for updating velocity
-        float dx, dy;
-        float accX, accY, force;
+        float dx, dy, accX, accY, force;
         float distance, distanceSquared;
         float minInteractionRadius, maxInteractionRadius, attractionFactor;
         float localDensity, densityRegulationFactor;
@@ -94,7 +101,7 @@ public class Space
             // Get neighboring cells of current cell
             neighboringCells = _uniformGrid.GetNeighboringCells(cellIndex);
 
-            // Traverse cells -> neighboring_cells -> particles
+            // Traverse particles of current cell
             foreach (int pIndex1 in _uniformGrid.GetParticleIndices(cellIndex))
             {
                 p1 = _particles[pIndex1];
@@ -102,11 +109,12 @@ public class Space
                 localDensity = 0.0f;
 
                 // Compute density regulation factor according to local densities of last frame
-                densityRegulationFactor = ComputeDensityRegulationFactor(
-                    p1.LocalDensity, _minDensityThreshold, _maxDensityThreshold);
+                densityRegulationFactor = ComputeDensityRegulationFactor(p1.LocalDensity);
 
+                // Traverse neighboring cells of current cell
                 foreach (int nbrCellIndex in neighboringCells)
                 {
+                    // Traverse particles in current neighboring cell
                     foreach (int pIndex2 in _uniformGrid.GetParticleIndices(nbrCellIndex))
                     {
                         if (pIndex2 == pIndex1) { continue; }
@@ -114,6 +122,13 @@ public class Space
                         p2 = _particles[pIndex2];
                         dx = p2.Position.X - p1.Position.X;
                         dy = p2.Position.Y - p1.Position.Y;
+
+                        // Ensure nearest distance between p1 and p2 even in wrapped boundary space
+                        if (dx > _halfWidth) { dx -= _width; }
+                        else if (dx < -_halfWidth) { dx += _width; }
+                        if (dy > _halfHeight) { dy -= _height; }
+                        else if (dy < -_halfHeight) { dy += _height; }
+
                         distanceSquared = dx * dx + dy * dy;
                         maxInteractionRadius = _maxInteractionRadii[p1.TypeId, p2.TypeId];
 
@@ -163,19 +178,20 @@ public class Space
             // Check bounds
             if (posX < 0)
             {
-                posX = 0;
+                posX = !_wrappedBoundary ? 0 : posX + _width;
             }
             else if (posX > _width)
             {
-                posX = _width;
+                posX = !_wrappedBoundary ? _width : posX - _width;
             }
+
             if (posY < 0)
             {
-                posY = 0;
+                posY = !_wrappedBoundary ? 0 : posY + _height;
             }
             else if (posY > _height)
             {
-                posY = _height;
+                posY = !_wrappedBoundary ? _height : posY - _height;
             }
 
             p.Position = new Vector2(posX, posY);
@@ -285,24 +301,22 @@ public class Space
     /// <param name="minDensityThreshold">Second highest acceptable local density value.</param>
     /// <param name="maxDensityThreshold">The highest acceptable local density value.</param>
     /// <returns></returns>
-    private float ComputeDensityRegulationFactor(float localDensity,
-                                                 float minDensityThreshold,
-                                                 float maxDensityThreshold)
+    private float ComputeDensityRegulationFactor(float localDensity)
     {
         // Low density, attraction factor will not be affected
-        if (localDensity < minDensityThreshold)
+        if (localDensity < _minDensityThreshold)
         {
             return 1.0f;
         }
 
         // Very high density, attraction factor will decrease to zero
-        if (localDensity >= maxDensityThreshold)
+        if (localDensity >= _maxDensityThreshold)
         {
             return 0.0f;
         }
 
         // High density between minDensityThreshold and maxDensityThreshold,
         // attraction factor will decrease in proportion
-        return (maxDensityThreshold - localDensity) / (maxDensityThreshold - minDensityThreshold);
+        return (_maxDensityThreshold - localDensity) / (_maxDensityThreshold - _minDensityThreshold);
     }
 }

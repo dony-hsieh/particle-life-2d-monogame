@@ -18,7 +18,7 @@ public class UniformGrid
     private int[] _insertionIndices;  // 暫存每個網格的插入索引，用來將粒子放到所屬網格在 _particleIndices 中劃分的區間
 
     private int[] _neighborIndicies;  // 儲存所有網格的相鄰 3x3 區域的網格索引
-    private int[] _cellNeighborCounts;  // 儲存每個網格的相鄰 3x3 區域的網格數量
+    private int[] _cellNeighborCounts;  // 儲存每個網格的相鄰 3x3 區域的網格數量 (不計入 WrappedBoundary 模式的循環邊界)
     private int[] _neighborBeginIndices;  // 儲存每個網格在 _neighborIndicies 中的區段起始索引
 
     /// <summary>
@@ -29,6 +29,7 @@ public class UniformGrid
     public int YCellCount => _yCellCount;
     public int XCellCount => _xCellCount;
     public float CellSize => _cellSize;
+    public bool WrappedBoundary { get; set; } = false;
 
     public UniformGrid(int spaceWidth, int spaceHeight, float cellSize, int particleCount)
     {
@@ -91,7 +92,7 @@ public class UniformGrid
         for (cellIndex = 0; cellIndex < CellCount; cellIndex++)
         {
             _insertionIndices[cellIndex] = insertionIndex;  // The start index of the cell
-            _cellBeginIndices[cellIndex] = insertionIndex;  // The start index of the cell
+            _cellBeginIndices[cellIndex] = insertionIndex;  // The start index of the cell (readonly)
             insertionIndex += _cellParticleCounts[cellIndex];  // Move insertion_index forward by cell_count
         }
 
@@ -114,11 +115,25 @@ public class UniformGrid
         return _particleIndices.AsSpan(_cellBeginIndices[cellIndex], _cellParticleCounts[cellIndex]);
     }
 
+    /// <summary>
+    /// Get the neighboring cells (3x3 range) of the specific cell.
+    /// </summary>
+    /// <param name="cellIndex">Center cell of the 3x3 range.</param>
+    /// <returns>
+    /// The indices of the neighboring cells.
+    /// </returns>
+    /// <exception cref="ArgumentException"></exception>
     public ReadOnlySpan<int> GetNeighboringCells(int cellIndex)
     {
         if (cellIndex < 0 || cellIndex >= CellCount)
         {
             throw new ArgumentException("The cellIndex is out of bound.");
+        }
+
+        if (WrappedBoundary)
+        {
+            // 循環邊界模式下的相鄰網格數量固定為 9
+            return _neighborIndicies.AsSpan(_neighborBeginIndices[cellIndex], 9);
         }
 
         return _neighborIndicies.AsSpan(_neighborBeginIndices[cellIndex], _cellNeighborCounts[cellIndex]);
@@ -146,16 +161,19 @@ public class UniformGrid
 
     private void FindNeighbors()
     {
-        int cellIndex, x, y;
-        int cx, cy, xOffset, yOffset;
+        int cellIndex, x, y, cx, cy, xOffset, yOffset;
         int insertionIndex = 0;
+        bool isWrappedNeighbor;
+        List<int> wrappedNeighbors = new(9);
 
         for (cellIndex = 0; cellIndex < CellCount; cellIndex++)
         {
             // Reset counter and set begin index
             _cellNeighborCounts[cellIndex] = 0;
             _neighborBeginIndices[cellIndex] = insertionIndex;
+            wrappedNeighbors.Clear();
 
+            // 2D-index of cellIndex
             y = cellIndex / _xCellCount;
             x = cellIndex % _xCellCount;
 
@@ -164,16 +182,56 @@ public class UniformGrid
             {
                 for (xOffset = -1; xOffset <= 1; xOffset++)
                 {
+                    // 2D-index of neighboring cell
                     cy = y + yOffset;
                     cx = x + xOffset;
+                    isWrappedNeighbor = false;
 
-                    if (cy >= 0 && cy < _yCellCount && cx >= 0 && cx < _xCellCount)
+                    // Check edge conditions
+                    if (cy < 0)
                     {
+                        cy += _yCellCount;
+                        isWrappedNeighbor = true;
+                    }
+                    else if (cy >= _yCellCount)
+                    {
+                        cy -= _yCellCount;
+                        isWrappedNeighbor = true;
+                    }
+                    if (cx < 0)
+                    {
+                        cx += _xCellCount;
+                        isWrappedNeighbor = true;
+                    }
+                    else if (cx >= _xCellCount)
+                    {
+                        cx -= _xCellCount;
+                        isWrappedNeighbor = true;
+                    }
+
+                    // 1. 在 2D 索引座標上明確相鄰的 cell 直接加入 _neighborIndicies。
+                    // 2. 在循環邊界模式下被視為循環相鄰的 cell 先加入 wrappedNeighbors，再一併加入 _neighborIndicies。
+                    //    wrappedNeighbors 的數量不被計入 _cellNeighborCounts，因為在循環模式下相鄰 cell 的數量固定為 9。
+                    if (!isWrappedNeighbor)
+                    {
+                        // 明確相鄰
                         _neighborIndicies[insertionIndex] = cy * _xCellCount + cx;
                         _cellNeighborCounts[cellIndex]++;
                         insertionIndex++;
                     }
+                    else
+                    {
+                        // 循環相鄰
+                        wrappedNeighbors.Add(cy * _xCellCount + cx);
+                    }
                 }
+            }
+
+            // Handle wrappedNeighbors
+            foreach (int nbrCellIndex in wrappedNeighbors)
+            {
+                _neighborIndicies[insertionIndex] = nbrCellIndex;
+                insertionIndex++;
             }
         }
     }

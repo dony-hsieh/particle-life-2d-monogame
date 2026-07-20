@@ -7,35 +7,23 @@ namespace ParticleLife2D.DesktopGL.MonoGameCore;
 public class Camera2D
 {
     private readonly GraphicsDevice _graphicsDevice;
-    private float _zoom;
-    private float _zoomStep;
+    private float _zoom = 1.0f;
 
     public float Zoom
     {
         get => _zoom;
         set { _zoom = Math.Clamp(value, MinZoom, MaxZoom); }
     }
+
     public Vector2 Position { get; set; }
-    public float MinZoom { get; set; }
-    public float MaxZoom { get; set; }
+    public float MinZoom { get; set; } = 0.5f;
+    public float MaxZoom { get; set; } = 2.0f;
+    public float ZoomStep { get; set; } = 0.1f;
 
-    public Camera2D(GraphicsDevice graphicsDevice, float zoomStep = 0.1f, float minZoom = 0.1f, float maxZoom = 2.0f)
+    public Camera2D(GraphicsDevice graphicsDevice)
     {
-        if (minZoom > maxZoom)
-        {
-            throw new ArgumentException("The minZoom cannot be greater than maxZoom");
-        }
-        if (minZoom < 0 || maxZoom < 0)
-        {
-            throw new ArgumentException("The minZoom and maxZoom cannot be negative.");
-        }
-
         _graphicsDevice = graphicsDevice;
-        _zoomStep = zoomStep;
         Position = new Vector2(_graphicsDevice.Viewport.Width / 2, _graphicsDevice.Viewport.Height / 2);
-        MinZoom = minZoom;
-        MaxZoom = maxZoom;
-        Zoom = 1.0f;
     }
 
     public Matrix GetTransformMatrix()
@@ -57,11 +45,11 @@ public class Camera2D
 
     public void ZoomIn(float stepFactor = 1.0f)
     {
-        Zoom += stepFactor * _zoomStep;
+        Zoom += stepFactor * ZoomStep;
     }
 
     public void ZoomOut(float stepFactor = 1.0f)
     {
-        Zoom -= stepFactor * _zoomStep;
+        Zoom -= stepFactor * ZoomStep;
     }
 }

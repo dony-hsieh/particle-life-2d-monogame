@@ -43,7 +43,7 @@ public class MainGame : GameCore
 
         /* Main initialization logics */
         // 這裡才拿的到 GraphicsDevice 物件
-        _camera = new Camera2D(GraphicsDevice, zoomStep: 0.15f, minZoom: 0.3f, maxZoom: 3.3f)
+        _camera = new Camera2D(GraphicsDevice)
         {
             Position = new Vector2(_space.Width / 2, _space.Height / 2),
             Zoom = 0.7f,

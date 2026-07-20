@@ -13,7 +13,7 @@ public class GuiRenderer
 {
     private const float WHEEL_DELTA_BASE = 120;
 
-    private readonly GameCore _game;
+    private readonly Game _game;
 
     // Graphics
     private readonly GraphicsDevice _graphicsDevice;
@@ -36,14 +36,14 @@ public class GuiRenderer
     private InputManager _input;
     private readonly Keys[] _allKeys = KeyboardInfo.AllKeyValues;
 
-    public GuiRenderer(GameCore gameCore, GraphicsDevice graphicsDevice, InputManager input)
+    public GuiRenderer(Game game, GraphicsDevice graphicsDevice, InputManager input)
     {
-        ArgumentNullException.ThrowIfNull(gameCore);
+        ArgumentNullException.ThrowIfNull(game);
 
         ImGuiContextPtr context = ImGui.CreateContext();
         ImGui.SetCurrentContext(context);
 
-        _game = gameCore;
+        _game = game;
         _graphicsDevice = graphicsDevice;
         _input = input;
         _textures = new Dictionary<ImTextureID, TextureInfo>();
