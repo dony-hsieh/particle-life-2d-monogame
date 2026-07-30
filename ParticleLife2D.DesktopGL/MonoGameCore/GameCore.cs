@@ -63,7 +63,7 @@ public class GameCore : Game
         GraphicsDevice = base.GraphicsDevice;
 
         SpriteBatch = new SpriteBatch(GraphicsDevice);
-        ShapeBatch = new ShapeBatch(GraphicsDevice, Content);
+        ShapeBatch = new ShapeBatch(GraphicsDevice);
         Input = new InputManager();
     }
 

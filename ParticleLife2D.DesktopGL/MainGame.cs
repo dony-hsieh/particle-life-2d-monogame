@@ -1,6 +1,9 @@
 ﻿using Hexa.NET.ImGui;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ParticleLife2D.DesktopGL.Gui;
+using ParticleLife2D.DesktopGL.Gui.Components;
+using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
 using ParticleLife2D.DesktopGL.MonoGameCore.Input;
@@ -30,11 +33,25 @@ public class MainGame : GameCore
     private Camera2D _camera;
     private GuiRenderer _guiRenderer;
 
+    // Gui components
+    private ControlPanel _controlPanel;
+    private ControlPanelPresenter _controlPanelPresenter;
+    private RuleTableComponent _attractionFactorComponent;
+    private RuleTablePresenter _attractionFactorPresenter;
+
     public MainGame() : base("Particle Life", 1600, 900)
     {
         _space = new Space(1920, 1080, _randomParticleTypeNumber, _particleNumber);
         _typeCollection = _space.ParticleTypeCollection;
         _particles = _space.Particles;
+
+        ColorScaleMapping attractionFactorColorScale = new(
+            [new Color(255, 0, 0), new Color(0, 0, 255)], 31);
+
+        _attractionFactorPresenter = new RuleTablePresenter(_space);
+        _attractionFactorComponent = new RuleTableComponent(_attractionFactorPresenter, 300, 300, attractionFactorColorScale);
+        _controlPanelPresenter = new ControlPanelPresenter(_space);
+        _controlPanel = new ControlPanel(_controlPanelPresenter, _attractionFactorComponent);
     }
 
     protected override void Initialize()
@@ -48,7 +65,7 @@ public class MainGame : GameCore
             Position = new Vector2(_space.Width / 2, _space.Height / 2),
             Zoom = 0.7f,
         };
-        _fpsHud = new FpsHud(_defaultFont, new Vector2(10, 10), Color.White);
+        _fpsHud = new FpsHud(_defaultFont, new Vector2(5, 5), Color.White);
         _guiRenderer = new GuiRenderer(this, GraphicsDevice, Input);
     }
 
@@ -118,7 +135,7 @@ public class MainGame : GameCore
 
         // Draw gui
         _guiRenderer.BeforeLayout(gameTime);
-        SetGuiLayout();
+        _controlPanel.Render();
         _guiRenderer.AfterLayout();
 
         base.Draw(gameTime);
@@ -142,12 +159,5 @@ public class MainGame : GameCore
             // 讓 Camera 的位置往滑鼠移動方向的反方向移動
             _camera.MoveBy(-Input.Mouse.XDelta, -Input.Mouse.YDelta);
         }
-    }
-
-    private void SetGuiLayout()
-    {
-        ImGui.Begin("Panel");
-        ImGui.Text("Hello ImGui");
-        ImGui.End();
     }
 }

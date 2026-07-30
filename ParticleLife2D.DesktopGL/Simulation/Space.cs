@@ -41,6 +41,8 @@ public class Space
     public ParticleTypeCollection ParticleTypeCollection => _particleTypeCollection;
     public List<Particle> Particles => _particles;
 
+    public RuleTable<float> AttractionFactors => _attractionFactors;
+
     public Space(int width, int height, int particleTypeNumber, int particleNumber)
     {
         _width = width;
@@ -50,10 +52,10 @@ public class Space
 
         _particleTypeCollection = Randomizer.CreateParticleTypeCollection(particleTypeNumber);
         _particles = Randomizer.CreateParticles(particleNumber, _particleTypeCollection, _width, _height);
-        _minInteractionRadii = new RuleTable<float>(particleTypeNumber);
-        _maxInteractionRadii = new RuleTable<float>(particleTypeNumber);
-        _attractionFactors = new RuleTable<float>(particleTypeNumber);
-        _densityWeights = new RuleTable<float>(particleTypeNumber);
+        _minInteractionRadii = new RuleTable<float>(particleTypeNumber, 30.0f, 60.0f);
+        _maxInteractionRadii = new RuleTable<float>(particleTypeNumber, 90.0f, 150.0f);
+        _attractionFactors = new RuleTable<float>(particleTypeNumber, -1.0f, 1.0f);
+        _densityWeights = new RuleTable<float>(particleTypeNumber, 0.0f, 1.0f);
 
         Randomizer.FillRuleTable(_minInteractionRadii, 30.0f, 60.0f);
         Randomizer.FillRuleTable(_maxInteractionRadii, 90.0f, 150.0f);

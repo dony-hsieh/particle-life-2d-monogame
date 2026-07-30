@@ -1,6 +1,4 @@
 ﻿using Microsoft.Xna.Framework;
-using System;
-using System.Text;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Types;
 

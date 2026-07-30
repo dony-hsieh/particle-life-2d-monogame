@@ -9,9 +9,13 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
 {
     private int _fieldCount;
     private ValueType[,] _values;
+    private ValueType _lowerBound;
+    private ValueType _upperBound;
 
     public int FieldCount => _fieldCount;
     public int ValueCapacity => _fieldCount * _fieldCount;
+    public ValueType UpperBound => _upperBound;
+    public ValueType LowerBound => _lowerBound;
     public ValueType Max => GetMax();
     public ValueType Min => GetMin();
     public ValueType Sum => GetSum();
@@ -26,34 +30,52 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         set
         {
             ValidateFieldIndex(rowFieldIndex, colFieldIndex);
-            _values[rowFieldIndex, colFieldIndex] = value;
+            _values[rowFieldIndex, colFieldIndex] = Clamp(value);
         }
     }
 
-    public RuleTable(int fieldsCount)
+    public RuleTable(int fieldsCount, ValueType lowerBound, ValueType upperBound)
     {
         // Validate arguments
         if (fieldsCount <= 0)
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
+        if (lowerBound > upperBound)
+        {
+            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+        }
 
         // Initialization
         _fieldCount = fieldsCount;
         _values = new ValueType[_fieldCount, _fieldCount];
+        _lowerBound = lowerBound;
+        _upperBound = upperBound;
+
+        if (Clamp(ValueType.Zero) != ValueType.Zero)
+        {
+            FillValues(lowerBound);
+        }
     }
 
-    public RuleTable(int fieldsCount, IEnumerable<ValueType> values)
+    public RuleTable(int fieldsCount, ValueType lowerBound, ValueType upperBound, IEnumerable<ValueType> values)
     {
         // Validate arguments
         if (fieldsCount <= 0)
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
+        if (lowerBound > upperBound)
+        {
+            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+        }
 
         // Initialization
         _fieldCount = fieldsCount;
         _values = new ValueType[_fieldCount, _fieldCount];
+        _lowerBound = lowerBound;
+        _upperBound = upperBound;
+
         FillValues(values);
     }
 
@@ -73,8 +95,21 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         {
             row = index / _fieldCount;
             col = index % _fieldCount;
-            _values[row, col] = value;
+            _values[row, col] = Clamp(value);
             index++;
+        }
+    }
+
+    public void FillValues(ValueType value)
+    {
+        ValueType inValue = Clamp(value);
+
+        for (int row = 0; row < _fieldCount; row++)
+        {
+            for (int col = 0; col < _fieldCount; col++)
+            {
+                _values[row, col] = inValue;
+            }
         }
     }
 
@@ -138,5 +173,20 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         }
 
         return sum;
+    }
+
+    private ValueType Clamp(ValueType value)
+    {
+        if (value < _lowerBound)
+        {
+            return _lowerBound;
+        }
+
+        if (value > _upperBound)
+        {
+            return _upperBound;
+        }
+
+        return value;
     }
 }

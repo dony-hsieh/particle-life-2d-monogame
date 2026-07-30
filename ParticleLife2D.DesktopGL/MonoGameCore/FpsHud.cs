@@ -35,8 +35,8 @@ public class FpsHud
         {
             // Update text
             _text = $"Fps : {(_drawCounter / _totalElapsed):F6}"
-                + $"\nElapsed time : {_totalElapsed:F6}"
-                + $"\nUpdates / Draws : {_updateCounter} / {_drawCounter}";
+                + $"    Elapsed time : {_totalElapsed:F6}"
+                + $"    Updates / Draws : {_updateCounter} / {_drawCounter}";
 
             // Reset accumulations
             _totalElapsed -= UpdateInterval;
