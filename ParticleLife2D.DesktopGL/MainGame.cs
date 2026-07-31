@@ -36,8 +36,6 @@ public class MainGame : GameCore
     // Gui components
     private ControlPanel _controlPanel;
     private ControlPanelPresenter _controlPanelPresenter;
-    private RuleTableComponent _attractionFactorComponent;
-    private RuleTablePresenter _attractionFactorPresenter;
 
     public MainGame() : base("Particle Life", 1600, 900)
     {
@@ -45,13 +43,8 @@ public class MainGame : GameCore
         _typeCollection = _space.ParticleTypeCollection;
         _particles = _space.Particles;
 
-        ColorScaleMapping attractionFactorColorScale = new(
-            [new Color(255, 0, 0), new Color(0, 0, 255)], 31);
-
-        _attractionFactorPresenter = new RuleTablePresenter(_space);
-        _attractionFactorComponent = new RuleTableComponent(_attractionFactorPresenter, 300, 300, attractionFactorColorScale);
         _controlPanelPresenter = new ControlPanelPresenter(_space);
-        _controlPanel = new ControlPanel(_controlPanelPresenter, _attractionFactorComponent);
+        _controlPanel = new ControlPanel(_controlPanelPresenter);
     }
 
     protected override void Initialize()

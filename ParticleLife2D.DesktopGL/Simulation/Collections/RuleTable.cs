@@ -20,6 +20,7 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
     public ValueType Min => GetMin();
     public ValueType Sum => GetSum();
 
+
     public ValueType this[int rowFieldIndex, int colFieldIndex]
     {
         get
@@ -41,9 +42,9 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
-        if (lowerBound > upperBound)
+        if (lowerBound >= upperBound)
         {
-            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+            throw new ArgumentException("The minValue must be less than the maxValue.");
         }
 
         // Initialization
@@ -65,9 +66,9 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
-        if (lowerBound > upperBound)
+        if (lowerBound >= upperBound)
         {
-            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+            throw new ArgumentException("The minValue must be less than the maxValue.");
         }
 
         // Initialization
@@ -111,6 +112,13 @@ public class RuleTable<ValueType> where ValueType : INumber<ValueType>
                 _values[row, col] = inValue;
             }
         }
+    }
+
+    public ValueType GetNormalizedValue(int rowFieldIndex, int colFieldIndex)
+    {
+        ValidateFieldIndex(rowFieldIndex, colFieldIndex);
+
+        return (_values[rowFieldIndex, colFieldIndex] - _lowerBound) / (_upperBound - _lowerBound);
     }
 
     private void ValidateFieldIndex(int rowFieldIndex, int colFieldIndex)

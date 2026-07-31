@@ -2,7 +2,6 @@
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
-using ParticleLife2D.DesktopGL.Simulation.Collections;
 using System;
 using System.Numerics;
 
@@ -10,13 +9,15 @@ namespace ParticleLife2D.DesktopGL.Gui.Components;
 
 public class RuleTableComponent : IGuiComponent
 {
-    private Vector2 _size;
+    private const float TABLE_GRID_GAP = 5.0f;
+    private const float SELECTED_VALUE_RECT_BORDER_THICKNESS = 3.0f;
 
     private readonly RuleTablePresenter _presenter;
-    private readonly ParticleTypeCollection _particleTypeCollectionRef;
-    private readonly RuleTable<float> _ruleTableRef;
-    private float _upperBound;
-    private float _lowerBound;
+
+    private Vector2 _size;
+    private int _selectedRow;
+    private int _selectedColumn;
+    private float _selectedRuleValue;
     private ColorScaleMapping _colorScaleMapping;
 
     public RuleTableComponent(RuleTablePresenter presenter, float width, float height, ColorScaleMapping colorScaleMapping)
@@ -24,81 +25,84 @@ public class RuleTableComponent : IGuiComponent
         _presenter = presenter;
         _size = new Vector2(width, height);
         _colorScaleMapping = colorScaleMapping;
-        _particleTypeCollectionRef = _presenter.ParticleTypeCollection;
-        _ruleTableRef = _presenter.AttractionFactors;
-        _upperBound = _ruleTableRef.UpperBound;
-        _lowerBound = _ruleTableRef.LowerBound;
+
+        _selectedRow = -1;
+        _selectedColumn = -1;
+        _selectedRuleValue = 0.0f;
     }
 
     public void Render()
     {
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         Vector2 layoutCursor = ImGui.GetCursorScreenPos();
-        int fieldCount = _ruleTableRef.FieldCount;
-        float rectSize = Math.Min(_size.X, _size.Y) / (fieldCount + 1);
-        float colorCircleRadius = rectSize / 2 * 0.9f;
-        bool isValueRectHovered = false;
 
-        int r, c, hovRow, hovCol;
+        int fieldCount = _presenter.FieldCount;
+        float rectSize = (Math.Min(_size.X, _size.Y) - fieldCount * TABLE_GRID_GAP) / (fieldCount + 1);
+        float colorCircleRadius = rectSize / 2;
+        bool isValueRectHovered = false;
+        bool isValueSliderChanged = false;
+        int hoveredRow = -1;
+        int hoveredCol = -1;
+
+        int row, col;
         float rectX, rectY, ruleValue;
-        uint color;
         Vector2 topLeft, bottomRight;
 
         // Row particle type colors
-        for (r = 0; r < fieldCount; r++)
+        for (row = 0; row < fieldCount; row++)
         {
             rectX = layoutCursor.X;
-            rectY = layoutCursor.Y + (r + 1) * rectSize;
-            color = _particleTypeCollectionRef.GetColor(r).ToAbgrUint();
+            rectY = layoutCursor.Y + (row + 1) * (rectSize + TABLE_GRID_GAP);
 
             drawList.AddCircleFilled(
                 new Vector2(rectX + rectSize / 2, rectY + rectSize / 2),
                 colorCircleRadius,
-                color);
+                _presenter.GetParticleTypeColor(row).ToAbgrUint());
 
             // Display the tip of particle type id
             topLeft = new Vector2(rectX, rectY);
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"P{r}");
+                ImGui.SetTooltip($"L{row}");
             }
         }
 
         // Column particle type colors
-        for (c = 0; c < fieldCount; c++)
+        for (col = 0; col < fieldCount; col++)
         {
-            rectX = layoutCursor.X + (c + 1) * rectSize;
+            rectX = layoutCursor.X + (col + 1) * (rectSize + TABLE_GRID_GAP);
             rectY = layoutCursor.Y;
-            color = _particleTypeCollectionRef.GetColor(c).ToAbgrUint();
 
             drawList.AddCircleFilled(
                 new Vector2(rectX + rectSize / 2, rectY + rectSize / 2),
                 colorCircleRadius,
-                color);
+                _presenter.GetParticleTypeColor(col).ToAbgrUint());
 
             // Display the tip of particle type id
             topLeft = new Vector2(rectX, rectY);
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"P{c}");
+                ImGui.SetTooltip($"R{col}");
             }
         }
 
         // Value rects of RuleTable
-        for (r = 0; r < fieldCount; r++)
+        for (row = 0; row < fieldCount; row++)
         {
-            for (c = 0; c < fieldCount; c++)
+            for (col = 0; col < fieldCount; col++)
             {
-                rectX = layoutCursor.X + (c + 1) * rectSize;
-                rectY = layoutCursor.Y + (r + 1) * rectSize;
-                ruleValue = _ruleTableRef[r, c];
-                color = MatchColorScale(ruleValue);
+                rectX = layoutCursor.X + (col + 1) * (rectSize + TABLE_GRID_GAP);
+                rectY = layoutCursor.Y + (row + 1) * (rectSize + TABLE_GRID_GAP);
+                ruleValue = _presenter.GetRuleValue(row, col);
                 topLeft = new Vector2(rectX, rectY);
                 bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
 
-                drawList.AddRectFilled(topLeft, bottomRight, color);
+                drawList.AddRectFilled(
+                    topLeft,
+                    bottomRight,
+                    _colorScaleMapping.GetColorAbgr(_presenter.GetNormalizedRuleValue(row, col)));
 
                 // Check hovering of value rect
                 if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
@@ -108,26 +112,44 @@ public class RuleTableComponent : IGuiComponent
                     ImGui.SetTooltip($"{ruleValue:F3}");
 
                     isValueRectHovered = true;
-                    hovRow = r;
-                    hovCol = c;
+                    hoveredRow = row;
+                    hoveredCol = col;
                 }
             }
         }
 
-        // Clicking logic of value rect
-        if (isValueRectHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        // Highlight selected value rect
+        if (_selectedRow != -1 && _selectedColumn != -1)
         {
-            // TODO
+            rectX = layoutCursor.X + (_selectedColumn + 1) * (rectSize + TABLE_GRID_GAP);
+            rectY = layoutCursor.Y + (_selectedRow + 1) * (rectSize + TABLE_GRID_GAP);
+            topLeft = new Vector2(rectX, rectY);
+            bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
+            drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, SELECTED_VALUE_RECT_BORDER_THICKNESS);
+        }
+
+        // Clicking logic of value rect
+        if (isValueRectHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left) && hoveredRow != -1 && hoveredCol != -1)
+        {
+            _selectedRow = hoveredRow;
+            _selectedColumn = hoveredCol;
+            _selectedRuleValue = _presenter.GetRuleValue(_selectedRow, _selectedColumn);
         }
 
         // Move layout cursor by the size of component manually
         ImGui.Dummy(_size);
-    }
 
-    private uint MatchColorScale(float ruleValue)
-    {
-        float norm = (ruleValue - _lowerBound) / (_upperBound - _lowerBound);
-
-        return _colorScaleMapping.GetColorAbgr(norm);
+        // Value slider and its value changing event
+        ImGui.Text($"Rule Value ({_selectedRow} -> {_selectedColumn})");
+        ImGui.SetNextItemWidth(300);
+        isValueSliderChanged = ImGui.SliderFloat(
+            "##RuleValueSlider",
+            ref _selectedRuleValue,
+            _presenter.RuleValueLowerBound,
+            _presenter.RuleValueUpperBound, "%.3f");
+        if (isValueSliderChanged && _selectedRow != -1 && _selectedColumn != -1)
+        {
+            _presenter.SetRuleValue(_selectedRow, _selectedColumn, _selectedRuleValue);
+        }
     }
 }
