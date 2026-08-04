@@ -69,7 +69,7 @@ public class ColorScaleMapping
             linearG = GammaToLinear(rgbColorStop.G);
             linearB = GammaToLinear(rgbColorStop.B);
 
-            // Compute l, m, s (multiply linear RGB by first matrix)
+            // Compute l, m, and s by linear RGB (multiply linear RGB by first matrix)
             l = 0.4122214708 * linearR + 0.5363325363 * linearG + 0.0514459929 * linearB;
             m = 0.2119034982 * linearR + 0.6806995451 * linearG + 0.1073969566 * linearB;
             s = 0.0883024619 * linearR + 0.2817188376 * linearG + 0.6299787005 * linearB;
@@ -79,7 +79,7 @@ public class ColorScaleMapping
             m = Math.Cbrt(m);
             s = Math.Cbrt(s);
 
-            // Compute L, A, B (multiply <l', m', s'> by second matrix)
+            // Compute L, A, and B (multiply <l', m', s'> by second matrix)
             _oklabColorStops[i] = new OklabColor(
                 (float)(0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s),
                 (float)(1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s),
@@ -139,14 +139,17 @@ public class ColorScaleMapping
 
     private static Color OklabToRgb(in OklabColor oklabColor)
     {
+        // Compute l, m, and s by OkLAB, then cube them
         double l = Math.Pow(oklabColor.L + 0.3963377774 * oklabColor.A + 0.2158037573 * oklabColor.B, 3);
         double m = Math.Pow(oklabColor.L - 0.1055613458 * oklabColor.A - 0.0638541728 * oklabColor.B, 3);
         double s = Math.Pow(oklabColor.L - 0.0894841775 * oklabColor.A - 1.2914855480 * oklabColor.B, 3);
 
+        // Compute linear RGB by l, m, and s
         double linearR = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
         double linearG = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
         double linearB = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
 
+        // Convert linear RGB to sRGB
         return new Color(
             Math.Clamp((int)(255 * LinearToGamma(linearR)), 0, 255),
             Math.Clamp((int)(255 * LinearToGamma(linearG)), 0, 255),

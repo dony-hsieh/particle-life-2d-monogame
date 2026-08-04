@@ -9,7 +9,6 @@ public class UniformGrid
     private float _cellSize;
     private int _yCellCount;
     private int _xCellCount;
-    private int _particleCount;
 
     private int[] _particleIndices;  // 儲存所有粒子的索引 (照所屬 cell index 順序排序)
     private int[] _cellParticleCounts;  // 儲存每個網格包含的粒子數量
@@ -25,11 +24,13 @@ public class UniformGrid
     /// The number of cells in the UniformGrid.
     /// </summary>
     public int CellCount => _yCellCount * _xCellCount;
-
     public int YCellCount => _yCellCount;
     public int XCellCount => _xCellCount;
-    public float CellSize => _cellSize;
-    public bool WrappedBoundary { get; set; } = false;
+    public float CellSize
+    {
+        get => _cellSize;
+        set => _cellSize = value;
+    }
 
     public UniformGrid(int spaceWidth, int spaceHeight, float cellSize, int particleCount)
     {
@@ -41,7 +42,6 @@ public class UniformGrid
         _cellSize = cellSize;
         _yCellCount = (int)Math.Ceiling(spaceHeight / _cellSize);
         _xCellCount = (int)Math.Ceiling(spaceWidth / _cellSize);
-        _particleCount = 0;
 
         _particleIndices = new int[particleCount];
         _cellIndices = new int[particleCount];
@@ -60,7 +60,7 @@ public class UniformGrid
     {
         // Predict capacity by given particleCount
         EnsureSufficientCapacity(particleCount);
-        _particleCount = 0;
+        int realParticleCount = 0;
 
         int particleIndex = -1;
         int cx, cy, cellIndex, insertionIndex;
@@ -83,7 +83,7 @@ public class UniformGrid
                 cellIndex = cy * _xCellCount + cx;
                 _cellIndices[particleIndex] = cellIndex;  // Save the cell of particle
                 _cellParticleCounts[cellIndex]++;  // Accumulate the number of particles in the cell
-                _particleCount++;  // Accumulate real particle count
+                realParticleCount++;  // Accumulate real particle count
             }
         }
 
@@ -97,7 +97,7 @@ public class UniformGrid
         }
 
         // Put every particle index into the segment of the cell in _particleIndices
-        for (particleIndex = 0; particleIndex < _particleCount; particleIndex++)
+        for (particleIndex = 0; particleIndex < realParticleCount; particleIndex++)
         {
             cellIndex = _cellIndices[particleIndex];
             _particleIndices[_insertionIndices[cellIndex]] = particleIndex;
@@ -123,14 +123,14 @@ public class UniformGrid
     /// The indices of the neighboring cells.
     /// </returns>
     /// <exception cref="ArgumentException"></exception>
-    public ReadOnlySpan<int> GetNeighboringCells(int cellIndex)
+    public ReadOnlySpan<int> GetNeighboringCells(int cellIndex, bool wrappedBoundary)
     {
         if (cellIndex < 0 || cellIndex >= CellCount)
         {
             throw new ArgumentException("The cellIndex is out of bound.");
         }
 
-        if (WrappedBoundary)
+        if (wrappedBoundary)
         {
             // 循環邊界模式下的相鄰網格數量固定為 9
             return _neighborIndicies.AsSpan(_neighborBeginIndices[cellIndex], 9);
@@ -151,12 +151,13 @@ public class UniformGrid
 
     private void EnsureSufficientCapacity(int particleCount)
     {
-        if (particleCount > _particleIndices.Length)
-        {
-            int capacity = _particleIndices.Length * 2;
-            _particleIndices = new int[capacity];
-            _cellIndices = new int[capacity];
-        }
+        if (particleCount <= _particleIndices.Length) { return; }
+
+        int capacity = 2 * _particleIndices.Length;
+        while (particleCount > capacity) { capacity *= 2; }
+
+        _particleIndices = new int[capacity];
+        _cellIndices = new int[capacity];
     }
 
     private void FindNeighbors()

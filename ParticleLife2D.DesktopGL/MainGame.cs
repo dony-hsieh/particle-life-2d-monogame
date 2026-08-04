@@ -1,7 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ParticleLife2D.DesktopGL.Gui;
 using ParticleLife2D.DesktopGL.Gui.Components;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore;
@@ -24,7 +23,7 @@ public class MainGame : GameCore
 
     // Simulation parameters
     private int _randomParticleTypeNumber = 7;
-    private int _particleNumber = 6000;
+    private int _particleNumber = 8000;
     private float _particleDrawRadius = 2.5f;
     private float _fixedSimulationTimeStep = 1.0f / 60;
 
@@ -39,7 +38,7 @@ public class MainGame : GameCore
 
     public MainGame() : base("Particle Life", 1600, 900)
     {
-        _space = new Space(1920, 1080, _randomParticleTypeNumber, _particleNumber);
+        _space = new Space(1920, 1920, _randomParticleTypeNumber, _particleNumber);
         _typeCollection = _space.ParticleTypeCollection;
         _particles = _space.Particles;
 
@@ -56,8 +55,10 @@ public class MainGame : GameCore
         _camera = new Camera2D(GraphicsDevice)
         {
             Position = new Vector2(_space.Width / 2, _space.Height / 2),
-            Zoom = 0.7f,
+            MinZoom = 0.1f,
+            MaxZoom = 2.0f
         };
+        _camera.Zoom = 0.4f;
         _fpsHud = new FpsHud(_defaultFont, new Vector2(5, 5), Color.White);
         _guiRenderer = new GuiRenderer(this, GraphicsDevice, Input);
     }

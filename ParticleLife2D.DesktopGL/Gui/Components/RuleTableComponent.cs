@@ -10,20 +10,25 @@ namespace ParticleLife2D.DesktopGL.Gui.Components;
 public class RuleTableComponent : IGuiComponent
 {
     private const float TABLE_GRID_GAP = 5.0f;
-    private const float SELECTED_VALUE_RECT_BORDER_THICKNESS = 3.0f;
+    private const float SELECTED_RECT_BORDER_THICKNESS = 3.0f;
 
     private readonly RuleTablePresenter _presenter;
 
-    private Vector2 _size;
+    private Vector2 _tableSize;
+    private ColorScaleMapping _colorScaleMapping;
+    private string _componentLabel;
     private int _selectedRow;
     private int _selectedColumn;
     private float _selectedRuleValue;
-    private ColorScaleMapping _colorScaleMapping;
 
-    public RuleTableComponent(RuleTablePresenter presenter, float width, float height, ColorScaleMapping colorScaleMapping)
+    public RuleTableComponent(RuleTablePresenter presenter,
+                              ColorScaleMapping colorScaleMapping,
+                              float tableSize,
+                              string label)
     {
+        _componentLabel = label;
         _presenter = presenter;
-        _size = new Vector2(width, height);
+        _tableSize = new Vector2(tableSize, tableSize);
         _colorScaleMapping = colorScaleMapping;
 
         _selectedRow = -1;
@@ -35,12 +40,10 @@ public class RuleTableComponent : IGuiComponent
     {
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         Vector2 layoutCursor = ImGui.GetCursorScreenPos();
-
         int fieldCount = _presenter.FieldCount;
-        float rectSize = (Math.Min(_size.X, _size.Y) - fieldCount * TABLE_GRID_GAP) / (fieldCount + 1);
+        float rectSize = (Math.Min(_tableSize.X, _tableSize.Y) - fieldCount * TABLE_GRID_GAP) / (fieldCount + 1);
         float colorCircleRadius = rectSize / 2;
         bool isValueRectHovered = false;
-        bool isValueSliderChanged = false;
         int hoveredRow = -1;
         int hoveredCol = -1;
 
@@ -64,7 +67,7 @@ public class RuleTableComponent : IGuiComponent
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"L{row}");
+                ImGui.SetTooltip($"Type_{row}");
             }
         }
 
@@ -84,7 +87,7 @@ public class RuleTableComponent : IGuiComponent
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"R{col}");
+                ImGui.SetTooltip($"Type_{col}");
             }
         }
 
@@ -125,7 +128,7 @@ public class RuleTableComponent : IGuiComponent
             rectY = layoutCursor.Y + (_selectedRow + 1) * (rectSize + TABLE_GRID_GAP);
             topLeft = new Vector2(rectX, rectY);
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
-            drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, SELECTED_VALUE_RECT_BORDER_THICKNESS);
+            drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, SELECTED_RECT_BORDER_THICKNESS);
         }
 
         // Clicking logic of value rect
@@ -137,19 +140,22 @@ public class RuleTableComponent : IGuiComponent
         }
 
         // Move layout cursor by the size of component manually
-        ImGui.Dummy(_size);
+        ImGui.Dummy(_tableSize);
 
         // Value slider and its value changing event
-        ImGui.Text($"Rule Value ({_selectedRow} -> {_selectedColumn})");
-        ImGui.SetNextItemWidth(300);
-        isValueSliderChanged = ImGui.SliderFloat(
+        ImGui.Text(_componentLabel + $" ({_selectedRow} -> {_selectedColumn})");
+        ImGui.SetNextItemWidth(_tableSize.X);
+        ImGui.BeginDisabled(_selectedRow == -1 || _selectedColumn == -1);
+        bool isSliderChanged = ImGui.SliderFloat(
             "##RuleValueSlider",
             ref _selectedRuleValue,
             _presenter.RuleValueLowerBound,
-            _presenter.RuleValueUpperBound, "%.3f");
-        if (isValueSliderChanged && _selectedRow != -1 && _selectedColumn != -1)
+            _presenter.RuleValueUpperBound,
+            "%.3f");
+        if (isSliderChanged)
         {
             _presenter.SetRuleValue(_selectedRow, _selectedColumn, _selectedRuleValue);
         }
+        ImGui.EndDisabled();
     }
 }

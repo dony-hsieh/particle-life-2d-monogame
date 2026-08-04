@@ -1,5 +1,4 @@
 ﻿using Microsoft.Xna.Framework;
-using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
@@ -7,13 +6,13 @@ namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 public class RuleTablePresenter
 {
     private readonly ParticleTypeCollection _particleTypeCollectionRef;
-    private readonly RuleTable<float> _ruleTableRef;
+    private readonly RuleTableFloat _ruleTableRef;
 
     public int FieldCount => _ruleTableRef.FieldCount;
     public float RuleValueUpperBound => _ruleTableRef.UpperBound;
     public float RuleValueLowerBound => _ruleTableRef.LowerBound;
 
-    public RuleTablePresenter(ParticleTypeCollection particleTypeCollection, RuleTable<float> ruleTable)
+    public RuleTablePresenter(ParticleTypeCollection particleTypeCollection, RuleTableFloat ruleTable)
     {
         _particleTypeCollectionRef = particleTypeCollection;
         _ruleTableRef = ruleTable;

@@ -1,18 +1,35 @@
 ﻿using Microsoft.Xna.Framework;
+using ParticleLife2D.DesktopGL.Extensions;
 using System;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
 public class ParticleTypeCollection
 {
-    /**
-     * Keep a Color array, and use its index value as the id of particle types.
-     */
+    //Keep a Color array, and use its index value as the id of particle types.
+
     private static readonly int DefaultCapacity = 4;
     private int _count;
     private Color[] _colors;
 
     public int Count => _count;
+
+    public static ParticleTypeCollection CreateWithRandomColor(int number)
+    {
+        if (number <= 0)
+        {
+            throw new ArgumentException("The argument number cannot be less than 1.", nameof(number));
+        }
+
+        ParticleTypeCollection collection = new();
+
+        for (int i = 0; i < number; i++)
+        {
+            collection.AddNewType(Random.Shared.NextColor());
+        }
+
+        return collection;
+    }
 
     public ParticleTypeCollection()
     {
@@ -50,15 +67,10 @@ public class ParticleTypeCollection
         _colors[particleTypeId] = color;
     }
 
-    public void RemoveType(int particleType)
+    public void RemoveLastType()
     {
-        if (particleType < _count && particleType >= 0)
+        if (_count > 0)
         {
-            for (int i = particleType; i < _count - 1; i++)
-            {
-                _colors[i] = _colors[i + 1];
-            }
-
             _count--;
             _colors[_count] = default;
         }

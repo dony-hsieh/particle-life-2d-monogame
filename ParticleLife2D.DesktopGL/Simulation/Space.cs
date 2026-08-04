@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
+using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System;
@@ -13,7 +14,8 @@ public class Space
     private int _height;
     private int _halfWidth;
     private int _halfHeight;
-    private bool _wrappedBoundary = true;
+    private bool _wrappedBoundary;
+    private bool _isSimulationPlaying;
 
     // Particle collections
     private ParticleTypeCollection _particleTypeCollection;
@@ -23,25 +25,50 @@ public class Space
     private UniformGrid _uniformGrid;
 
     // Rule tables
-    private RuleTable<float> _minInteractionRadii;
-    private RuleTable<float> _maxInteractionRadii;
-    private RuleTable<float> _attractionFactors;
-    private RuleTable<float> _densityWeights;
+    private RuleTableFloat _minInteractionRadii;
+    private RuleTableFloat _maxInteractionRadii;
+    private RuleTableFloat _attractionFactors;
+    private RuleTableFloat _densityWeights;
 
     // Physics factors
     private float _minNonZeroDistanceValue = 0.001f;
-    private float _timeStepFactor = 6.0f;
+    private float _timeStepFactor = 10.0f;
     private float _repulsionFactor = 1.0f;
-    private float _frictionFactor = 0.9f;
-    private float _minDensityThreshold = 50.0f;  // 50.0f
-    private float _maxDensityThreshold = 80.0f;  // 80.0f
+    private float _velocityDecayRatio = 0.1f;
+    private float _minDensityThreshold = 25.0f;  // 50.0f
+    private float _maxDensityThreshold = 40.0f;  // 80.0f
 
+    // Properties
     public int Width => _width;
     public int Height => _height;
+    public bool SimulationPlayState
+    {
+        get => _isSimulationPlaying;
+        set => _isSimulationPlaying = value;
+    }
+    public bool WrappedBoundary
+    {
+        get => _wrappedBoundary;
+        set => _wrappedBoundary = value;
+    }
+    public float TimeStepFactor
+    {
+        get => _timeStepFactor;
+        set => _timeStepFactor = value;
+    }
+    public float RepulsionFactor
+    {
+        get => _repulsionFactor;
+        set => _repulsionFactor = value;
+    }
+    public float VelocityDecayRatio
+    {
+        get => _velocityDecayRatio;
+        set => _velocityDecayRatio = value;
+    }
     public ParticleTypeCollection ParticleTypeCollection => _particleTypeCollection;
     public List<Particle> Particles => _particles;
-
-    public RuleTable<float> AttractionFactors => _attractionFactors;
+    public RuleTableFloat AttractionFactors => _attractionFactors;
 
     public Space(int width, int height, int particleTypeNumber, int particleNumber)
     {
@@ -49,28 +76,32 @@ public class Space
         _height = height;
         _halfWidth = width / 2;
         _halfHeight = height / 2;
+        _wrappedBoundary = true;
+        _isSimulationPlaying = true;
 
-        _particleTypeCollection = Randomizer.CreateParticleTypeCollection(particleTypeNumber);
-        _particles = Randomizer.CreateParticles(particleNumber, _particleTypeCollection, _width, _height);
-        _minInteractionRadii = new RuleTable<float>(particleTypeNumber, 30.0f, 60.0f);
-        _maxInteractionRadii = new RuleTable<float>(particleTypeNumber, 90.0f, 150.0f);
-        _attractionFactors = new RuleTable<float>(particleTypeNumber, -1.0f, 1.0f);
-        _densityWeights = new RuleTable<float>(particleTypeNumber, 0.0f, 1.0f);
+        _particleTypeCollection = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
+        _particles = CreateRandomParticles(_particleTypeCollection, particleNumber, width, height);
+        _minInteractionRadii = new RuleTableFloat(particleTypeNumber, 20.0f, 40.0f);  // 30.0f, 60.0f
+        _maxInteractionRadii = new RuleTableFloat(particleTypeNumber, 60.0f, 80.0f);  // 90.0f, 150.0f
+        _attractionFactors = new RuleTableFloat(particleTypeNumber, -1.0f, 1.0f);
+        _densityWeights = new RuleTableFloat(particleTypeNumber, 0.0f, 1.0f);
 
-        Randomizer.FillRuleTable(_minInteractionRadii, 30.0f, 60.0f);
-        Randomizer.FillRuleTable(_maxInteractionRadii, 90.0f, 150.0f);
-        Randomizer.FillRuleTable(_attractionFactors, -1.0f, 1.0f);
+        _minInteractionRadii.FillRandomValues();
+        _maxInteractionRadii.FillRandomValues();
+        _attractionFactors.FillRandomValues();
         CreateDensityWeights();
 
         float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
-        _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber)
-        {
-            WrappedBoundary = _wrappedBoundary
-        };
+        _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber);
     }
 
     public void Update(float dt)
     {
+        if (!_isSimulationPlaying)
+        {
+            return;
+        }
+
         // Variables for updating velocity
         float dx, dy, accX, accY, force;
         float distance, distanceSquared;
@@ -96,7 +127,7 @@ public class Space
             if (_uniformGrid.GetParticleCountOfCell(cellIndex) == 0) { continue; }
 
             // Get neighboring cells of current cell
-            neighboringCells = _uniformGrid.GetNeighboringCells(cellIndex);
+            neighboringCells = _uniformGrid.GetNeighboringCells(cellIndex, _wrappedBoundary);
 
             // Traverse particles of current cell
             foreach (int pIndex1 in _uniformGrid.GetParticleIndices(cellIndex))
@@ -156,10 +187,10 @@ public class Space
 
                 // Compute new velocity
                 p1.Velocity = new Vector2(
-                    _frictionFactor * p1.Velocity.X + accX * dt,
-                    _frictionFactor * p1.Velocity.Y + accY * dt);
+                    (1.0f - _velocityDecayRatio) * p1.Velocity.X + accX * dt,
+                    (1.0f - _velocityDecayRatio) * p1.Velocity.Y + accY * dt);
 
-                // Update local density
+                // Update local density smoothly
                 p1.LocalDensity = p1.LocalDensity * 0.2f + localDensity * 0.8f;
             }
         }
@@ -193,6 +224,98 @@ public class Space
 
             p.Position = new Vector2(posX, posY);
         }
+    }
+
+    public void AddParticleType()
+    {
+        _particleTypeCollection.AddNewType(Random.Shared.NextColor());
+
+        // Extend fields of rule table
+        _minInteractionRadii.ExtendFields();
+        _maxInteractionRadii.ExtendFields();
+        _attractionFactors.ExtendFields();
+        _densityWeights.ExtendFields();
+
+        // Reassign the type id of particles
+        ReassignParticleTypeIds();
+
+        // Compute new cell size of uniform grid
+        _uniformGrid.CellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
+    }
+
+    public void RemoveParticleType()
+    {
+        _particleTypeCollection.RemoveLastType();
+
+        // Shrink fields of rule table
+        _minInteractionRadii.ShrinkFields();
+        _maxInteractionRadii.ShrinkFields();
+        _attractionFactors.ShrinkFields();
+        _densityWeights.ShrinkFields();
+
+        // Reassign the type id of particles
+        ReassignParticleTypeIds();
+
+        // Compute new cell size of uniform grid
+        _uniformGrid.CellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
+    }
+
+    public void AddParticles(int number)
+    {
+        if (number < 0)
+        {
+            throw new ArgumentException("The number of particles cannot be negative.", nameof(number));
+        }
+
+        for (int i = 0; i < number; i++)
+        {
+            _particles.Add(new Particle(
+                Random.Shared.Next(_particleTypeCollection.Count),
+                Random.Shared.NextVector2(0, _width, 0, _height),
+                Vector2.Zero));
+        }
+    }
+
+    public void RemoveParticles(int number)
+    {
+        if (number < 0)
+        {
+            throw new ArgumentException("The number of particles cannot be negative.", nameof(number));
+        }
+
+        if (number > _particles.Count)
+        {
+            number = _particles.Count;
+        }
+
+        _particles.RemoveRange(_particles.Count - number, number);
+    }
+
+    private static List<Particle> CreateRandomParticles(ParticleTypeCollection particleTypeCollection, 
+                                                        int number,
+                                                        int spaceWidth,
+                                                        int spaceHeight)
+    {
+        if (number <= 0)
+        {
+            throw new ArgumentException("The argument number cannot be less than 1.", nameof(number));
+        }
+        if (particleTypeCollection.Count == 0)
+        {
+            throw new ArgumentException("The particleTypeCollection cannot be empty.", nameof(particleTypeCollection));
+        }
+
+        List<Particle> particles = new(number);
+
+        for (int i = 0; i < number; i++)
+        {
+            particles.Add(new Particle(
+                Random.Shared.Next(particleTypeCollection.Count),
+                Random.Shared.NextVector2(0, spaceWidth, 0, spaceHeight),
+                Vector2.Zero));
+        }
+
+        return particles;
     }
 
     private void CreateDensityWeights()
@@ -271,5 +394,13 @@ public class Space
         // High density between minDensityThreshold and maxDensityThreshold,
         // attraction factor will decrease in proportion
         return (_maxDensityThreshold - localDensity) / (_maxDensityThreshold - _minDensityThreshold);
+    }
+
+    private void ReassignParticleTypeIds()
+    {
+        for (int i = 0; i < _particles.Count; i++)
+        {
+            _particles[i].TypeId = Random.Shared.Next(_particleTypeCollection.Count);
+        }
     }
 }
