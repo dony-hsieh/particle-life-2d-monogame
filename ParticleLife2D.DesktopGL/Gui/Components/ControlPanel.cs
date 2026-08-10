@@ -31,13 +31,15 @@ public class ControlPanel : IGuiComponent
             new Color(0, 0, 255)];
 
         _attractionFactorComponent = new RuleTableComponent(
-            new RuleTablePresenter(_presenter.SpaceRef.ParticleTypeCollection, _presenter.SpaceRef.AttractionFactors),
-            new ColorScaleMapping(afColorStops, 31),
-            300,
-            "Attraction Factor");
+            presenter: new RuleTablePresenter(
+                _presenter.Space.ParticleTypes,
+                _presenter.Space.AttractionFactors,
+                new ColorScaleMapping(afColorStops, 31)),
+            tableSize: 300,
+            label: "Attraction Factor");
 
         _typeColorComponent = new TypeColorComponent(
-            new TypeColorPresenter(_presenter.SpaceRef.ParticleTypeCollection));
+            new TypeColorPresenter(_presenter.Space.ParticleTypes));
 
         _wrappedBoundary = _presenter.IsSpaceBoundaryWrapped;
         _timeStepFactor = _presenter.TimeStepFactor;

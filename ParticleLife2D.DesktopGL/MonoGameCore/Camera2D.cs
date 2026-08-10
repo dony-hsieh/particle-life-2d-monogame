@@ -16,8 +16,8 @@ public class Camera2D
     }
 
     public Vector2 Position { get; set; }
-    public float MinZoom { get; set; } = 0.5f;
-    public float MaxZoom { get; set; } = 2.0f;
+    public float MinZoom { get; set; } = 0.1f;
+    public float MaxZoom { get; set; } = 10.0f;
     public float ZoomStep { get; set; } = 0.1f;
 
     public Camera2D(GraphicsDevice graphicsDevice)

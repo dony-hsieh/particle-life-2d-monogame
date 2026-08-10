@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
-public class RuleTableFloat
+public class RuleTableFloat : IReadOnlyRuleTableFloat
 {
     private int _fieldCount;
     private float[,] _values;

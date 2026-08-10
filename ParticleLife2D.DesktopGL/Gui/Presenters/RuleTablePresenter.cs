@@ -1,40 +1,49 @@
-﻿using Microsoft.Xna.Framework;
+﻿using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
 public class RuleTablePresenter
 {
-    private readonly ParticleTypeCollection _particleTypeCollectionRef;
-    private readonly RuleTableFloat _ruleTableRef;
+    private readonly IReadOnlyParticleTypeCollection _particleTypes;
+    private readonly IReadOnlyRuleTableFloat _ruleTable;
+    private ColorScaleMapping _colorScaleMapping;
 
-    public int FieldCount => _ruleTableRef.FieldCount;
-    public float RuleValueUpperBound => _ruleTableRef.UpperBound;
-    public float RuleValueLowerBound => _ruleTableRef.LowerBound;
+    public int FieldCount => _ruleTable.FieldCount;
+    public float RuleValueUpperBound => _ruleTable.UpperBound;
+    public float RuleValueLowerBound => _ruleTable.LowerBound;
 
-    public RuleTablePresenter(ParticleTypeCollection particleTypeCollection, RuleTableFloat ruleTable)
+    public RuleTablePresenter(IReadOnlyParticleTypeCollection particleTypeCollection,
+                              IReadOnlyRuleTableFloat ruleTable,
+                              ColorScaleMapping colorScaleMapping)
     {
-        _particleTypeCollectionRef = particleTypeCollection;
-        _ruleTableRef = ruleTable;
+        _particleTypes = particleTypeCollection;
+        _ruleTable = ruleTable;
+        _colorScaleMapping = colorScaleMapping;
     }
 
-    public Color GetParticleTypeColor(int particleTypeId)
+    public uint GetParticleTypeColor(int particleTypeId)
     {
-        return _particleTypeCollectionRef.GetColor(particleTypeId);
+        return _particleTypes.GetColor(particleTypeId).ToAbgrUint();
+    }
+
+    public uint GetNormalizedColorScale(int row, int col)
+    {
+        return _colorScaleMapping.GetColorAbgr(_ruleTable.GetNormalizedValue(row, col));
     }
 
     public float GetRuleValue(int row, int col)
     {
-        return _ruleTableRef[row, col];
-    }
-
-    public void SetRuleValue(int row, int col, float value)
-    {
-        _ruleTableRef[row, col] = value;
+        return _ruleTable[row, col];
     }
 
     public float GetNormalizedRuleValue(int row, int col)
     {
-        return _ruleTableRef.GetNormalizedValue(row, col);
+        return _ruleTable.GetNormalizedValue(row, col);
+    }
+
+    public void SetRuleValue(int row, int col, float value)
+    {
+        // TODO
     }
 }

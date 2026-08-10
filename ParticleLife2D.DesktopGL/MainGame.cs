@@ -15,17 +15,17 @@ namespace ParticleLife2D.DesktopGL;
 
 public class MainGame : GameCore
 {
-    // Simulation
+    // Simulation objects
     private Space _space;
-    private ParticleTypeCollection _typeCollection;
-    private List<Particle> _particles;
+    private IReadOnlyParticleTypeCollection _particleTypes;
+    private IReadOnlyList<Particle> _particles;
     private float _simulationTimeStepCounter;
 
-    // Simulation parameters
-    private int _randomParticleTypeNumber = 7;
-    private int _particleNumber = 8000;
-    private float _particleDrawRadius = 2.5f;
-    private float _fixedSimulationTimeStep = 1.0f / 60;
+    // Initial parameters
+    private readonly int _randomParticleTypeNumber = 7;
+    private readonly int _particleNumber = 8000;
+    private readonly float _particleDrawRadius = 2.5f;
+    private readonly float _fixedSimulationTimeStep = 1.0f / 60;
 
     private FpsHud _fpsHud;
     private SpriteFont _defaultFont;
@@ -39,7 +39,7 @@ public class MainGame : GameCore
     public MainGame() : base("Particle Life", 1600, 900)
     {
         _space = new Space(1920, 1920, _randomParticleTypeNumber, _particleNumber);
-        _typeCollection = _space.ParticleTypeCollection;
+        _particleTypes = _space.ParticleTypes;
         _particles = _space.Particles;
 
         _controlPanelPresenter = new ControlPanelPresenter(_space);
@@ -102,8 +102,8 @@ public class MainGame : GameCore
         if (_simulationTimeStepCounter >= _fixedSimulationTimeStep)
         {
             // Update simulation with fixed time step
-            _space.Update(_fixedSimulationTimeStep);
             _simulationTimeStepCounter -= _fixedSimulationTimeStep;
+            _space.Update(_fixedSimulationTimeStep);
         }
 
         base.Update(gameTime);
@@ -118,7 +118,7 @@ public class MainGame : GameCore
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
         foreach (Particle p in _particles)
         {
-            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _typeCollection.GetColor(p.TypeId));
+            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes.GetColor(p.TypeId));
         }
         ShapeBatch.End();
 

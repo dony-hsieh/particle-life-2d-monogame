@@ -4,10 +4,8 @@ using System;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
-public class ParticleTypeCollection
+public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
 {
-    //Keep a Color array, and use its index value as the id of particle types.
-
     private static readonly int DefaultCapacity = 4;
     private int _count;
     private Color[] _colors;
@@ -59,6 +57,11 @@ public class ParticleTypeCollection
     {
         ValidateParticleTypeId(particleTypeId);
         return _colors[particleTypeId];
+    }
+
+    public ReadOnlySpan<Color> GetColors()
+    {
+        return _colors.AsSpan();
     }
 
     public void SetColor(int particleTypeId, Color color)

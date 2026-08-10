@@ -4,81 +4,72 @@ namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
 public class ControlPanelPresenter
 {
-    private readonly Space _spaceRef;
+    private readonly ISpaceState _space;
 
-    public Space SpaceRef => _spaceRef;
+    public ISpaceState Space => _space;
 
     public int MaxParticleTypeNumber => 16;
 
-    public bool IsSimulationPlaying => _spaceRef.SimulationPlayState;
-    public bool IsSpaceBoundaryWrapped => _spaceRef.WrappedBoundary;
-    public float TimeStepFactor => _spaceRef.TimeStepFactor;
-    public float RepulsionFactor => _spaceRef.RepulsionFactor;
-    public float VelocityDecayRatio => _spaceRef.VelocityDecayRatio;
-    public int ParticleTypeNumber => _spaceRef.ParticleTypeCollection.Count;
-    public int ParticleNumber => _spaceRef.Particles.Count;
+    public bool IsSimulationPlaying => _space.IsSimulationPlaying;
+    public bool IsSpaceBoundaryWrapped => _space.WrappedBoundary;
+    public float TimeStepFactor => _space.TimeStepFactor;
+    public float RepulsionFactor => _space.RepulsionFactor;
+    public float VelocityDecayRatio => _space.VelocityDecayRatio;
+    public int ParticleTypeNumber => _space.ParticleTypes.Count;
+    public int ParticleNumber => _space.Particles.Count;
 
-    public ControlPanelPresenter(Space space)
+    public ControlPanelPresenter(ISpaceState space)
     {
-        _spaceRef = space;
+        _space = space;
     }
 
     public void SetSimulationPlayState(bool play)
     {
-        _spaceRef.SimulationPlayState = play;
+        // TODO
     }
 
     public void SetSpaceBoundaryWrapped(bool wrappedBoundary)
     {
-        _spaceRef.WrappedBoundary = wrappedBoundary;
+        // TODO
     }
 
     public void ChangeTimeStepFactor(float timeStepFactor)
     {
-        _spaceRef.TimeStepFactor = timeStepFactor;
+        _space.TimeStepFactor = timeStepFactor;
     }
 
     public void ChangeRepulsionFactor(float repulsionFactor)
     {
-        _spaceRef.RepulsionFactor = repulsionFactor;
+        _space.RepulsionFactor = repulsionFactor;
     }
 
     public void ChangeVelocityDecayRatio(float velocityDecayFactor)
     {
-        _spaceRef.VelocityDecayRatio = velocityDecayFactor;
+        _space.VelocityDecayRatio = velocityDecayFactor;
     }
 
     public void AddParticleType()
     {
-        _spaceRef.AddParticleType();
+        // TODO
     }
 
     public void RemoveParticleType()
     {
-        _spaceRef.RemoveParticleType();
+        // TODO
     }
 
     public void AddParticles(int number)
     {
-        _spaceRef.AddParticles(number);
+        // TODO
     }
 
     public void RemoveParticles(int number)
     {
-        _spaceRef.RemoveParticles(number);
+        // TODO
     }
 
     public void SetParticleNumber(int number)
     {
-        if (number <= 0 || number == ParticleNumber) { return; }
-
-        if (number > ParticleNumber)
-        {
-            _spaceRef.AddParticles(number - ParticleNumber);
-        }
-        else
-        {
-            _spaceRef.RemoveParticles(ParticleNumber - number);
-        }
+        // TODO
     }
 }

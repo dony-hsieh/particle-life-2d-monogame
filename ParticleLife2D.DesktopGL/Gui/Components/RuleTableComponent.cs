@@ -1,5 +1,4 @@
 ﻿using Hexa.NET.ImGui;
-using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
 using System;
@@ -15,21 +14,18 @@ public class RuleTableComponent : IGuiComponent
     private readonly RuleTablePresenter _presenter;
 
     private Vector2 _tableSize;
-    private ColorScaleMapping _colorScaleMapping;
     private string _componentLabel;
     private int _selectedRow;
     private int _selectedColumn;
     private float _selectedRuleValue;
 
     public RuleTableComponent(RuleTablePresenter presenter,
-                              ColorScaleMapping colorScaleMapping,
                               float tableSize,
                               string label)
     {
         _componentLabel = label;
         _presenter = presenter;
         _tableSize = new Vector2(tableSize, tableSize);
-        _colorScaleMapping = colorScaleMapping;
 
         _selectedRow = -1;
         _selectedColumn = -1;
@@ -60,7 +56,7 @@ public class RuleTableComponent : IGuiComponent
             drawList.AddCircleFilled(
                 new Vector2(rectX + rectSize / 2, rectY + rectSize / 2),
                 colorCircleRadius,
-                _presenter.GetParticleTypeColor(row).ToAbgrUint());
+                _presenter.GetParticleTypeColor(row));
 
             // Display the tip of particle type id
             topLeft = new Vector2(rectX, rectY);
@@ -80,7 +76,7 @@ public class RuleTableComponent : IGuiComponent
             drawList.AddCircleFilled(
                 new Vector2(rectX + rectSize / 2, rectY + rectSize / 2),
                 colorCircleRadius,
-                _presenter.GetParticleTypeColor(col).ToAbgrUint());
+                _presenter.GetParticleTypeColor(col));
 
             // Display the tip of particle type id
             topLeft = new Vector2(rectX, rectY);
@@ -98,14 +94,14 @@ public class RuleTableComponent : IGuiComponent
             {
                 rectX = layoutCursor.X + (col + 1) * (rectSize + TABLE_GRID_GAP);
                 rectY = layoutCursor.Y + (row + 1) * (rectSize + TABLE_GRID_GAP);
-                ruleValue = _presenter.GetRuleValue(row, col);
                 topLeft = new Vector2(rectX, rectY);
                 bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
+                ruleValue = _presenter.GetRuleValue(row, col);
 
                 drawList.AddRectFilled(
                     topLeft,
                     bottomRight,
-                    _colorScaleMapping.GetColorAbgr(_presenter.GetNormalizedRuleValue(row, col)));
+                    _presenter.GetNormalizedColorScale(row, col));
 
                 // Check hovering of value rect
                 if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
