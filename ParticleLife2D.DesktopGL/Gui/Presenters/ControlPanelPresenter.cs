@@ -10,7 +10,7 @@ public class ControlPanelPresenter
 
     public int MaxParticleTypeNumber => 16;
 
-    public bool IsSimulationPlaying => _space.IsSimulationPlaying;
+    public bool IsSimulationPlaying => _space.SimulationPlaying;
     public bool IsSpaceBoundaryWrapped => _space.WrappedBoundary;
     public float TimeStepFactor => _space.TimeStepFactor;
     public float RepulsionFactor => _space.RepulsionFactor;
@@ -23,14 +23,14 @@ public class ControlPanelPresenter
         _space = space;
     }
 
-    public void SetSimulationPlayState(bool play)
+    public void SetSimulationPlaying(bool play)
     {
-        // TODO
+        _space.SimulationPlaying = play;
     }
 
     public void SetSpaceBoundaryWrapped(bool wrappedBoundary)
     {
-        // TODO
+        _space.WrappedBoundary = wrappedBoundary;
     }
 
     public void ChangeTimeStepFactor(float timeStepFactor)

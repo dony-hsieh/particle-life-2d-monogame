@@ -65,14 +65,14 @@ public class ControlPanel : IGuiComponent
             ImGui.BeginDisabled(isSimulationPlaying);
             if (ImGui.Button("Play >"))
             {
-                _presenter.SetSimulationPlayState(true);
+                _presenter.SetSimulationPlaying(true);
             }
             ImGui.EndDisabled();
             ImGui.SameLine();
             ImGui.BeginDisabled(!isSimulationPlaying);
             if (ImGui.Button("Pause ||"))
             {
-                _presenter.SetSimulationPlayState(false);
+                _presenter.SetSimulationPlaying(false);
             }
             ImGui.EndDisabled();
 

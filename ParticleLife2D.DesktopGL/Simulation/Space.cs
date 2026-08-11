@@ -16,7 +16,7 @@ public class Space : ISpaceState
     private int _halfWidth;
     private int _halfHeight;
     private bool _wrappedBoundary;
-    private bool _isSimulationPlaying;
+    private bool _simulationPlaying;
 
     // Particle collections
     private ParticleTypeCollection _particleTypeCollection;
@@ -39,11 +39,22 @@ public class Space : ISpaceState
     private float _minDensityThreshold = 25.0f;  // 50.0f
     private float _maxDensityThreshold = 40.0f;  // 80.0f
 
+    // Command
+    private CommandDispatcher _commandDispatcher;
+
     // Space states
     public int Width => _width;
     public int Height => _height;
-    public bool IsSimulationPlaying => _isSimulationPlaying;
-    public bool WrappedBoundary => _wrappedBoundary;
+    public bool SimulationPlaying
+    {
+        get => _simulationPlaying;
+        set => _simulationPlaying = value;
+    }
+    public bool WrappedBoundary
+    {
+        get => _wrappedBoundary;
+        set => _wrappedBoundary = value;
+    }
     public float TimeStepFactor
     {
         get => _timeStepFactor;
@@ -60,11 +71,12 @@ public class Space : ISpaceState
         set => _velocityDecayRatio = value;
     }
     public IReadOnlyParticleTypeCollection ParticleTypes => _particleTypeCollection;
-    public IReadOnlyList<Particle> Particles => _particles.AsReadOnly();
+    public IReadOnlyList<Particle> Particles => _particles;
     public IReadOnlyRuleTableFloat MinInteractionRadii => _minInteractionRadii;
     public IReadOnlyRuleTableFloat MaxInteractionRadii => _maxInteractionRadii;
     public IReadOnlyRuleTableFloat AttractionFactors => _attractionFactors;
     public IReadOnlyRuleTableFloat DensityWeights => _densityWeights;
+    public ICommandDispatcher CommandDispatcher => _commandDispatcher;
 
     public Space(int width, int height, int particleTypeNumber, int particleNumber)
     {
@@ -73,7 +85,7 @@ public class Space : ISpaceState
         _halfWidth = width / 2;
         _halfHeight = height / 2;
         _wrappedBoundary = true;
-        _isSimulationPlaying = true;
+        _simulationPlaying = true;
 
         _particleTypeCollection = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
         _particles = CreateRandomParticles(_particleTypeCollection, particleNumber, width, height);
@@ -89,11 +101,15 @@ public class Space : ISpaceState
 
         float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
         _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber);
+
+        _commandDispatcher = new CommandDispatcher();
     }
 
     public void Update(float dt)
     {
-        if (!_isSimulationPlaying)
+        _commandDispatcher.Consume();
+
+        if (!_simulationPlaying)
         {
             return;
         }
