@@ -10,12 +10,12 @@ public interface ISpaceState
     public int Width { get; }
     public int Height { get; }
 
-    public bool SimulationPlaying { get; set; }
-    public bool WrappedBoundary { get; set; }
+    public bool SimulationPlaying { get; }
+    public bool WrappedBoundary { get; }
 
-    public float TimeStepFactor { get; set; }
-    public float RepulsionFactor { get; set; }
-    public float VelocityDecayRatio { get; set; }
+    public float TimeStepFactor { get; }
+    public float RepulsionFactor { get; }
+    public float VelocityDecayRatio { get; }
 
     public IReadOnlyParticleTypeCollection ParticleTypes { get; }
     public IReadOnlyList<Particle> Particles { get; }

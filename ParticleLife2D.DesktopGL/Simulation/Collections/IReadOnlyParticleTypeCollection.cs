@@ -7,6 +7,5 @@ public interface IReadOnlyParticleTypeCollection
 {
     public int Count { get; }
 
-    public Color GetColor(int particleTypeId);
-    public ReadOnlySpan<Color> GetColors();
+    public Color this[int particleTypeId] { get; }
 }

@@ -19,7 +19,7 @@ public class Space : ISpaceState
     private bool _simulationPlaying;
 
     // Particle collections
-    private ParticleTypeCollection _particleTypeCollection;
+    private ParticleTypeCollection _particleTypes;
     private List<Particle> _particles;
 
     // Space partition
@@ -45,32 +45,12 @@ public class Space : ISpaceState
     // Space states
     public int Width => _width;
     public int Height => _height;
-    public bool SimulationPlaying
-    {
-        get => _simulationPlaying;
-        set => _simulationPlaying = value;
-    }
-    public bool WrappedBoundary
-    {
-        get => _wrappedBoundary;
-        set => _wrappedBoundary = value;
-    }
-    public float TimeStepFactor
-    {
-        get => _timeStepFactor;
-        set => _timeStepFactor = value;
-    }
-    public float RepulsionFactor
-    {
-        get => _repulsionFactor;
-        set => _repulsionFactor = value;
-    }
-    public float VelocityDecayRatio
-    {
-        get => _velocityDecayRatio;
-        set => _velocityDecayRatio = value;
-    }
-    public IReadOnlyParticleTypeCollection ParticleTypes => _particleTypeCollection;
+    public bool SimulationPlaying => _simulationPlaying;
+    public bool WrappedBoundary => _wrappedBoundary;
+    public float TimeStepFactor => _timeStepFactor;
+    public float RepulsionFactor => _repulsionFactor;
+    public float VelocityDecayRatio => _velocityDecayRatio;
+    public IReadOnlyParticleTypeCollection ParticleTypes => _particleTypes;
     public IReadOnlyList<Particle> Particles => _particles;
     public IReadOnlyRuleTableFloat MinInteractionRadii => _minInteractionRadii;
     public IReadOnlyRuleTableFloat MaxInteractionRadii => _maxInteractionRadii;
@@ -87,8 +67,8 @@ public class Space : ISpaceState
         _wrappedBoundary = true;
         _simulationPlaying = true;
 
-        _particleTypeCollection = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
-        _particles = CreateRandomParticles(_particleTypeCollection, particleNumber, width, height);
+        _particleTypes = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
+        _particles = CreateRandomParticles(_particleTypes, particleNumber, width, height);
         _minInteractionRadii = new RuleTableFloat(particleTypeNumber, 20.0f, 40.0f);  // 30.0f, 60.0f
         _maxInteractionRadii = new RuleTableFloat(particleTypeNumber, 60.0f, 80.0f);  // 90.0f, 150.0f
         _attractionFactors = new RuleTableFloat(particleTypeNumber, -1.0f, 1.0f);
@@ -103,10 +83,12 @@ public class Space : ISpaceState
         _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber);
 
         _commandDispatcher = new CommandDispatcher();
+        CreateCommandActions();
     }
 
     public void Update(float dt)
     {
+        // Handle commands that were dispatched from last frame
         _commandDispatcher.Consume();
 
         if (!_simulationPlaying)
@@ -242,9 +224,63 @@ public class Space : ISpaceState
         }
     }
 
+    private void CreateCommandActions()
+    {
+        _commandDispatcher.AddCommandAction(
+            typeof(ChangeSimulationControlCommand),
+            command =>
+            {
+                var cmd = (ChangeSimulationControlCommand)command;
+                _simulationPlaying = cmd.SimulationPlaying;
+                _wrappedBoundary = cmd.WrappedBoundary;
+                _timeStepFactor = cmd.TimeStepFactor;
+            });
+
+        _commandDispatcher.AddCommandAction(
+            typeof(ChangePhysicsParameterCommand),
+            command =>
+            {
+                var cmd = (ChangePhysicsParameterCommand)command;
+                _repulsionFactor = cmd.RepulsionFactor;
+                _velocityDecayRatio = cmd.VelocityDecayRatio;
+            });
+
+        _commandDispatcher.AddCommandAction(
+            typeof(AddParticleTypeCommand),
+            command => AddParticleType());
+
+        _commandDispatcher.AddCommandAction(
+            typeof(RemoveParticleTypeCommand),
+            command => RemoveParticleType());
+
+        _commandDispatcher.AddCommandAction(
+            typeof(AddParticlesCommand),
+            command => AddParticles(((AddParticlesCommand)command).Number));
+
+        _commandDispatcher.AddCommandAction(
+            typeof(RemoveParticlesCommand),
+            command => RemoveParticles(((RemoveParticlesCommand)command).Number));
+
+        _commandDispatcher.AddCommandAction(
+            typeof(ChangeParticleTypeColorCommand),
+            command =>
+            {
+                var cmd = (ChangeParticleTypeColorCommand)command;
+                _particleTypes[cmd.ParticleTypeId] = cmd.Color;
+            });
+
+        _commandDispatcher.AddCommandAction(
+            typeof(ChangeRuleValueCommand),
+            command =>
+            {
+                var cmd = (ChangeRuleValueCommand)command;
+                ((RuleTableFloat)cmd.RuleTable)[cmd.RowIndex, cmd.ColIndex] = cmd.RuleValue;
+            });
+    }
+
     private void AddParticleType()
     {
-        _particleTypeCollection.AddNewType(Random.Shared.NextColor());
+        _particleTypes.AddNewType(Random.Shared.NextColor());
 
         // Extend fields of rule table
         _minInteractionRadii.ExtendFields();
@@ -261,7 +297,7 @@ public class Space : ISpaceState
 
     private void RemoveParticleType()
     {
-        _particleTypeCollection.RemoveLastType();
+        _particleTypes.RemoveLastType();
 
         // Shrink fields of rule table
         _minInteractionRadii.ShrinkFields();
@@ -286,7 +322,7 @@ public class Space : ISpaceState
         for (int i = 0; i < number; i++)
         {
             _particles.Add(new Particle(
-                Random.Shared.Next(_particleTypeCollection.Count),
+                Random.Shared.Next(_particleTypes.Count),
                 Random.Shared.NextVector2(0, _width, 0, _height),
                 Vector2.Zero));
         }
@@ -416,7 +452,7 @@ public class Space : ISpaceState
     {
         for (int i = 0; i < _particles.Count; i++)
         {
-            _particles[i].TypeId = Random.Shared.Next(_particleTypeCollection.Count);
+            _particles[i].TypeId = Random.Shared.Next(_particleTypes.Count);
         }
     }
 }

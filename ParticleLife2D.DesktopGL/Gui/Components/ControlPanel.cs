@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
 using NumVector2 = System.Numerics.Vector2;
+using NumVector4 = System.Numerics.Vector4;
 
 namespace ParticleLife2D.DesktopGL.Gui.Components;
 
@@ -13,14 +14,15 @@ public class ControlPanel : IGuiComponent
     private readonly string _sliderFloatFmt = "%.3f";
     private readonly ControlPanelPresenter _presenter;
     private readonly RuleTableComponent _attractionFactorComponent;
-    private readonly TypeColorComponent _typeColorComponent;
 
+    private bool _simulationPlaying;
     private bool _wrappedBoundary;
     private float _timeStepFactor;
     private float _repulsionFactor;
     private float _velocityDecayRatio;
-    private int _typeNumber;
+    private int _particleTypeNumber;
     private int _particleNumber;
+    private NumVector4[] _particleTypeColors;
 
     public ControlPanel(ControlPanelPresenter presenter)
     {
@@ -32,26 +34,19 @@ public class ControlPanel : IGuiComponent
 
         _attractionFactorComponent = new RuleTableComponent(
             presenter: new RuleTablePresenter(
-                _presenter.Space.ParticleTypes,
-                _presenter.Space.AttractionFactors,
+                presenter.Space.ParticleTypes,
+                presenter.Space.AttractionFactors,
+                presenter.Space.CommandDispatcher,
                 new ColorScaleMapping(afColorStops, 31)),
-            tableSize: 300,
+            tableSize: new NumVector2(300, 300),
             label: "Attraction Factor");
 
-        _typeColorComponent = new TypeColorComponent(
-            new TypeColorPresenter(_presenter.Space.ParticleTypes));
-
-        _wrappedBoundary = _presenter.IsSpaceBoundaryWrapped;
-        _timeStepFactor = _presenter.TimeStepFactor;
-        _repulsionFactor = _presenter.RepulsionFactor;
-        _velocityDecayRatio = _presenter.VelocityDecayRatio;
-        _typeNumber = _presenter.ParticleTypeNumber;
-        _particleNumber = _presenter.ParticleNumber;
+        _particleTypeColors = new NumVector4[_presenter.ParticleTypeNumber];
     }
 
     public void Render()
     {
-        bool isSimulationPlaying = _presenter.IsSimulationPlaying;
+        GetCurrentStates();
 
         ImGui.SetNextWindowSize(_windowSize, ImGuiCond.Once);
         ImGui.SetNextWindowPos(_windowPos, ImGuiCond.Once);
@@ -61,103 +56,145 @@ public class ControlPanel : IGuiComponent
         // The section of simulation control
         if (ImGui.CollapsingHeader("Simulation Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
-            // Play & pause buttons
-            ImGui.BeginDisabled(isSimulationPlaying);
-            if (ImGui.Button("Play >"))
-            {
-                _presenter.SetSimulationPlaying(true);
-            }
-            ImGui.EndDisabled();
-            ImGui.SameLine();
-            ImGui.BeginDisabled(!isSimulationPlaying);
-            if (ImGui.Button("Pause ||"))
-            {
-                _presenter.SetSimulationPlaying(false);
-            }
-            ImGui.EndDisabled();
-
-            // Option of time step factor
-            if (ImGui.SliderFloat("Time Step Factor", ref _timeStepFactor, 1.0f, 60.0f, _sliderFloatFmt))
-            {
-                _presenter.ChangeTimeStepFactor(_timeStepFactor);
-            }
-
-            // Option of repulsion factor
-            if (ImGui.SliderFloat("Repulsion Factor", ref _repulsionFactor, 0.0f, 10.0f, _sliderFloatFmt))
-            {
-                _presenter.ChangeRepulsionFactor(_repulsionFactor);
-            }
-
-            // Option of friction factor
-            if (ImGui.SliderFloat("Vel. Decay Ratio", ref _velocityDecayRatio, 0.0f, 1.0f, _sliderFloatFmt))
-            {
-                _presenter.ChangeVelocityDecayRatio(_velocityDecayRatio);
-            }
-
-            // Option of wrapped boundary
-            if (ImGui.Checkbox("Wrapped Boundary", ref _wrappedBoundary))
-            {
-                _presenter.SetSpaceBoundaryWrapped(_wrappedBoundary);
-            }
+            RenderSimulationSettings();
         }
 
         // Particle settings
         if (ImGui.CollapsingHeader("Particle Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
-            NumVector2 buttonSize = new(20, ImGui.GetFrameHeight());
-
-            // Number of particles
-            ImGuiInputTextFlags flags = ImGuiInputTextFlags.CharsDecimal
-                | ImGuiInputTextFlags.CharsNoBlank
-                | ImGuiInputTextFlags.NoUndoRedo;
-            ImGui.Text("Number of Particles");
-            if (ImGui.InputInt("##ParticleNumber", ref _particleNumber, 0, flags))
-            {
-                _presenter.SetParticleNumber(_particleNumber);
-                _particleNumber = _presenter.ParticleNumber;
-            }
-            ImGui.SameLine();
-            if (ImGui.Button("+250##AddParticles"))
-            {
-                _presenter.AddParticles(250);
-                _particleNumber = _presenter.ParticleNumber;
-            }
-            ImGui.SameLine();
-            if (ImGui.Button("-250##AddParticles"))
-            {
-                _presenter.RemoveParticles(250);
-                _particleNumber = _presenter.ParticleNumber;
-            }
-
-            // Number of types
-            ImGui.Text("Number of Types");
-            ImGui.InputInt("##TypeNumber", ref _typeNumber, 0, ImGuiInputTextFlags.ReadOnly);
-            ImGui.SameLine();
-            ImGui.BeginDisabled(_typeNumber >= _presenter.MaxParticleTypeNumber);
-            if (ImGui.Button("+1##AddType", buttonSize))
-            {
-                _presenter.AddParticleType();
-                _typeNumber = _presenter.ParticleTypeNumber;
-            }
-            ImGui.EndDisabled();
-            ImGui.SameLine();
-            ImGui.BeginDisabled(_typeNumber <= 1);
-            if (ImGui.Button("-1##RemoveType", buttonSize))
-            {
-                _presenter.RemoveParticleType();
-                _typeNumber = _presenter.ParticleTypeNumber;
-            }
-            ImGui.EndDisabled();
-
-            // Type color editor
-            _typeColorComponent.Render();
+            RenderParticleSettings();
         }
 
-        if (ImGui.CollapsingHeader("header2"))
+        if (ImGui.CollapsingHeader("header2", ImGuiTreeNodeFlags.DefaultOpen))
         {
             _attractionFactorComponent.Render();
         }
 
         ImGui.End();
+    }
+
+    private void GetCurrentStates()
+    {
+        _simulationPlaying = _presenter.SimulationPlaying;
+        _wrappedBoundary = _presenter.SpaceWrappedBoundary;
+        _timeStepFactor = _presenter.TimeStepFactor;
+        _repulsionFactor = _presenter.RepulsionFactor;
+        _velocityDecayRatio = _presenter.VelocityDecayRatio;
+        _particleTypeNumber = _presenter.ParticleTypeNumber;
+        _particleNumber = _presenter.ParticleNumber;
+        _presenter.GetParticleTypeColors(ref _particleTypeColors);
+    }
+
+    private void RenderSimulationSettings()
+    {
+        bool settingChanged = false;
+
+        // Play & pause buttons
+        ImGui.BeginDisabled(_simulationPlaying);
+        if (ImGui.Button("Play >"))
+        {
+            _simulationPlaying = true;
+            settingChanged = true;
+        }
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!_simulationPlaying);
+        if (ImGui.Button("Pause ||"))
+        {
+            _simulationPlaying = false;
+            settingChanged = true;
+        }
+        ImGui.EndDisabled();
+
+        // Option of time step factor
+        if (ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, _sliderFloatFmt))
+        {
+            settingChanged = true;
+        }
+
+        // Option of repulsion factor
+        if (ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, _sliderFloatFmt))
+        {
+            settingChanged = true;
+        }
+
+        // Option of friction factor
+        if (ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, _sliderFloatFmt))
+        {
+            settingChanged = true;
+        }
+
+        // Option of wrapped boundary
+        if (ImGui.Checkbox("Wrapped Boundary", ref _wrappedBoundary))
+        {
+            settingChanged = true;
+        }
+
+        if (settingChanged)
+        {
+            SimulationSettingChange change = new()
+            {
+                SimulationPlaying = _simulationPlaying,
+                WrappedBoundary = _wrappedBoundary,
+                TimeStepFactor = _timeStepFactor,
+                RepulsionFactor = _repulsionFactor,
+                VelocityDecayRatio = _velocityDecayRatio
+            };
+            _presenter.ChangeSimulationSettings(in change);
+        }
+    }
+
+    private void RenderParticleSettings()
+    {
+        NumVector2 buttonSize = new(40, ImGui.GetFrameHeight());
+        string changeStepString = _presenter.ParticleNumberChangeStep.ToString();
+
+        // Option of the number of particles
+        ImGuiInputTextFlags flags = ImGuiInputTextFlags.CharsDecimal
+            | ImGuiInputTextFlags.CharsNoBlank
+            | ImGuiInputTextFlags.NoUndoRedo;
+        ImGui.Text("Number of Particles");
+        if (ImGui.InputInt("##ParticleNumber", ref _particleNumber, 0, flags))
+        {
+            _presenter.ChangeParticleNumber(_particleNumber);
+        }
+        ImGui.SameLine();
+        if (ImGui.Button($"+{changeStepString}##AddParticles", buttonSize))
+        {
+            _presenter.IncreaseParticleNumberByStep();
+        }
+        ImGui.SameLine();
+        if (ImGui.Button($"-{changeStepString}##RemoveParticles", buttonSize))
+        {
+            _presenter.DecreaseParticleNumberByStep();
+        }
+
+        // Option of the number of types
+        ImGui.Text("Number of Types");
+        ImGui.InputInt("##TypeNumber", ref _particleTypeNumber, 0, ImGuiInputTextFlags.ReadOnly);
+        ImGui.SameLine();
+        ImGui.BeginDisabled(_particleTypeNumber >= _presenter.MaxParticleTypeNumber);
+        if (ImGui.Button("+1##AddType", buttonSize))
+        {
+            _presenter.AddParticleType();
+        }
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(_particleTypeNumber <= 1);
+        if (ImGui.Button("-1##RemoveType", buttonSize))
+        {
+            _presenter.RemoveParticleType();
+        }
+        ImGui.EndDisabled();
+
+        // Particle type color editor
+        ImGui.LabelText("Type", "Colors of types");
+        for (int i = 0; i < _particleTypeColors.Length; i++)
+        {
+            if (ImGui.ColorEdit4($"type_{i}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
+            {
+                _presenter.ChangeParticleTypeColor(i, in _particleTypeColors[i]);
+            }
+        }
     }
 }

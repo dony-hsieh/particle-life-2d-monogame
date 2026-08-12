@@ -6,11 +6,24 @@ namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
 public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
 {
-    private static readonly int DefaultCapacity = 4;
     private int _count;
     private Color[] _colors;
 
     public int Count => _count;
+
+    public Color this[int particleTypeId]
+    {
+        get
+        {
+            ValidateParticleTypeId(particleTypeId);
+            return _colors[particleTypeId];
+        }
+        set
+        {
+            ValidateParticleTypeId(particleTypeId);
+            _colors[particleTypeId] = value;
+        }
+    }
 
     public static ParticleTypeCollection CreateWithRandomColor(int number)
     {
@@ -32,7 +45,7 @@ public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
     public ParticleTypeCollection()
     {
         _count = 0;
-        _colors = new Color[DefaultCapacity];
+        _colors = new Color[8];
     }
 
     public ParticleTypeCollection(int capacity)
@@ -51,23 +64,6 @@ public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
         EnsureSufficientCapacity();
         _colors[_count] = color;
         _count++;
-    }
-
-    public Color GetColor(int particleTypeId)
-    {
-        ValidateParticleTypeId(particleTypeId);
-        return _colors[particleTypeId];
-    }
-
-    public ReadOnlySpan<Color> GetColors()
-    {
-        return _colors.AsSpan();
-    }
-
-    public void SetColor(int particleTypeId, Color color)
-    {
-        ValidateParticleTypeId(particleTypeId);
-        _colors[particleTypeId] = color;
     }
 
     public void RemoveLastType()
@@ -96,7 +92,7 @@ public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
     {
         if (_count == _colors.Length)
         {
-            int capacity = (_colors.Length == 0) ? DefaultCapacity : (_colors.Length * 2);
+            int capacity = 2 * _colors.Length;
             Color[] array = new Color[capacity];
 
             Array.Copy(_colors, 0, array, 0, _count);

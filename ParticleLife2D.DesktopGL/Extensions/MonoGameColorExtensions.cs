@@ -15,7 +15,7 @@ public static class MonoGameColorExtensions
                     (uint)color.R;
         }
 
-        public NumVector4 ToRgbaVector()
+        public NumVector4 ToNormalizedRgbaVector()
         {
             return new NumVector4(
                 color.R / 255.0f,

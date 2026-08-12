@@ -118,7 +118,7 @@ public class MainGame : GameCore
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
         foreach (Particle p in _particles)
         {
-            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes.GetColor(p.TypeId));
+            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes[p.TypeId]);
         }
         ShapeBatch.End();
 
