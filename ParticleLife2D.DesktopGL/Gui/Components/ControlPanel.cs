@@ -12,8 +12,11 @@ public class ControlPanel : IGuiComponent
     private NumVector2 _windowSize = new(400, 800);
     private NumVector2 _windowPos = new(10, 40);
     private readonly string _sliderFloatFmt = "%.3f";
+
     private readonly ControlPanelPresenter _presenter;
     private readonly RuleTableComponent _attractionFactorComponent;
+    private readonly RuleTableComponent _minRadiusComponent;
+    private readonly RuleTableComponent _maxRadiusComponent;
 
     private bool _simulationPlaying;
     private bool _wrappedBoundary;
@@ -28,9 +31,8 @@ public class ControlPanel : IGuiComponent
     {
         _presenter = presenter;
 
-        Color[] afColorStops = [
-            new Color(255, 0, 0),
-            new Color(0, 0, 255)];
+        Color[] afColorStops = [new Color(255, 0, 0), new Color(0, 0, 255)];
+        Color[] radiusColorStops = [new Color(255, 165, 0), new Color(0, 90, 255)];
 
         _attractionFactorComponent = new RuleTableComponent(
             presenter: new RuleTablePresenter(
@@ -40,6 +42,24 @@ public class ControlPanel : IGuiComponent
                 new ColorScaleMapping(afColorStops, 31)),
             tableSize: new NumVector2(300, 300),
             label: "Attraction Factor");
+
+        _minRadiusComponent = new RuleTableComponent(
+            presenter: new RuleTablePresenter(
+                presenter.Space.ParticleTypes,
+                presenter.Space.MinInteractionRadii,
+                presenter.Space.CommandDispatcher,
+                new ColorScaleMapping(radiusColorStops, 31)),
+            tableSize: new NumVector2(300, 300),
+            label: "Min. Interaction Radius");
+
+        _maxRadiusComponent = new RuleTableComponent(
+            presenter: new RuleTablePresenter(
+                presenter.Space.ParticleTypes,
+                presenter.Space.MaxInteractionRadii,
+                presenter.Space.CommandDispatcher,
+                new ColorScaleMapping(radiusColorStops, 31)),
+            tableSize: new NumVector2(300, 300),
+            label: "Max. Interaction Radius");
 
         _particleTypeColors = new NumVector4[_presenter.ParticleTypeNumber];
     }
@@ -53,7 +73,7 @@ public class ControlPanel : IGuiComponent
 
         ImGui.Begin("Control Panel");
 
-        // The section of simulation control
+        // Simulation settings
         if (ImGui.CollapsingHeader("Simulation Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
             RenderSimulationSettings();
@@ -65,9 +85,31 @@ public class ControlPanel : IGuiComponent
             RenderParticleSettings();
         }
 
-        if (ImGui.CollapsingHeader("header2", ImGuiTreeNodeFlags.DefaultOpen))
+        // Rule table settings (attraction factor, interaction radius)
+        if (ImGui.CollapsingHeader("Rule Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
-            _attractionFactorComponent.Render();
+            if (ImGui.BeginTabBar("Tab"))
+            {
+                if (ImGui.BeginTabItem("Attraction"))
+                {
+                    _attractionFactorComponent.Render();
+                    ImGui.EndTabItem();
+                }
+
+                if (ImGui.BeginTabItem("Min. Radius"))
+                {
+                    _minRadiusComponent.Render();
+                    ImGui.EndTabItem();
+                }
+
+                if (ImGui.BeginTabItem("Max. Radius"))
+                {
+                    _maxRadiusComponent.Render();
+                    ImGui.EndTabItem();
+                }
+
+                ImGui.EndTabBar();
+            }
         }
 
         ImGui.End();
@@ -146,7 +188,7 @@ public class ControlPanel : IGuiComponent
 
     private void RenderParticleSettings()
     {
-        NumVector2 buttonSize = new(40, ImGui.GetFrameHeight());
+        NumVector2 buttonSize = new(45, ImGui.GetFrameHeight());
         string changeStepString = _presenter.ParticleNumberChangeStep.ToString();
 
         // Option of the number of particles
@@ -154,8 +196,11 @@ public class ControlPanel : IGuiComponent
             | ImGuiInputTextFlags.CharsNoBlank
             | ImGuiInputTextFlags.NoUndoRedo;
         ImGui.Text("Number of Particles");
-        if (ImGui.InputInt("##ParticleNumber", ref _particleNumber, 0, flags))
+        ImGui.InputInt("##ParticleNumber", ref _particleNumber, 0, flags);
+        if (ImGui.IsItemDeactivatedAfterEdit())
         {
+            // Send change to presenter when the edits of InputInt are complete
+            // (pressed "enter", "tab", or lost focus)
             _presenter.ChangeParticleNumber(_particleNumber);
         }
         ImGui.SameLine();
@@ -188,10 +233,10 @@ public class ControlPanel : IGuiComponent
         ImGui.EndDisabled();
 
         // Particle type color editor
-        ImGui.LabelText("Type", "Colors of types");
+        ImGui.Text("Color of Types");
         for (int i = 0; i < _particleTypeColors.Length; i++)
         {
-            if (ImGui.ColorEdit4($"type_{i}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
+            if (ImGui.ColorEdit4($"Type_{i}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
             {
                 _presenter.ChangeParticleTypeColor(i, in _particleTypeColors[i]);
             }

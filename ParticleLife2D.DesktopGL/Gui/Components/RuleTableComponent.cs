@@ -43,7 +43,7 @@ public class RuleTableComponent : IGuiComponent
         Vector2 layoutCursor = ImGui.GetCursorScreenPos();
         int fieldCount = _presenter.FieldCount;
         float rectSize = (Math.Min(_tableSize.X, _tableSize.Y) - fieldCount * TableGridGapSize) / (fieldCount + 1);
-        float colorCircleRadius = rectSize / 2;
+        float fieldCircleRadius = rectSize * 0.5f * 0.9f;
 
         int row, col;
         float rectX, rectY;
@@ -55,9 +55,10 @@ public class RuleTableComponent : IGuiComponent
             rectX = layoutCursor.X;
             rectY = layoutCursor.Y + (row + 1) * (rectSize + TableGridGapSize);
 
+            // Draw field color circles
             drawList.AddCircleFilled(
                 new Vector2(rectX + rectSize / 2, rectY + rectSize / 2),
-                colorCircleRadius,
+                fieldCircleRadius,
                 _particleTypeColors[row]);
 
             // Display the tip of particle type id
@@ -75,9 +76,10 @@ public class RuleTableComponent : IGuiComponent
             rectX = layoutCursor.X + (col + 1) * (rectSize + TableGridGapSize);
             rectY = layoutCursor.Y;
 
+            // Draw field color circles
             drawList.AddCircleFilled(
                 new Vector2(rectX + rectSize / 2, rectY + rectSize / 2),
-                colorCircleRadius,
+                fieldCircleRadius,
                 _particleTypeColors[col]);
 
             // Display the tip of particle type id
@@ -143,11 +145,10 @@ public class RuleTableComponent : IGuiComponent
         ImGui.Dummy(_tableSize);
 
         // Rule value slider
-        ImGui.Text($"{_label} ({_selectedRow} -> {_selectedColumn})");
-        ImGui.SetNextItemWidth(_tableSize.X);
+        ImGui.Text(_label);
         ImGui.BeginDisabled(_selectedRow == -1 || _selectedColumn == -1);
         bool isSliderChanged = ImGui.SliderFloat(
-            "##RuleValueSlider",
+            $"({_selectedRow} -> {_selectedColumn})##RuleValueSlider",
             ref _selectedRuleValue,
             _presenter.RuleValueLowerBound,
             _presenter.RuleValueUpperBound,

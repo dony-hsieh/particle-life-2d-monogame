@@ -15,8 +15,8 @@ public class Space : ISpaceState
     private int _height;
     private int _halfWidth;
     private int _halfHeight;
-    private bool _wrappedBoundary;
-    private bool _simulationPlaying;
+    private bool _wrappedBoundary = true;
+    private bool _simulationPlaying = true;
 
     // Particle collections
     private ParticleTypeCollection _particleTypes;
@@ -36,8 +36,8 @@ public class Space : ISpaceState
     private float _timeStepFactor = 10.0f;
     private float _repulsionFactor = 1.0f;
     private float _velocityDecayRatio = 0.1f;
-    private float _minDensityThreshold = 25.0f;  // 50.0f
-    private float _maxDensityThreshold = 40.0f;  // 80.0f
+    private float _minDensityThreshold = 25.0f;
+    private float _maxDensityThreshold = 40.0f;
 
     // Command
     private CommandDispatcher _commandDispatcher;
@@ -64,8 +64,6 @@ public class Space : ISpaceState
         _height = height;
         _halfWidth = width / 2;
         _halfHeight = height / 2;
-        _wrappedBoundary = true;
-        _simulationPlaying = true;
 
         _particleTypes = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
         _particles = CreateRandomParticles(_particleTypes, particleNumber, width, height);
@@ -79,7 +77,7 @@ public class Space : ISpaceState
         _attractionFactors.FillRandomValues();
         CreateDensityWeights();
 
-        float cellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
+        float cellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
         _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber);
 
         _commandDispatcher = new CommandDispatcher();
@@ -129,7 +127,8 @@ public class Space : ISpaceState
             foreach (int pIndex1 in _uniformGrid.GetParticleIndices(cellIndex))
             {
                 p1 = _particles[pIndex1];
-                accX = 0.0f; accY = 0.0f;
+                accX = 0.0f;
+                accY = 0.0f;
                 localDensity = 0.0f;
 
                 // Compute density regulation factor according to local densities of last frame
@@ -283,16 +282,17 @@ public class Space : ISpaceState
         _particleTypes.AddNewType(Random.Shared.NextColor());
 
         // Extend fields of rule table
-        _minInteractionRadii.ExtendFields();
-        _maxInteractionRadii.ExtendFields();
-        _attractionFactors.ExtendFields();
-        _densityWeights.ExtendFields();
+        _minInteractionRadii.ExtendField(true);
+        _maxInteractionRadii.ExtendField(true);
+        _attractionFactors.ExtendField(true);
+        _densityWeights.ExtendField();
+        CreateDensityWeights();
 
         // Reassign the type id of particles
         ReassignParticleTypeIds();
 
         // Compute new cell size of uniform grid
-        _uniformGrid.CellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
+        _uniformGrid.CellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
     }
 
     private void RemoveParticleType()
@@ -300,24 +300,21 @@ public class Space : ISpaceState
         _particleTypes.RemoveLastType();
 
         // Shrink fields of rule table
-        _minInteractionRadii.ShrinkFields();
-        _maxInteractionRadii.ShrinkFields();
-        _attractionFactors.ShrinkFields();
-        _densityWeights.ShrinkFields();
+        _minInteractionRadii.ShrinkField();
+        _maxInteractionRadii.ShrinkField();
+        _attractionFactors.ShrinkField();
+        _densityWeights.ShrinkField();
 
         // Reassign the type id of particles
         ReassignParticleTypeIds();
 
         // Compute new cell size of uniform grid
-        _uniformGrid.CellSize = _maxInteractionRadii.Sum / _maxInteractionRadii.ValueCapacity;
+        _uniformGrid.CellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
     }
 
     private void AddParticles(int number)
     {
-        if (number < 0)
-        {
-            throw new ArgumentException("The number of particles cannot be negative.", nameof(number));
-        }
+        if (number <= 0) { return; }
 
         for (int i = 0; i < number; i++)
         {
@@ -330,10 +327,7 @@ public class Space : ISpaceState
 
     private void RemoveParticles(int number)
     {
-        if (number < 0)
-        {
-            throw new ArgumentException("The number of particles cannot be negative.", nameof(number));
-        }
+        if (number <= 0) { return; }
 
         if (number > _particles.Count)
         {
@@ -372,24 +366,20 @@ public class Space : ISpaceState
 
     private void CreateDensityWeights()
     {
-        List<float> values = new(_densityWeights.ValueCapacity);
-
         for (int t1 = 0; t1 < _densityWeights.FieldCount; t1++)
         {
             for (int t2 = 0; t2 < _densityWeights.FieldCount; t2++)
             {
                 if (t1 == t2)
                 {
-                    values.Add(1.0f);
+                    _densityWeights[t1, t2] = 1.0f;
                 }
                 else
                 {
-                    values.Add(0.5f);
+                    _densityWeights[t1, t2] = 0.5f;
                 }
             }
         }
-
-        _densityWeights.FillValues(values);
     }
 
     /// <summary>

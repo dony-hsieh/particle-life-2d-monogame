@@ -13,12 +13,17 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
     private float _upperBound;
 
     public int FieldCount => _fieldCount;
-    public int ValueCapacity => _fieldCount * _fieldCount;
-    public float UpperBound => _upperBound;
-    public float LowerBound => _lowerBound;
-    public float Max => GetMax();
-    public float Min => GetMin();
-    public float Sum => GetSum();
+    public int Capacity => _fieldCount * _fieldCount;
+    public float UpperBound
+    {
+        get => _upperBound;
+        set => _upperBound = Math.Max(value, _lowerBound);
+    }
+    public float LowerBound
+    {
+        get => _lowerBound;
+        set => _lowerBound = Math.Min(value, _upperBound);
+    }
 
     public float this[int rowFieldIndex, int colFieldIndex]
     {
@@ -30,7 +35,7 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         set
         {
             ValidateFieldIndex(rowFieldIndex, colFieldIndex);
-            _values[rowFieldIndex, colFieldIndex] = Clamp(value);
+            _values[rowFieldIndex, colFieldIndex] = Math.Clamp(value, _lowerBound, _upperBound);
         }
     }
 
@@ -41,9 +46,9 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
-        if (lowerBound >= upperBound)
+        if (lowerBound > upperBound)
         {
-            throw new ArgumentException("The minValue must be less than the maxValue.");
+            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
         }
 
         // Initialization
@@ -69,9 +74,9 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
-        if (lowerBound >= upperBound)
+        if (lowerBound > upperBound)
         {
-            throw new ArgumentException("The minValue must be less than the maxValue.");
+            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
         }
 
         // Initialization
@@ -90,9 +95,9 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         {
             throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
         }
-        if (lowerBound >= upperBound)
+        if (lowerBound > upperBound)
         {
-            throw new ArgumentException("The minValue must be less than the maxValue.");
+            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
         }
 
         // Initialization
@@ -120,14 +125,14 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         {
             row = index / _fieldCount;
             col = index % _fieldCount;
-            _values[row, col] = Clamp(value);
+            _values[row, col] = Math.Clamp(value, _lowerBound, _upperBound);
             index++;
         }
     }
 
     public void FillValues(float value)
     {
-        float inValue = Clamp(value);
+        float inValue = Math.Clamp(value, _lowerBound, _upperBound);
 
         for (int row = 0; row < _fieldCount; row++)
         {
@@ -156,18 +161,60 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         return (_values[rowFieldIndex, colFieldIndex] - _lowerBound) / (_upperBound - _lowerBound);
     }
 
-    public void ExtendFields(int number = 1)
+    public float GetMax()
     {
-        if (number < 0)
+        float max = _values[0, 0];
+
+        for (int row = 0; row < _fieldCount; row++)
         {
-            throw new ArgumentException("The number of extended fields cannot be negative.", nameof(number));
-        }
-        if (number == 0)
-        {
-            return;
+            for (int col = 0; col < _fieldCount; col++)
+            {
+                if (_values[row, col] > max)
+                {
+                    max = _values[row, col];
+                }
+            }
         }
 
-        int newFieldCount = _fieldCount + number;
+        return max;
+    }
+
+    public float GetMin()
+    {
+        float min = _values[0, 0];
+
+        for (int row = 0; row < _fieldCount; row++)
+        {
+            for (int col = 0; col < _fieldCount; col++)
+            {
+                if (_values[row, col] < min)
+                {
+                    min = _values[row, col];
+                }
+            }
+        }
+
+        return min;
+    }
+
+    public float GetSum()
+    {
+        float sum = 0.0f;
+
+        for (int row = 0; row < _fieldCount; row++)
+        {
+            for (int col = 0; col < _fieldCount; col++)
+            {
+                sum += _values[row, col];
+            }
+        }
+
+        return sum;
+    }
+
+    public void ExtendField(bool fillRandomValue = false)
+    {
+        int newFieldCount = _fieldCount + 1;
         float[,] newArray = new float[newFieldCount, newFieldCount];
 
         for (int row = 0; row < newFieldCount; row++)
@@ -182,7 +229,10 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
                 }
 
                 // Random values for extended space
-                newArray[row, col] = (float)Random.Shared.NextDouble(_lowerBound, _upperBound);
+                if (fillRandomValue)
+                {
+                    newArray[row, col] = (float)Random.Shared.NextDouble(_lowerBound, _upperBound);
+                }
             }
         }
 
@@ -190,18 +240,14 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         _values = newArray;
     }
 
-    public void ShrinkFields(int number = 1)
+    public void ShrinkField()
     {
-        if (number < 0)
-        {
-            throw new ArgumentException("The number of extended fields cannot be negative.", nameof(number));
-        }
-        if (number == 0 || _fieldCount <= 1 || number >= _fieldCount)
+        if (_fieldCount <= 1)
         {
             return;
         }
 
-        int newFieldCount = _fieldCount - number;
+        int newFieldCount = _fieldCount - 1;
         float[,] newArray = new float[newFieldCount, newFieldCount];
 
         for (int row = 0; row < newFieldCount; row++)
@@ -226,71 +272,5 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         {
             throw new IndexOutOfRangeException("RowFieldIndex and ColFieldIndex are out of bound.");
         }
-    }
-
-    private float GetMax()
-    {
-        float max = _values[0, 0];
-
-        for (int row = 0; row < _fieldCount; row++)
-        {
-            for (int col = 0; col < _fieldCount; col++)
-            {
-                if (_values[row, col] > max)
-                {
-                    max = _values[row, col];
-                }
-            }
-        }
-
-        return max;
-    }
-
-    private float GetMin()
-    {
-        float min = _values[0, 0];
-
-        for (int row = 0; row < _fieldCount; row++)
-        {
-            for (int col = 0; col < _fieldCount; col++)
-            {
-                if (_values[row, col] < min)
-                {
-                    min = _values[row, col];
-                }
-            }
-        }
-
-        return min;
-    }
-
-    private float GetSum()
-    {
-        float sum = 0.0f;
-
-        for (int row = 0; row < _fieldCount; row++)
-        {
-            for (int col = 0; col < _fieldCount; col++)
-            {
-                sum += _values[row, col];
-            }
-        }
-
-        return sum;
-    }
-
-    private float Clamp(float value)
-    {
-        if (value < _lowerBound)
-        {
-            return _lowerBound;
-        }
-
-        if (value > _upperBound)
-        {
-            return _upperBound;
-        }
-
-        return value;
     }
 }
