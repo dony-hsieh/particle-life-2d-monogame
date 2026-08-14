@@ -12,9 +12,9 @@ public class RuleTableComponent : IGuiComponent
     private static readonly float SelectedRectBorderThickness = 3.0f;
 
     private readonly RuleTablePresenter _presenter;
+    private readonly Vector2 _tableSize;
+    private readonly string _label;
 
-    private Vector2 _tableSize;
-    private string _label;
     private int _selectedRow;
     private int _selectedColumn;
     private float _selectedRuleValue;

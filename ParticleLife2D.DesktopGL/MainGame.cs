@@ -27,8 +27,8 @@ public class MainGame : GameCore
     private readonly float _particleDrawRadius = 2.5f;
     private readonly float _fixedSimulationTimeStep = 1.0f / 60;
 
-    private FpsHud _fpsHud;
     private SpriteFont _defaultFont;
+    private FpsOverlay _fpsOverlay;
     private Camera2D _camera;
     private GuiRenderer _guiRenderer;
 
@@ -59,7 +59,6 @@ public class MainGame : GameCore
             MaxZoom = 2.0f
         };
         _camera.Zoom = 0.4f;
-        _fpsHud = new FpsHud(_defaultFont, new Vector2(5, 5), Color.White);
         _guiRenderer = new GuiRenderer(this, GraphicsDevice, Input);
     }
 
@@ -68,11 +67,14 @@ public class MainGame : GameCore
         base.LoadContent();
 
         _defaultFont = Content.Load<SpriteFont>("Fonts/DefaultFont");
+
+        _fpsOverlay = new FpsOverlay(new FpsCounter(1.0), _defaultFont, Vector2.Zero, Color.White);
+        float overlayWidth = _fpsOverlay.GetMeasuringSize().X;
+        _fpsOverlay.Position = new Vector2(Graphics.PreferredBackBufferWidth - overlayWidth - 5, 5);
     }
 
     protected override void UnloadContent()
     {
-        _fpsHud?.Dispose();
         _guiRenderer?.Dispose();
 
         Content.Unload();
@@ -84,18 +86,18 @@ public class MainGame : GameCore
     {
         /* Main update logics */
         ImGuiIOPtr io = ImGui.GetIO();
-        if (io.WantCaptureMouse)
-        {
-            // Handle mouse events of gui
-        }
-        else
+        if (!io.WantCaptureMouse)
         {
             // Handle mouse events of monogame
             UpdateCamera();
         }
+        else
+        {
+            // Handle mouse events of gui
+        }
 
         // Update fps
-        _fpsHud.Update(gameTime);
+        _fpsOverlay.Update(gameTime);
 
         // Check simulation time step
         _simulationTimeStepCounter += (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -122,9 +124,9 @@ public class MainGame : GameCore
         }
         ShapeBatch.End();
 
-        // Draw fps hud
+        // Draw fps overlay
         SpriteBatch.Begin();
-        _fpsHud.Draw(SpriteBatch);
+        _fpsOverlay.Draw(SpriteBatch);
         SpriteBatch.End();
 
         // Draw gui

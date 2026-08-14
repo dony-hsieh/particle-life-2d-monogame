@@ -6,16 +6,16 @@ namespace ParticleLife2D.DesktopGL.Gui;
 
 public struct OklabColor
 {
+    public float L;
+    public float A;
+    public float B;
+
     public OklabColor(float l, float a, float b)
     {
         L = l;
         A = a;
         B = b;
     }
-
-    public float L;
-    public float A;
-    public float B;
 }
 
 public class ColorScaleMapping

@@ -9,14 +9,14 @@ namespace ParticleLife2D.DesktopGL.Gui.Components;
 
 public class ControlPanel : IGuiComponent
 {
-    private NumVector2 _windowSize = new(400, 800);
-    private NumVector2 _windowPos = new(10, 40);
-    private readonly string _sliderFloatFmt = "%.3f";
-
     private readonly ControlPanelPresenter _presenter;
     private readonly RuleTableComponent _attractionFactorComponent;
     private readonly RuleTableComponent _minRadiusComponent;
     private readonly RuleTableComponent _maxRadiusComponent;
+
+    private NumVector2 _windowSize = new(400, 800);
+    private NumVector2 _windowPos = new(10, 40);
+    private readonly string _sliderFloatFmt = "%.3f";
 
     private bool _simulationPlaying;
     private bool _wrappedBoundary;

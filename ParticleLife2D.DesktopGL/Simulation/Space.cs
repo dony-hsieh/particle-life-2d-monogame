@@ -67,8 +67,8 @@ public class Space : ISpaceState
 
         _particleTypes = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
         _particles = CreateRandomParticles(_particleTypes, particleNumber, width, height);
-        _minInteractionRadii = new RuleTableFloat(particleTypeNumber, 20.0f, 40.0f);  // 30.0f, 60.0f
-        _maxInteractionRadii = new RuleTableFloat(particleTypeNumber, 60.0f, 80.0f);  // 90.0f, 150.0f
+        _minInteractionRadii = new RuleTableFloat(particleTypeNumber, 20.0f, 40.0f);
+        _maxInteractionRadii = new RuleTableFloat(particleTypeNumber, 60.0f, 80.0f);
         _attractionFactors = new RuleTableFloat(particleTypeNumber, -1.0f, 1.0f);
         _densityWeights = new RuleTableFloat(particleTypeNumber, 0.0f, 1.0f);
 
