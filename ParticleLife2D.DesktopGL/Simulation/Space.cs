@@ -32,7 +32,6 @@ public class Space : ISpaceState
     private RuleTableFloat _densityWeights;
 
     // Physics factors
-    private float _minNonZeroDistanceValue = 0.001f;
     private float _timeStepFactor = 10.0f;
     private float _repulsionFactor = 1.0f;
     private float _velocityDecayRatio = 0.1f;
@@ -159,7 +158,7 @@ public class Space : ISpaceState
                         if (distanceSquared <= maxInteractionRadius * maxInteractionRadius)
                         {
                             // The distance cannot be zero
-                            distance = Math.Max((float)Math.Sqrt(distanceSquared), _minNonZeroDistanceValue);
+                            distance = Math.Max((float)Math.Sqrt(distanceSquared), float.Epsilon);
                             minInteractionRadius = _minInteractionRadii[p1.TypeId, p2.TypeId];
                             attractionFactor = _attractionFactors[p1.TypeId, p2.TypeId];
 

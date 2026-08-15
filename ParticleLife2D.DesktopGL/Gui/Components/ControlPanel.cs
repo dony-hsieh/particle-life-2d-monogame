@@ -27,9 +27,11 @@ public class ControlPanel : IGuiComponent
     private int _particleNumber;
     private NumVector4[] _particleTypeColors;
 
-    public ControlPanel(ControlPanelPresenter presenter)
+    public ControlPanel(ControlPanelPresenter presenter, NumVector2 position, NumVector2 size)
     {
         _presenter = presenter;
+        _windowPos = position;
+        _windowSize = size;
 
         Color[] afColorStops = [new Color(255, 0, 0), new Color(0, 0, 255)];
         Color[] radiusColorStops = [new Color(255, 165, 0), new Color(0, 90, 255)];

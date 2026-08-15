@@ -5,11 +5,11 @@ using ParticleLife2D.DesktopGL.Gui.Components;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
-using ParticleLife2D.DesktopGL.MonoGameCore.Input;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System.Collections.Generic;
+using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.DesktopGL;
 
@@ -41,9 +41,6 @@ public class MainGame : GameCore
         _space = new Space(1920, 1920, _randomParticleTypeNumber, _particleNumber);
         _particleTypes = _space.ParticleTypes;
         _particles = _space.Particles;
-
-        _controlPanelPresenter = new ControlPanelPresenter(_space);
-        _controlPanel = new ControlPanel(_controlPanelPresenter);
     }
 
     protected override void Initialize()
@@ -51,14 +48,18 @@ public class MainGame : GameCore
         base.Initialize();
 
         /* Main initialization logics */
-        // 這裡才拿的到 GraphicsDevice 物件
-        _camera = new Camera2D(GraphicsDevice)
+        _controlPanelPresenter = new ControlPanelPresenter(_space);
+        _controlPanel = new ControlPanel(
+            _controlPanelPresenter,
+            new NumVector2(GraphicsDevice.Viewport.Width - 425, 25),
+            new NumVector2(400, 800));
+
+        _camera = new Camera2D(GraphicsDevice, 0.1f, 10.0f, 0.2f)
         {
-            Position = new Vector2(_space.Width / 2, _space.Height / 2),
-            MinZoom = 0.1f,
-            MaxZoom = 2.0f
+            Position = new Vector2(_space.Width * 0.5f, _space.Height * 0.5f)
         };
-        _camera.Zoom = 0.4f;
+        _camera.SetHardZoom(0.45f);
+
         _guiRenderer = new GuiRenderer(this, GraphicsDevice, Input);
     }
 
@@ -68,9 +69,7 @@ public class MainGame : GameCore
 
         _defaultFont = Content.Load<SpriteFont>("Fonts/DefaultFont");
 
-        _fpsOverlay = new FpsOverlay(new FpsCounter(1.0), _defaultFont, Vector2.Zero, Color.White);
-        float overlayWidth = _fpsOverlay.GetMeasuringSize().X;
-        _fpsOverlay.Position = new Vector2(Graphics.PreferredBackBufferWidth - overlayWidth - 5, 5);
+        _fpsOverlay = new FpsOverlay(new FpsCounter(1.0), _defaultFont, new Vector2(5, 5), Color.White);
     }
 
     protected override void UnloadContent()
@@ -89,7 +88,7 @@ public class MainGame : GameCore
         if (!io.WantCaptureMouse)
         {
             // Handle mouse events of monogame
-            UpdateCamera();
+            _camera.Update(gameTime, Input.Mouse);
         }
         else
         {
@@ -135,25 +134,5 @@ public class MainGame : GameCore
         _guiRenderer.AfterLayout();
 
         base.Draw(gameTime);
-    }
-
-    private void UpdateCamera()
-    {
-        // Zoom of camera
-        if (Input.Mouse.ScrollWheelDelta > 0)
-        {
-            _camera.ZoomIn();
-        }
-        else if (Input.Mouse.ScrollWheelDelta < 0)
-        {
-            _camera.ZoomOut();
-        }
-
-        // Drag movement of camera
-        if (Input.Mouse.IsButtonPressing(MouseButton.Left))
-        {
-            // 讓 Camera 的位置往滑鼠移動方向的反方向移動
-            _camera.MoveBy(-Input.Mouse.XDelta, -Input.Mouse.YDelta);
-        }
     }
 }
