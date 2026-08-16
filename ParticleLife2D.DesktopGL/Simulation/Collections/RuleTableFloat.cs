@@ -14,16 +14,8 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
 
     public int FieldCount => _fieldCount;
     public int Capacity => _fieldCount * _fieldCount;
-    public float UpperBound
-    {
-        get => _upperBound;
-        set => _upperBound = Math.Max(value, _lowerBound);
-    }
-    public float LowerBound
-    {
-        get => _lowerBound;
-        set => _lowerBound = Math.Min(value, _upperBound);
-    }
+    public float LowerBound => _lowerBound;
+    public float UpperBound => _upperBound;
 
     public float this[int rowFieldIndex, int colFieldIndex]
     {
@@ -42,13 +34,10 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
     public RuleTableFloat(int fieldsCount, float lowerBound, float upperBound)
     {
         // Validate arguments
-        if (fieldsCount <= 0)
-        {
-            throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldsCount, 0);
         if (lowerBound > upperBound)
         {
-            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+            throw new ArgumentException("The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
         }
 
         // Initialization
@@ -70,13 +59,10 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
     public RuleTableFloat(int fieldsCount, float lowerBound, float upperBound, IEnumerable<float> initialValues)
     {
         // Validate arguments
-        if (fieldsCount <= 0)
-        {
-            throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldsCount, 0);
         if (lowerBound > upperBound)
         {
-            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+            throw new ArgumentException("The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
         }
 
         // Initialization
@@ -91,13 +77,10 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
     public RuleTableFloat(int fieldsCount, float lowerBound, float upperBound, float initialValue)
     {
         // Validate arguments
-        if (fieldsCount <= 0)
-        {
-            throw new ArgumentException("The number of particle types ", nameof(fieldsCount));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldsCount, 0);
         if (lowerBound > upperBound)
         {
-            throw new ArgumentException("The minValue cannot be greater than the maxValue.");
+            throw new ArgumentException("The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
         }
 
         // Initialization
@@ -114,8 +97,7 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         int valuesCount = values.Count();
         if (valuesCount > _fieldCount * _fieldCount)
         {
-            throw new ArgumentException(
-                "The number of values ​​exceeds the maximum capacity of the table.", nameof(values));
+            throw new ArgumentException("The number of values ​​exceeds the maximum capacity of the table.", nameof(values));
         }
 
         int row, col;
