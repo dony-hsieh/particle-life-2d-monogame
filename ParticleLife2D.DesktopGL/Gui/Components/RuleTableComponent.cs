@@ -66,7 +66,7 @@ public class RuleTableComponent : IGuiComponent
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"Type_{row}");
+                ImGui.SetTooltip($"Type_{row + 1}");
             }
         }
 
@@ -87,7 +87,7 @@ public class RuleTableComponent : IGuiComponent
             bottomRight = new Vector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"Type_{col}");
+                ImGui.SetTooltip($"Type_{col + 1}");
             }
         }
 
@@ -148,7 +148,7 @@ public class RuleTableComponent : IGuiComponent
         ImGui.Text(_label);
         ImGui.BeginDisabled(_selectedRow == -1 || _selectedColumn == -1);
         bool isSliderChanged = ImGui.SliderFloat(
-            $"({_selectedRow} -> {_selectedColumn})##RuleValueSlider",
+            $"({_selectedRow + 1} -> {_selectedColumn + 1})##RuleValueSlider",
             ref _selectedRuleValue,
             _presenter.RuleValueLowerBound,
             _presenter.RuleValueUpperBound,

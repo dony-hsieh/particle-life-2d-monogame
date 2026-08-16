@@ -6,12 +6,15 @@ namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
 public class UniformGrid
 {
+    private float _spaceWidth;
+    private float _spaceHeight;
     private float _cellSize;
     private int _yCellCount;
     private int _xCellCount;
 
     private int[] _particleIndices;  // 儲存所有粒子的索引 (照所屬 cell index 順序排序)
     private int[] _cellParticleCounts;  // 儲存每個網格包含的粒子數量
+
     private int[] _cellBeginIndices;  // 儲存每個網格在 _particleIndices 中的區段起始索引
     private int[] _cellIndices;  // 暫存所有粒子的對應網格索引 (_cellIndices[i] = cellIndex of particles[i])
     private int[] _insertionIndices;  // 暫存每個網格的插入索引，用來將粒子放到所屬網格在 _particleIndices 中劃分的區間
@@ -20,17 +23,10 @@ public class UniformGrid
     private int[] _cellNeighborCounts;  // 儲存每個網格的相鄰 3x3 區域的網格數量 (不計入 WrappedBoundary 模式的循環邊界)
     private int[] _neighborBeginIndices;  // 儲存每個網格在 _neighborIndicies 中的區段起始索引
 
-    /// <summary>
-    /// The number of cells in the UniformGrid.
-    /// </summary>
     public int CellCount => _yCellCount * _xCellCount;
     public int YCellCount => _yCellCount;
     public int XCellCount => _xCellCount;
-    public float CellSize
-    {
-        get => _cellSize;
-        set => _cellSize = value;
-    }
+    public float CellSize => _cellSize;
 
     public UniformGrid(int spaceWidth, int spaceHeight, float cellSize, int particleCount)
     {
@@ -40,15 +36,22 @@ public class UniformGrid
         }
 
         _cellSize = cellSize;
+        _spaceWidth = spaceWidth;
+        _spaceHeight = spaceHeight;
+
+        // ====== 與粒子數量相關的容器 ======
+        _particleIndices = new int[particleCount];
+        _cellIndices = new int[particleCount];
+
+        // ====== 與網格數量相關的容器 ======
         _yCellCount = (int)Math.Ceiling(spaceHeight / _cellSize);
         _xCellCount = (int)Math.Ceiling(spaceWidth / _cellSize);
 
-        _particleIndices = new int[particleCount];
-        _cellIndices = new int[particleCount];
         _cellParticleCounts = new int[CellCount];
-        _insertionIndices = new int[CellCount];
         _cellBeginIndices = new int[CellCount];
+        _insertionIndices = new int[CellCount];
 
+        // 相鄰網格的固定查找表
         _neighborIndicies = new int[9 * CellCount];
         _cellNeighborCounts = new int[CellCount];
         _neighborBeginIndices = new int[CellCount];
@@ -147,6 +150,33 @@ public class UniformGrid
         }
 
         return _cellParticleCounts[cellIndex];
+    }
+
+    public void SetCellSize(float cellSize)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(cellSize, 1.0f);
+
+        int newYCellCount = (int)Math.Ceiling(_spaceHeight / cellSize);
+        int newXCellCount = (int)Math.Ceiling(_spaceWidth / cellSize);
+
+        // Rebuild grid-related structures when CellCount changed
+        if (newYCellCount != _yCellCount || newXCellCount != _xCellCount)
+        {
+            _yCellCount = newYCellCount;
+            _xCellCount = newXCellCount;
+
+            _cellParticleCounts = new int[CellCount];
+            _cellBeginIndices = new int[CellCount];
+            _insertionIndices = new int[CellCount];
+
+            _neighborIndicies = new int[9 * CellCount];
+            _cellNeighborCounts = new int[CellCount];
+            _neighborBeginIndices = new int[CellCount];
+
+            FindNeighbors();
+        }
+
+        _cellSize = cellSize;
     }
 
     private void EnsureSufficientCapacity(int particleCount)

@@ -54,7 +54,7 @@ public class Camera2D
         TargetZoom = 1.0f;
     }
 
-    public void Update(GameTime gameTime, MouseInfo mouse)
+    public void UpdateMouseOperations(MouseInfo mouse)
     {
         // Zoom
         if (mouse.ScrollWheelDelta > 0)
@@ -72,7 +72,10 @@ public class Camera2D
             // Move by opposite direction of mouse delta
             MoveBy(-mouse.XDelta, -mouse.YDelta);
         }
+    }
 
+    public void Update(GameTime gameTime, MouseInfo mouse)
+    {
         // Compute the lerp of zoom
         float zoomDelta = (_targetZoom - _zoom) * (1.0f - (float)Math.Exp(-10.0f * gameTime.ElapsedGameTime.TotalSeconds));
         float oldZoom = _zoom;

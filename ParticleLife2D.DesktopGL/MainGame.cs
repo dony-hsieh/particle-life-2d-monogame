@@ -88,12 +88,15 @@ public class MainGame : GameCore
         if (!io.WantCaptureMouse)
         {
             // Handle mouse events of monogame
-            _camera.Update(gameTime, Input.Mouse);
+            _camera.UpdateMouseOperations(Input.Mouse);
         }
         else
         {
             // Handle mouse events of gui
         }
+
+        // Update camera
+        _camera.Update(gameTime, Input.Mouse);
 
         // Update fps
         _fpsOverlay.Update(gameTime);

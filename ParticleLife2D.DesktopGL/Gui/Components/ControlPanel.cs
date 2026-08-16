@@ -238,7 +238,7 @@ public class ControlPanel : IGuiComponent
         ImGui.Text("Color of Types");
         for (int i = 0; i < _particleTypeColors.Length; i++)
         {
-            if (ImGui.ColorEdit4($"Type_{i}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
+            if (ImGui.ColorEdit4($"Type_{i + 1}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
             {
                 _presenter.ChangeParticleTypeColor(i, in _particleTypeColors[i]);
             }

@@ -291,7 +291,7 @@ public class Space : ISpaceState
         ReassignParticleTypeIds();
 
         // Compute new cell size of uniform grid
-        _uniformGrid.CellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
+        _uniformGrid.SetCellSize(_maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity);
     }
 
     private void RemoveParticleType()
@@ -308,7 +308,7 @@ public class Space : ISpaceState
         ReassignParticleTypeIds();
 
         // Compute new cell size of uniform grid
-        _uniformGrid.CellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
+        _uniformGrid.SetCellSize(_maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity);
     }
 
     private void AddParticles(int number)
