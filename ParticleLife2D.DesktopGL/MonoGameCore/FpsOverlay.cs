@@ -13,42 +13,41 @@ public class FpsOverlay
     private int _updateCount;
 
     public FpsCounter FpsCounter => _fpsCounter;
-    public SpriteFont Font { get; set; }
-    public Color Color { get; set; }
-    public Vector2 Position { get; set; }
+    public Color Color { get; set; } = Color.Black;
+    public Vector2 Position { get; set; } = Vector2.Zero;
+    public bool Visible { get; set; } = true;
 
-    public FpsOverlay(FpsCounter fpsCounter, SpriteFont font, Vector2 position, Color color)
+    public FpsOverlay(double fpsCounterUpdateInterval = 1.0)
     {
-        _fpsCounter = fpsCounter;
+        _fpsCounter = new FpsCounter(fpsCounterUpdateInterval);
         _renderingText = new StringBuilder($"FPS : 999");
-        Font = font;
-        Position = position;
-        Color = color;
     }
 
     public void Update(GameTime gameTime)
     {
         _fpsCounter.Update(gameTime);
 
-        int newUpdateCount = _fpsCounter.UpdateCount;
-        if (_updateCount != newUpdateCount)
+        if (Visible && _updateCount != _fpsCounter.UpdateCount)
         {
-            _updateCount = newUpdateCount;
+            _updateCount = _fpsCounter.UpdateCount;
             _renderingText.Clear();
             _renderingText.Append($"FPS : {Math.Min(_fpsCounter.Fps, 999):F0}");
         }
     }
 
-    public void Draw(SpriteBatch spriteBatch)
+    public void Draw(SpriteBatch spriteBatch, SpriteFont font)
     {
-        spriteBatch.DrawString(Font, _renderingText, Position, Color);
+        if (Visible)
+        {
+            spriteBatch.DrawString(font, _renderingText, Position, Color);
+        }
     }
 
-    public Vector2 GetMeasuringSize()
+    public Vector2 GetMeasuringSize(SpriteFont font)
     {
-        if (Font != null)
+        if (font != null)
         {
-            return Font.MeasureString(_renderingText);
+            return font.MeasureString(_renderingText);
         }
 
         return Vector2.Zero;

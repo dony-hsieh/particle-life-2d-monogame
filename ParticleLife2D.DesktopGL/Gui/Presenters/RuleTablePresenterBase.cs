@@ -4,30 +4,30 @@ using ParticleLife2D.DesktopGL.Simulation.Command;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
-public class RuleTablePresenter
+public abstract class RuleTablePresenterBase
 {
-    private readonly IReadOnlyParticleTypeCollection _particleTypes;
-    private readonly IReadOnlyRuleTableFloat _ruleTable;
-    private readonly ICommandDispatcher _commandDispatcher;
-    private ColorScaleMapping _colorScaleMapping;
+    protected readonly IReadOnlyParticleTypeCollection _particleTypes;
+    protected readonly IReadOnlyRuleTableFloat _ruleTable;
+    protected readonly ICommandDispatcher _commandDispatcher;
+    protected readonly ColorScaleMapping _colorScaleMapping;
 
     public int ParticleTypeNumber => _particleTypes.Count;
     public int FieldCount => _ruleTable.FieldCount;
     public float RuleValueUpperBound => _ruleTable.UpperBound;
     public float RuleValueLowerBound => _ruleTable.LowerBound;
 
-    public RuleTablePresenter(IReadOnlyParticleTypeCollection particleTypeCollection,
-                              IReadOnlyRuleTableFloat ruleTable,
-                              ICommandDispatcher commandDispatcher,
-                              ColorScaleMapping colorScaleMapping)
+    protected RuleTablePresenterBase(IReadOnlyParticleTypeCollection particleTypes,
+                                     IReadOnlyRuleTableFloat ruleTable,
+                                     ICommandDispatcher commandDispatcher,
+                                     ColorScaleMapping colorScaleMapping)
     {
-        _particleTypes = particleTypeCollection;
+        _particleTypes = particleTypes;
         _ruleTable = ruleTable;
         _commandDispatcher = commandDispatcher;
         _colorScaleMapping = colorScaleMapping;
     }
 
-    public void GetParticleTypeColors(ref uint[] container)
+    public virtual void GetParticleTypeColors(ref uint[] container)
     {
         if (container.Length != _particleTypes.Count)
         {
@@ -40,17 +40,17 @@ public class RuleTablePresenter
         }
     }
 
-    public uint GetNormalizedColorScale(int rowIndex, int colIndex)
+    public virtual uint GetNormalizedColorScale(int rowIndex, int colIndex)
     {
         return _colorScaleMapping.GetColorAbgr(_ruleTable.GetNormalizedValue(rowIndex, colIndex));
     }
 
-    public float GetRuleValue(int rowIndex, int colIndex)
+    public virtual float GetRuleValue(int rowIndex, int colIndex)
     {
         return _ruleTable[rowIndex, colIndex];
     }
 
-    public void ChangeRuleValue(int rowIndex, int colIndex, float ruleValue)
+    public virtual void ChangeRuleValue(int rowIndex, int colIndex, float ruleValue)
     {
         _commandDispatcher.Dispatch(new ChangeRuleValueCommand(
             RuleTable: _ruleTable,

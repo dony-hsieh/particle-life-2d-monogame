@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
 using ParticleLife2D.DesktopGL.MonoGameCore.Input;
 using System;
 
@@ -19,6 +20,7 @@ public class GameCore : Game
     public static SpriteBatch SpriteBatch { get; private set; }
     public static ShapeBatch ShapeBatch { get; private set; }
     public static InputManager Input { get; private set; }
+    public static GuiRenderer GuiRenderer { get; private set; }
 
     public GameCore(string title, int width, int height, bool fullScreen = false)
     {
@@ -65,6 +67,7 @@ public class GameCore : Game
         SpriteBatch = new SpriteBatch(GraphicsDevice);
         ShapeBatch = new ShapeBatch(GraphicsDevice);
         Input = new InputManager();
+        GuiRenderer = new GuiRenderer(this, GraphicsDevice, Input);
     }
 
     protected override void UnloadContent()
@@ -72,6 +75,7 @@ public class GameCore : Game
         base.UnloadContent();
 
         Content.Unload();
+        GuiRenderer?.Dispose();
     }
 
     protected override void Update(GameTime gameTime)

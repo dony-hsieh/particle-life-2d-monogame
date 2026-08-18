@@ -15,6 +15,8 @@ public class Space : ISpaceState
     private int _height;
     private int _halfWidth;
     private int _halfHeight;
+    private float _fixedSimulationTimeStep;
+    private float _simulationTimeStepCounter = 0.0f;
     private bool _wrappedBoundary = true;
     private bool _simulationPlaying = true;
 
@@ -57,19 +59,20 @@ public class Space : ISpaceState
     public IReadOnlyRuleTableFloat DensityWeights => _densityWeights;
     public ICommandDispatcher CommandDispatcher => _commandDispatcher;
 
-    public Space(int width, int height, int particleTypeNumber, int particleNumber)
+    public Space(SpaceOptions options)
     {
-        _width = width;
-        _height = height;
-        _halfWidth = width / 2;
-        _halfHeight = height / 2;
+        _width = options.Width;
+        _height = options.Height;
+        _halfWidth = _width / 2;
+        _halfHeight = _height / 2;
+        _fixedSimulationTimeStep = options.FixedSimulationTimeStep;
 
-        _particleTypes = ParticleTypeCollection.CreateWithRandomColor(particleTypeNumber);
-        _particles = CreateRandomParticles(_particleTypes, particleNumber, width, height);
-        _minInteractionRadii = new RuleTableFloat(particleTypeNumber, 20.0f, 40.0f);
-        _maxInteractionRadii = new RuleTableFloat(particleTypeNumber, 60.0f, 80.0f);
-        _attractionFactors = new RuleTableFloat(particleTypeNumber, -1.0f, 1.0f);
-        _densityWeights = new RuleTableFloat(particleTypeNumber, 0.0f, 1.0f);
+        _particleTypes = ParticleTypeCollection.CreateWithRandomColor(options.ParticleTypeNumber);
+        _particles = CreateRandomParticles(_particleTypes, options.ParticleNumber, _width, _height);
+        _minInteractionRadii = new RuleTableFloat(options.ParticleTypeNumber, 20.0f, 40.0f);
+        _maxInteractionRadii = new RuleTableFloat(options.ParticleTypeNumber, 60.0f, 80.0f);
+        _attractionFactors = new RuleTableFloat(options.ParticleTypeNumber, -1.0f, 1.0f);
+        _densityWeights = new RuleTableFloat(options.ParticleTypeNumber, 0.0f, 1.0f);
 
         _minInteractionRadii.FillRandomValues();
         _maxInteractionRadii.FillRandomValues();
@@ -77,7 +80,7 @@ public class Space : ISpaceState
         CreateDensityWeights();
 
         float cellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
-        _uniformGrid = new UniformGrid(width, height, cellSize, particleNumber);
+        _uniformGrid = new UniformGrid(_width, _height, cellSize, options.ParticleNumber);
 
         _commandDispatcher = new CommandDispatcher();
         CreateCommandActions();
@@ -88,22 +91,30 @@ public class Space : ISpaceState
         // Handle commands that were dispatched from last frame
         _commandDispatcher.Consume();
 
-        if (!_simulationPlaying)
+        // Handle time step
+        int simulationStepCounter = 0;
+        _simulationTimeStepCounter += dt;
+
+        if (_simulationTimeStepCounter >= _fixedSimulationTimeStep)
         {
-            return;
+            simulationStepCounter = (int)(_simulationTimeStepCounter / _fixedSimulationTimeStep);
+            _simulationTimeStepCounter -= simulationStepCounter * _fixedSimulationTimeStep;
         }
 
-        // Adjust the scale of deltatime
-        dt *= _timeStepFactor;
+        if (_simulationPlaying && simulationStepCounter > 0)
+        {
+            // Adjust the scale of fixed deltatime
+            float scaledDt = _timeStepFactor * _fixedSimulationTimeStep * simulationStepCounter;
 
-        // Partition with the position of particles
-        _uniformGrid.Partition(_particles, _particles.Count);
+            // Partition with the position of particles
+            _uniformGrid.Partition(_particles, _particles.Count);
 
-        // Update accelerations and velocities
-        UpdatePhysics(dt);
+            // Update accelerations and velocities
+            UpdatePhysics(scaledDt);
 
-        // Update positions of particles
-        UpdatePositions(dt);
+            // Update positions of particles
+            UpdatePositions(scaledDt);
+        }
     }
 
     private void UpdatePhysics(float dt)
