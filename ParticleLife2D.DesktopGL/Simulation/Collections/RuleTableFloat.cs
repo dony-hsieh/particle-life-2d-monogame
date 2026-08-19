@@ -1,7 +1,5 @@
-﻿using ParticleLife2D.DesktopGL.Extensions;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
@@ -31,73 +29,37 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         }
     }
 
-    public RuleTableFloat(int fieldsCount, float lowerBound, float upperBound)
+    public RuleTableFloat(int fieldCount, float lowerBound, float upperBound)
     {
         // Validate arguments
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldsCount, 0);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldCount, 0);
         if (lowerBound > upperBound)
         {
             throw new ArgumentException("The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
         }
 
         // Initialization
-        _fieldCount = fieldsCount;
+        _fieldCount = fieldCount;
         _values = new float[_fieldCount, _fieldCount];
         _lowerBound = lowerBound;
         _upperBound = upperBound;
 
-        if (0.0f < _lowerBound)
+        if (default(float) < _lowerBound)
         {
-            FillValues(_lowerBound);
+            Fill(_lowerBound);
         }
-        else if (0.0f > _upperBound)
+        else if (default(float) > _upperBound)
         {
-            FillValues(_upperBound);
+            Fill(_upperBound);
         }
     }
 
-    public RuleTableFloat(int fieldsCount, float lowerBound, float upperBound, IEnumerable<float> initialValues)
+    public void Fill(IReadOnlyCollection<float> values)
     {
-        // Validate arguments
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldsCount, 0);
-        if (lowerBound > upperBound)
+        if (values.Count > _fieldCount * _fieldCount)
         {
-            throw new ArgumentException("The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
-        }
-
-        // Initialization
-        _fieldCount = fieldsCount;
-        _values = new float[_fieldCount, _fieldCount];
-        _lowerBound = lowerBound;
-        _upperBound = upperBound;
-
-        FillValues(initialValues);
-    }
-
-    public RuleTableFloat(int fieldsCount, float lowerBound, float upperBound, float initialValue)
-    {
-        // Validate arguments
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(fieldsCount, 0);
-        if (lowerBound > upperBound)
-        {
-            throw new ArgumentException("The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
-        }
-
-        // Initialization
-        _fieldCount = fieldsCount;
-        _values = new float[_fieldCount, _fieldCount];
-        _lowerBound = lowerBound;
-        _upperBound = upperBound;
-
-        FillValues(initialValue);
-    }
-
-    public void FillValues(IEnumerable<float> values)
-    {
-        int valuesCount = values.Count();
-        if (valuesCount > _fieldCount * _fieldCount)
-        {
-            throw new ArgumentException("The number of values ​​exceeds the maximum capacity of the table.", nameof(values));
+            throw new ArgumentException(
+                "The number of values ​​exceeds the maximum capacity of the table.", nameof(values));
         }
 
         int row, col;
@@ -112,7 +74,7 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         }
     }
 
-    public void FillValues(float value)
+    public void Fill(float value)
     {
         float inValue = Math.Clamp(value, _lowerBound, _upperBound);
 
@@ -125,13 +87,22 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         }
     }
 
-    public void FillRandomValues()
+    public void SetValueBounds(float lowerBound, float upperBound)
     {
+        if (lowerBound > upperBound)
+        {
+            throw new ArgumentException(
+                "The lower bound cannot be greater than the upper bound.", nameof(lowerBound));
+        }
+
+        _lowerBound = lowerBound;
+        _upperBound = upperBound;
+
         for (int row = 0; row < _fieldCount; row++)
         {
             for (int col = 0; col < _fieldCount; col++)
             {
-                _values[row, col] = (float)Random.Shared.NextDouble(_lowerBound, _upperBound);
+                _values[row, col] = Math.Clamp(_values[row, col], _lowerBound, _upperBound);
             }
         }
     }
@@ -194,55 +165,28 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         return sum;
     }
 
-    public void ExtendField(bool fillRandomValue = false)
+    public void Resize(int newFieldCount)
     {
-        int newFieldCount = _fieldCount + 1;
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(newFieldCount, 0);
+
+        if (newFieldCount == _fieldCount) { return; }
+
         float[,] newArray = new float[newFieldCount, newFieldCount];
 
+        // Copy original data in the safe range to new array
         for (int row = 0; row < newFieldCount; row++)
         {
             for (int col = 0; col < newFieldCount; col++)
             {
-                // Copy original data to new array
                 if (row < _fieldCount && col < _fieldCount)
                 {
                     newArray[row, col] = _values[row, col];
-                    continue;
-                }
-
-                // Random values for extended space
-                if (fillRandomValue)
-                {
-                    newArray[row, col] = (float)Random.Shared.NextDouble(_lowerBound, _upperBound);
                 }
             }
         }
 
-        _fieldCount = newFieldCount;
         _values = newArray;
-    }
-
-    public void ShrinkField()
-    {
-        if (_fieldCount <= 1)
-        {
-            return;
-        }
-
-        int newFieldCount = _fieldCount - 1;
-        float[,] newArray = new float[newFieldCount, newFieldCount];
-
-        for (int row = 0; row < newFieldCount; row++)
-        {
-            for (int col = 0; col < newFieldCount; col++)
-            {
-                // Copy original data to new array
-                newArray[row, col] = _values[row, col];
-            }
-        }
-
         _fieldCount = newFieldCount;
-        _values = newArray;
     }
 
     private void ValidateFieldIndex(int rowFieldIndex, int colFieldIndex)

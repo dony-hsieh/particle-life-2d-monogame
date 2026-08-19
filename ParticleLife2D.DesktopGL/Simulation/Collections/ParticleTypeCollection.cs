@@ -1,5 +1,4 @@
 ﻿using Microsoft.Xna.Framework;
-using ParticleLife2D.DesktopGL.Extensions;
 using System;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
@@ -23,23 +22,6 @@ public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
             ValidateParticleTypeId(particleTypeId);
             _colors[particleTypeId] = value;
         }
-    }
-
-    public static ParticleTypeCollection CreateWithRandomColor(int number)
-    {
-        if (number <= 0)
-        {
-            throw new ArgumentException("The argument number cannot be less than 1.", nameof(number));
-        }
-
-        ParticleTypeCollection collection = new();
-
-        for (int i = 0; i < number; i++)
-        {
-            collection.AddNewType(Random.Shared.NextColor());
-        }
-
-        return collection;
     }
 
     public ParticleTypeCollection()

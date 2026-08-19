@@ -2,6 +2,7 @@
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Command;
+using ParticleLife2D.DesktopGL.Simulation.RandomGenerators;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System;
 using System.Collections.Generic;
@@ -43,6 +44,11 @@ public class Space : ISpaceState
     // Command
     private CommandDispatcher _commandDispatcher;
 
+    // Random generators
+    private ParticleTypesRandomGenerator _particleTypesRandomGenerator;
+    private ParticlesRandomGenerator _particlesRandomGenerator;
+    private RuleTableRandomGenerator _ruleTableRandomGenerator;
+
     // Space states
     public int Width => _width;
     public int Height => _height;
@@ -67,16 +73,20 @@ public class Space : ISpaceState
         _halfHeight = _height / 2;
         _fixedSimulationTimeStep = options.FixedSimulationTimeStep;
 
-        _particleTypes = ParticleTypeCollection.CreateWithRandomColor(options.ParticleTypeNumber);
-        _particles = CreateRandomParticles(_particleTypes, options.ParticleNumber, _width, _height);
+        _particleTypesRandomGenerator = new ParticleTypesRandomGenerator();
+        _particlesRandomGenerator = new ParticlesRandomGenerator();
+        _ruleTableRandomGenerator = new RuleTableRandomGenerator();
+
+        _particleTypes = _particleTypesRandomGenerator.CreateWithRandomColor(options.ParticleTypeNumber);
+        _particles = _particlesRandomGenerator.CreateRandomParticles(_particleTypes, options.ParticleNumber, _width, _height);
         _minInteractionRadii = new RuleTableFloat(options.ParticleTypeNumber, 20.0f, 40.0f);
         _maxInteractionRadii = new RuleTableFloat(options.ParticleTypeNumber, 60.0f, 80.0f);
         _attractionFactors = new RuleTableFloat(options.ParticleTypeNumber, -1.0f, 1.0f);
         _densityWeights = new RuleTableFloat(options.ParticleTypeNumber, 0.0f, 1.0f);
 
-        _minInteractionRadii.FillRandomValues();
-        _maxInteractionRadii.FillRandomValues();
-        _attractionFactors.FillRandomValues();
+        _ruleTableRandomGenerator.RandomizeValues(_minInteractionRadii);
+        _ruleTableRandomGenerator.RandomizeValues(_maxInteractionRadii);
+        _ruleTableRandomGenerator.RandomizeValues(_attractionFactors);
         CreateDensityWeights();
 
         float cellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
@@ -292,14 +302,18 @@ public class Space : ISpaceState
         _particleTypes.AddNewType(Random.Shared.NextColor());
 
         // Extend fields of rule table
-        _minInteractionRadii.ExtendField(true);
-        _maxInteractionRadii.ExtendField(true);
-        _attractionFactors.ExtendField(true);
-        _densityWeights.ExtendField();
+        _minInteractionRadii.Resize(_minInteractionRadii.FieldCount + 1);
+        _maxInteractionRadii.Resize(_maxInteractionRadii.FieldCount + 1);
+        _attractionFactors.Resize(_attractionFactors.FieldCount + 1);
+        _densityWeights.Resize(_densityWeights.FieldCount + 1);
+
+        _ruleTableRandomGenerator.RandomizeExtendedSpace(_minInteractionRadii, 1);
+        _ruleTableRandomGenerator.RandomizeExtendedSpace(_maxInteractionRadii, 1);
+        _ruleTableRandomGenerator.RandomizeExtendedSpace(_attractionFactors, 1);
         CreateDensityWeights();
 
         // Reassign the type id of particles
-        ReassignParticleTypeIds();
+        _particlesRandomGenerator.ReassignParticleTypeIds(_particles, _particleTypes);
 
         // Compute new cell size of uniform grid
         _uniformGrid.SetCellSize(_maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity);
@@ -310,13 +324,13 @@ public class Space : ISpaceState
         _particleTypes.RemoveLastType();
 
         // Shrink fields of rule table
-        _minInteractionRadii.ShrinkField();
-        _maxInteractionRadii.ShrinkField();
-        _attractionFactors.ShrinkField();
-        _densityWeights.ShrinkField();
+        _minInteractionRadii.Resize(_minInteractionRadii.FieldCount - 1);
+        _maxInteractionRadii.Resize(_maxInteractionRadii.FieldCount - 1);
+        _attractionFactors.Resize(_attractionFactors.FieldCount - 1);
+        _densityWeights.Resize(_densityWeights.FieldCount - 1);
 
         // Reassign the type id of particles
-        ReassignParticleTypeIds();
+        _particlesRandomGenerator.ReassignParticleTypeIds(_particles, _particleTypes);
 
         // Compute new cell size of uniform grid
         _uniformGrid.SetCellSize(_maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity);
@@ -345,33 +359,6 @@ public class Space : ISpaceState
         }
 
         _particles.RemoveRange(_particles.Count - number, number);
-    }
-
-    private static List<Particle> CreateRandomParticles(ParticleTypeCollection particleTypeCollection, 
-                                                        int number,
-                                                        int spaceWidth,
-                                                        int spaceHeight)
-    {
-        if (number <= 0)
-        {
-            throw new ArgumentException("The argument number cannot be less than 1.", nameof(number));
-        }
-        if (particleTypeCollection.Count == 0)
-        {
-            throw new ArgumentException("The particleTypeCollection cannot be empty.", nameof(particleTypeCollection));
-        }
-
-        List<Particle> particles = new(number);
-
-        for (int i = 0; i < number; i++)
-        {
-            particles.Add(new Particle(
-                Random.Shared.Next(particleTypeCollection.Count),
-                Random.Shared.NextVector2(0, spaceWidth, 0, spaceHeight),
-                Vector2.Zero));
-        }
-
-        return particles;
     }
 
     private void CreateDensityWeights()
@@ -446,13 +433,5 @@ public class Space : ISpaceState
         // High density between minDensityThreshold and maxDensityThreshold,
         // attraction factor will decrease in proportion
         return (_maxDensityThreshold - localDensity) / (_maxDensityThreshold - _minDensityThreshold);
-    }
-
-    private void ReassignParticleTypeIds()
-    {
-        for (int i = 0; i < _particles.Count; i++)
-        {
-            _particles[i].TypeId = Random.Shared.Next(_particleTypes.Count);
-        }
     }
 }

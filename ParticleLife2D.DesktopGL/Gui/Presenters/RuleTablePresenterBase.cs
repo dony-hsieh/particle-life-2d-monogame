@@ -1,13 +1,14 @@
 ﻿using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Command;
+using ParticleLife2D.DesktopGL.Simulation.Types;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
 public abstract class RuleTablePresenterBase
 {
-    protected readonly IReadOnlyParticleTypeCollection _particleTypes;
     protected readonly IReadOnlyRuleTableFloat _ruleTable;
+    protected readonly IReadOnlyParticleTypeCollection _particleTypes;
     protected readonly ICommandDispatcher _commandDispatcher;
     protected readonly ColorScaleMapping _colorScaleMapping;
 
@@ -16,13 +17,13 @@ public abstract class RuleTablePresenterBase
     public float RuleValueUpperBound => _ruleTable.UpperBound;
     public float RuleValueLowerBound => _ruleTable.LowerBound;
 
-    protected RuleTablePresenterBase(IReadOnlyParticleTypeCollection particleTypes,
-                                     IReadOnlyRuleTableFloat ruleTable,
+    protected RuleTablePresenterBase(IReadOnlyRuleTableFloat ruleTable,
+                                     IReadOnlyParticleTypeCollection particleTypes,
                                      ICommandDispatcher commandDispatcher,
                                      ColorScaleMapping colorScaleMapping)
     {
-        _particleTypes = particleTypes;
         _ruleTable = ruleTable;
+        _particleTypes = particleTypes;
         _commandDispatcher = commandDispatcher;
         _colorScaleMapping = colorScaleMapping;
     }
