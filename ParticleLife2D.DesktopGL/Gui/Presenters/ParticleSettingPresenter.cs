@@ -80,4 +80,9 @@ public class ParticleSettingPresenter
             particleTypeId,
             Color.FromRgbaVector(in color)));
     }
+
+    public void RandomizeParticleTypeColors()
+    {
+        _spaceCommand.Dispatch(new RandomizeParticleTypeColorCommand());
+    }
 }

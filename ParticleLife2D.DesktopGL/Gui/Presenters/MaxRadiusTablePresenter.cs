@@ -12,6 +12,6 @@ public class MaxRadiusTablePresenter : RuleTablePresenterBase
             space.CommandDispatcher,
             colorScaleMappingFactory.Create([new Color(255, 165, 0), new Color(0, 90, 255)], 31))
     {
-        
+        CanValueBoundsBeModified = true;
     }
 }

@@ -14,6 +14,8 @@ public class ControlWindowView : IGuiView
     private readonly MinRadiusTableView _minRadiusTableView;
     private readonly MaxRadiusTableView _maxRadiusTableView;
 
+    private bool _fpsVisible;
+
     public string WindowTitle { get; set; } = "Control Panel";
     public NumVector2 WindowPosition { get; set; } = new NumVector2(400, 800);
     public NumVector2 WindowSize { get; set; } = new NumVector2(10, 40);
@@ -42,22 +44,36 @@ public class ControlWindowView : IGuiView
 
     public void Render()
     {
+        _fpsVisible = _presenter.FpsVisible;
+
         ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Once);
         ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Once);
 
         ImGui.Begin(WindowTitle);
+
+        // Display Settings
+        if (ImGui.CollapsingHeader("Display Settings"))
+        {
+            if (ImGui.Checkbox("Show FPS", ref _fpsVisible))
+            {
+                _presenter.SetFpsVisible(_fpsVisible);
+            }
+        }
+        ImGui.Spacing();
 
         // Simulation settings
         if (ImGui.CollapsingHeader("Simulation Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
             _simulationSettingView.Render();
         }
+        ImGui.Spacing();
 
         // Particle settings
         if (ImGui.CollapsingHeader("Particle Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
             _particleSettingView.Render();
         }
+        ImGui.Spacing();
 
         // Rule table settings (attraction factor, interaction radius)
         if (ImGui.CollapsingHeader("Rule Settings", ImGuiTreeNodeFlags.DefaultOpen))
@@ -85,6 +101,7 @@ public class ControlWindowView : IGuiView
                 ImGui.EndTabBar();
             }
         }
+        ImGui.Spacing();
 
         ImGui.End();
     }

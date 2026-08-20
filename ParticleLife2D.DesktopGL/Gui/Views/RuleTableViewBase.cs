@@ -18,6 +18,8 @@ public abstract class RuleTableViewBase : IGuiView
     protected int _selectedColumn;
     protected float _selectedRuleValue;
     protected uint[] _particleTypeColors;
+    protected float _upperBound;
+    protected float _lowerBound;
 
     public NumVector2 TableSize { get; set; } = new NumVector2(100, 100);
     public string SliderLabel { get; set; } = "";
@@ -29,13 +31,12 @@ public abstract class RuleTableViewBase : IGuiView
         _selectedRow = -1;
         _selectedColumn = -1;
         _selectedRuleValue = 0.0f;
-
         _particleTypeColors = new uint[presenter.ParticleTypeNumber];
     }
 
     public virtual void Render()
     {
-        _presenter.GetParticleTypeColors(ref _particleTypeColors);
+        GetCurrentStates();
 
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
@@ -160,6 +161,7 @@ public abstract class RuleTableViewBase : IGuiView
 
         // Move layout cursor by the size of component manually
         ImGui.Dummy(TableSize);
+        ImGui.Spacing();
 
         // Rule value slider
         ImGui.Text(SliderLabel);
@@ -167,13 +169,49 @@ public abstract class RuleTableViewBase : IGuiView
         bool isSliderChanged = ImGui.SliderFloat(
             $"({_selectedRow + 1} -> {_selectedColumn + 1})##RuleValueSlider",
             ref _selectedRuleValue,
-            _presenter.RuleValueLowerBound,
-            _presenter.RuleValueUpperBound,
+            _presenter.LowerBound,
+            _presenter.UpperBound,
             "%.3f");
         if (isSliderChanged)
         {
             _presenter.ChangeRuleValue(_selectedRow, _selectedColumn, _selectedRuleValue);
         }
         ImGui.EndDisabled();
+        ImGui.Spacing();
+
+        // Randomizing button
+        if (ImGui.Button("Randomize Rule Values"))
+        {
+            _presenter.RandomizeRuleTable();
+        }
+
+        // Settings of value bounds of rule table
+        if (_presenter.CanValueBoundsBeModified)
+        {
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Text("Rule Value Bounds");
+            if (ImGui.SliderFloat("Lower Bound", ref _lowerBound, 1.0f, _upperBound, "%.1f", ImGuiSliderFlags.AlwaysClamp))
+            {
+                _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);
+            }
+            if (ImGui.SliderFloat("Upper Bound", ref _upperBound, _lowerBound, 300.0f, "%.1f", ImGuiSliderFlags.AlwaysClamp))
+            {
+                _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);
+            }
+        }
+    }
+
+    protected virtual void GetCurrentStates()
+    {
+        _presenter.GetParticleTypeColors(ref _particleTypeColors);
+
+        if (_selectedRow != -1 && _selectedColumn != -1)
+        {
+            _selectedRuleValue = _presenter.GetRuleValue(_selectedRow, _selectedColumn);
+        }
+
+        _upperBound = _presenter.UpperBound;
+        _lowerBound = _presenter.LowerBound;
     }
 }

@@ -48,6 +48,7 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.DecreaseParticleNumber();
         }
+        ImGui.Spacing();
 
         // Option of the number of types
         ImGui.Text("Number of Types");
@@ -66,9 +67,15 @@ public class ParticleSettingView : IGuiView
             _presenter.RemoveParticleType();
         }
         ImGui.EndDisabled();
+        ImGui.Spacing();
 
         // Particle type color editor
-        ImGui.Text("Color of Types");
+        ImGui.Text("Type Colors");
+        ImGui.SameLine();
+        if (ImGui.Button("Randomize Colors"))
+        {
+            _presenter.RandomizeParticleTypeColors();
+        }
         for (int i = 0; i < _particleTypeColors.Length; i++)
         {
             if (ImGui.ColorEdit4($"Type_{i + 1}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))

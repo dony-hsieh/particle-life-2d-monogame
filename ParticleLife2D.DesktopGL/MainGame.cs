@@ -114,8 +114,8 @@ public class MainGame : GameCore
 
         // Initialize Gui
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
-        _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - 425, 25);
-        _controlWindowView.WindowSize = new NumVector2(400, 800);
+        _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - 415, 10);
+        _controlWindowView.WindowSize = new NumVector2(400, 850);
     }
 
     protected override void LoadContent()

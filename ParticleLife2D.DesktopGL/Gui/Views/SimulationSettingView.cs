@@ -6,8 +6,6 @@ namespace ParticleLife2D.DesktopGL.Gui.Views;
 
 public class SimulationSettingView : IGuiView
 {
-    private static readonly string SliderFloatFmt = "%.3f";
-
     private readonly SimulationSettingPresenter _presenter;
 
     private bool _simulationPlaying;
@@ -45,19 +43,19 @@ public class SimulationSettingView : IGuiView
         ImGui.EndDisabled();
 
         // Option of time step factor
-        if (ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, SliderFloatFmt))
+        if (ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, "%.3f", ImGuiSliderFlags.NoInput))
         {
             settingChanged = true;
         }
 
         // Option of repulsion factor
-        if (ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, SliderFloatFmt))
+        if (ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, "%.3f", ImGuiSliderFlags.NoInput))
         {
             settingChanged = true;
         }
 
         // Option of friction factor
-        if (ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, SliderFloatFmt))
+        if (ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.NoInput))
         {
             settingChanged = true;
         }

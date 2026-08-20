@@ -295,6 +295,26 @@ public class Space : ISpaceState
                 var cmd = (ChangeRuleValueCommand)command;
                 ((RuleTableFloat)cmd.RuleTable)[cmd.RowIndex, cmd.ColIndex] = cmd.RuleValue;
             });
+
+        _commandDispatcher.AddCommandAction(
+            typeof(RandomizeParticleTypeColorCommand),
+            command => _particleTypesRandomGenerator.RandomizeColors(_particleTypes));
+
+        _commandDispatcher.AddCommandAction(
+            typeof(RandomizeRuleTableCommand),
+            command =>
+            {
+                var cmd = (RandomizeRuleTableCommand)command;
+                _ruleTableRandomGenerator.RandomizeValues((RuleTableFloat)cmd.RuleTable);
+            });
+
+        _commandDispatcher.AddCommandAction(
+            typeof(ChangeRuleValueBoundsCommand),
+            command =>
+            {
+                var cmd = (ChangeRuleValueBoundsCommand)command;
+                ((RuleTableFloat)cmd.RuleTable).SetValueBounds(cmd.LowerBound, cmd.UpperBound);
+            });
     }
 
     private void AddParticleType()

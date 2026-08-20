@@ -16,6 +16,7 @@ public sealed record ChangePhysicsParameterCommand(
 public sealed record AddParticleTypeCommand : ICommand;
 public sealed record RemoveParticleTypeCommand : ICommand;
 public sealed record ChangeParticleTypeColorCommand(int ParticleTypeId, Color Color) : ICommand;
+public sealed record RandomizeParticleTypeColorCommand : ICommand;
 
 // Changes of the number of particles
 public sealed record AddParticlesCommand(int Number) : ICommand;
@@ -27,3 +28,8 @@ public sealed record ChangeRuleValueCommand(
     int RowIndex,
     int ColIndex,
     float RuleValue) : ICommand;
+public sealed record ChangeRuleValueBoundsCommand(
+    IReadOnlyRuleTableFloat RuleTable,
+    float LowerBound,
+    float UpperBound) : ICommand;
+public sealed record RandomizeRuleTableCommand(IReadOnlyRuleTableFloat RuleTable) : ICommand;

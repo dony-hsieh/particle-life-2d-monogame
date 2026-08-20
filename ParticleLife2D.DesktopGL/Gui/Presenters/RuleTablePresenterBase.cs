@@ -1,7 +1,6 @@
 ﻿using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Command;
-using ParticleLife2D.DesktopGL.Simulation.Types;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
@@ -14,8 +13,9 @@ public abstract class RuleTablePresenterBase
 
     public int ParticleTypeNumber => _particleTypes.Count;
     public int FieldCount => _ruleTable.FieldCount;
-    public float RuleValueUpperBound => _ruleTable.UpperBound;
-    public float RuleValueLowerBound => _ruleTable.LowerBound;
+    public float UpperBound => _ruleTable.UpperBound;
+    public float LowerBound => _ruleTable.LowerBound;
+    public bool CanValueBoundsBeModified { get; set; } = false;
 
     protected RuleTablePresenterBase(IReadOnlyRuleTableFloat ruleTable,
                                      IReadOnlyParticleTypeCollection particleTypes,
@@ -58,5 +58,18 @@ public abstract class RuleTablePresenterBase
             RowIndex: rowIndex,
             ColIndex: colIndex,
             RuleValue: ruleValue));
+    }
+
+    public virtual void RandomizeRuleTable()
+    {
+        _commandDispatcher.Dispatch(new RandomizeRuleTableCommand(_ruleTable));
+    }
+
+    public virtual void ChangeRuleValueBounds(float lowerBound, float upperBound)
+    {
+        _commandDispatcher.Dispatch(new ChangeRuleValueBoundsCommand(
+            RuleTable: _ruleTable,
+            LowerBound: lowerBound,
+            UpperBound: upperBound));
     }
 }
