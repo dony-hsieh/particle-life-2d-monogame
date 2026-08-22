@@ -1,5 +1,4 @@
 ﻿using Microsoft.Xna.Framework;
-using System;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 

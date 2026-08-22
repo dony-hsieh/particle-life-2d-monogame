@@ -171,7 +171,8 @@ public abstract class RuleTableViewBase : IGuiView
             ref _selectedRuleValue,
             _presenter.LowerBound,
             _presenter.UpperBound,
-            "%.3f");
+            "%.3f",
+            ImGuiSliderFlags.AlwaysClamp);
         if (isSliderChanged)
         {
             _presenter.ChangeRuleValue(_selectedRow, _selectedColumn, _selectedRuleValue);

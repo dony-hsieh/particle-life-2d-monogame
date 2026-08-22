@@ -2,6 +2,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ParticleLife2D.DesktopGL.Command;
+using ParticleLife2D.DesktopGL.Command.MainGame;
 using ParticleLife2D.DesktopGL.Gui;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.Gui.Views;
@@ -32,6 +34,7 @@ public class MainGame : GameCore
     private SpriteFont _defaultFont;
 
     // Game objects
+    private ICommandHandler _commandHandler;
     private FpsOverlay _fpsOverlay;
     private Camera2D _camera;
 
@@ -47,18 +50,42 @@ public class MainGame : GameCore
     {
         services.AddSingleton(GraphicsDevice);
 
-        // Space
+        // MainGame command handler
+        services.AddKeyedSingleton<CommandHandler>(CommandHandlerInstanceKey.MainGame);
+        services.AddKeyedSingleton<ICommandHandler, CommandHandler>(
+            CommandHandlerInstanceKey.MainGame,
+            (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
+        services.AddKeyedSingleton<ICommandSender, CommandHandler>(
+            CommandHandlerInstanceKey.MainGame,
+            (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
+
+        // Space command handler
+        services.AddKeyedSingleton<CommandHandler>(CommandHandlerInstanceKey.Space);
+        services.AddKeyedSingleton<ICommandHandler, CommandHandler>(
+            CommandHandlerInstanceKey.Space,
+            (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
+        services.AddKeyedSingleton<ICommandSender, CommandHandler>(
+            CommandHandlerInstanceKey.Space,
+            (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
+
+        // TODO : Space 的 options 資料可以封裝到管理模擬參數或設定的類別中，並將該類別註冊為單例服務
         services.AddSingleton(
-            provider => new Space(new SpaceOptions()
+            provider =>
             {
-                Width = 1920,
-                Height = 1920,
-                ParticleTypeNumber = 7,
-                ParticleNumber = 8000,
-                FixedSimulationTimeStep = 1.0f / 60.0f
-            }));
+                var options = new SpaceOptions()
+                {
+                    Width = 1920,
+                    Height = 1920,
+                    ParticleTypeNumber = 7,
+                    ParticleNumber = 8000,
+                    FixedSimulationTimeStep = 1.0f / 60.0f
+                };
+                var commandHandler = provider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerInstanceKey.Space);
+                return new Space(options, commandHandler);
+            });
         services.AddSingleton<ISpaceState>(provider => provider.GetRequiredService<Space>());
 
+        // FpsOverlay
         services.AddSingleton<FpsOverlay>();
 
         // Camera2D
@@ -85,6 +112,19 @@ public class MainGame : GameCore
         services.AddTransient<AttractionFactorTableView>();
         services.AddTransient<MinRadiusTableView>();
         services.AddTransient<MaxRadiusTableView>();
+    }
+
+    private void ConfigureCommandActions()
+    {
+        _commandHandler.AddCommandAction<ChangeFpsVisibleCommand>(
+            command => _fpsOverlay.Visible = command.Visible);
+
+        _commandHandler.AddCommandAction<ResetCameraViewportCommand>(
+            command =>
+            {
+                _camera.Position = new Vector2(_space.Width * 0.5f, _space.Height * 0.5f);
+                _camera.SetHardZoom(0.45f);
+            });
     }
 
     protected override void Initialize()
@@ -116,6 +156,10 @@ public class MainGame : GameCore
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
         _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - 415, 10);
         _controlWindowView.WindowSize = new NumVector2(400, 850);
+
+        // Initialize command handler of MainGame
+        _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerInstanceKey.MainGame);
+        ConfigureCommandActions();
     }
 
     protected override void LoadContent()
@@ -133,9 +177,12 @@ public class MainGame : GameCore
     protected override void Update(GameTime gameTime)
     {
         /* Main update logics */
-        ImGuiIOPtr io = ImGui.GetIO();
 
-        // Handle mouse events of monogame
+        // Handle commands that were dispatched from last frame
+        _commandHandler.HandleCommands();
+
+        // Handle mouse events
+        ImGuiIOPtr io = ImGui.GetIO();
         if (!io.WantCaptureMouse)
         {
             _camera.UpdateMouseOperations(Input.Mouse);

@@ -1,7 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 
-namespace ParticleLife2D.DesktopGL.Command.Simulation;
+namespace ParticleLife2D.DesktopGL.Command.Space;
 
 // Changes of simulation settings
 public sealed record ChangeSimulationControlCommand(

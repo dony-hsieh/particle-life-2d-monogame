@@ -1,5 +1,5 @@
 ﻿using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Simulation;
+using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 
@@ -9,7 +9,7 @@ public abstract class RuleTablePresenterBase
 {
     protected readonly IReadOnlyRuleTableFloat _ruleTable;
     protected readonly IReadOnlyParticleTypeCollection _particleTypes;
-    protected readonly ICommandDispatcher _commandDispatcher;
+    protected readonly ICommandSender _spaceCommandSender;
     protected readonly ColorScaleMapping _colorScaleMapping;
 
     public int ParticleTypeNumber => _particleTypes.Count;
@@ -20,12 +20,12 @@ public abstract class RuleTablePresenterBase
 
     protected RuleTablePresenterBase(IReadOnlyRuleTableFloat ruleTable,
                                      IReadOnlyParticleTypeCollection particleTypes,
-                                     ICommandDispatcher commandDispatcher,
+                                     ICommandSender commandSender,
                                      ColorScaleMapping colorScaleMapping)
     {
         _ruleTable = ruleTable;
         _particleTypes = particleTypes;
-        _commandDispatcher = commandDispatcher;
+        _spaceCommandSender = commandSender;
         _colorScaleMapping = colorScaleMapping;
     }
 
@@ -54,7 +54,7 @@ public abstract class RuleTablePresenterBase
 
     public virtual void ChangeRuleValue(int rowIndex, int colIndex, float ruleValue)
     {
-        _commandDispatcher.Dispatch(new ChangeRuleValueCommand(
+        _spaceCommandSender.Send(new ChangeRuleValueCommand(
             RuleTable: _ruleTable,
             RowIndex: rowIndex,
             ColIndex: colIndex,
@@ -63,12 +63,12 @@ public abstract class RuleTablePresenterBase
 
     public virtual void RandomizeRuleTable()
     {
-        _commandDispatcher.Dispatch(new RandomizeRuleTableCommand(_ruleTable));
+        _spaceCommandSender.Send(new RandomizeRuleTableCommand(_ruleTable));
     }
 
     public virtual void ChangeRuleValueBounds(float lowerBound, float upperBound)
     {
-        _commandDispatcher.Dispatch(new ChangeRuleValueBoundsCommand(
+        _spaceCommandSender.Send(new ChangeRuleValueBoundsCommand(
             RuleTable: _ruleTable,
             LowerBound: lowerBound,
             UpperBound: upperBound));

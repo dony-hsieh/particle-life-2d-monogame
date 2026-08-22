@@ -1,5 +1,6 @@
-﻿using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Simulation;
+﻿using Microsoft.Extensions.DependencyInjection;
+using ParticleLife2D.DesktopGL.Command;
+using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Simulation;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
@@ -16,7 +17,7 @@ public struct SimulationSettingChange
 public class SimulationSettingPresenter
 {
     private readonly ISpaceState _space;
-    private readonly ICommandDispatcher _spaceCommand;
+    private readonly ICommandSender _spaceCommandSender;
 
     public bool SimulationPlaying => _space.SimulationPlaying;
     public bool SpaceWrappedBoundary => _space.WrappedBoundary;
@@ -24,20 +25,21 @@ public class SimulationSettingPresenter
     public float RepulsionFactor => _space.RepulsionFactor;
     public float VelocityDecayRatio => _space.VelocityDecayRatio;
 
-    public SimulationSettingPresenter(ISpaceState space)
+    public SimulationSettingPresenter(ISpaceState space,
+                                      [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandSender commandSender)
     {
         _space = space;
-        _spaceCommand = _space.CommandDispatcher;
+        _spaceCommandSender = commandSender;
     }
 
     public void ChangeSimulationSettings(SimulationSettingChange change)
     {
-        _spaceCommand.Dispatch(new ChangeSimulationControlCommand(
+        _spaceCommandSender.Send(new ChangeSimulationControlCommand(
             SimulationPlaying: change.SimulationPlaying,
             WrappedBoundary: change.WrappedBoundary,
             TimeStepFactor: change.TimeStepFactor));
 
-        _spaceCommand.Dispatch(new ChangePhysicsParameterCommand(
+        _spaceCommandSender.Send(new ChangePhysicsParameterCommand(
             RepulsionFactor: change.RepulsionFactor,
             VelocityDecayRatio: change.VelocityDecayRatio));
     }

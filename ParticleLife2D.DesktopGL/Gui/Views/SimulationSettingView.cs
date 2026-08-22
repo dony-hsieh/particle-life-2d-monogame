@@ -43,19 +43,19 @@ public class SimulationSettingView : IGuiView
         ImGui.EndDisabled();
 
         // Option of time step factor
-        if (ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, "%.3f", ImGuiSliderFlags.NoInput))
+        if (ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
         {
             settingChanged = true;
         }
 
         // Option of repulsion factor
-        if (ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, "%.3f", ImGuiSliderFlags.NoInput))
+        if (ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
         {
             settingChanged = true;
         }
 
         // Option of friction factor
-        if (ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.NoInput))
+        if (ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
         {
             settingChanged = true;
         }

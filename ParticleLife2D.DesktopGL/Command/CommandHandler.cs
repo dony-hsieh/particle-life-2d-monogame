@@ -3,25 +3,20 @@ using System.Collections.Generic;
 
 namespace ParticleLife2D.DesktopGL.Command;
 
-public class CommandDispatcher : ICommandDispatcher
+public class CommandHandler : ICommandHandler, ICommandSender
 {
-    private readonly Queue<ICommand> _commands;
-    private readonly Dictionary<Type, Action<ICommand>> _actions;
+    protected readonly Queue<ICommand> _commands;
+    protected readonly Dictionary<Type, Action<ICommand>> _actions;
 
-    public CommandDispatcher()
+    public CommandHandler()
     {
         _commands = new Queue<ICommand>();
         _actions = new Dictionary<Type, Action<ICommand>>();
     }
 
-    public void AddCommandAction(Type commandType, Action<ICommand> action)
+    public void AddCommandAction<TCommand>(Action<TCommand> action) where TCommand : ICommand
     {
-        if (!commandType.IsAssignableTo(typeof(ICommand)))
-        {
-            throw new ArgumentException("The command type is invalid.", nameof(commandType));
-        }
-
-        _actions[commandType] = action;
+        _actions[typeof(TCommand)] = command => action.Invoke((TCommand)command);
     }
 
     public void RemoveCommandAction(Type commandType)
@@ -29,12 +24,12 @@ public class CommandDispatcher : ICommandDispatcher
         _actions.Remove(commandType);
     }
 
-    public void Dispatch(ICommand command)
+    public void Send(ICommand command)
     {
         _commands.Enqueue(command);
     }
 
-    public void Consume()
+    public void HandleCommands()
     {
         ICommand command;
         Action<ICommand>? action;

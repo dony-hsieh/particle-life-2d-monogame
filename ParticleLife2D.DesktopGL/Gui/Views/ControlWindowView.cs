@@ -51,12 +51,20 @@ public class ControlWindowView : IGuiView
 
         ImGui.Begin(WindowTitle);
 
-        // Display Settings
+        // Display settings
         if (ImGui.CollapsingHeader("Display Settings"))
         {
+            // Option of visibility of FPS overlay
             if (ImGui.Checkbox("Show FPS", ref _fpsVisible))
             {
                 _presenter.SetFpsVisible(_fpsVisible);
+            }
+            ImGui.Spacing();
+
+            // Reset camera viewport
+            if (ImGui.Button("Reset Camera"))
+            {
+                _presenter.ResetCameraViewport();
             }
         }
         ImGui.Spacing();

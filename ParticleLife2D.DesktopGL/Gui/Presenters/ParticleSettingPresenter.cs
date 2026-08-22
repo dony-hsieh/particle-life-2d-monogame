@@ -1,6 +1,7 @@
-﻿using Microsoft.Xna.Framework;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Simulation;
+using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
@@ -12,20 +13,21 @@ namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
 public class ParticleSettingPresenter
 {
-    private readonly ICommandDispatcher _spaceCommand;
     private readonly IReadOnlyParticleTypeCollection _particleTypes;
     private readonly IReadOnlyList<Particle> _particles;
+    private readonly ICommandSender _spaceCommandSender;
 
     public int MaxParticleTypeNumber => 16;
 
     public int ParticleTypeNumber => _particleTypes.Count;
     public int ParticleNumber => _particles.Count;
 
-    public ParticleSettingPresenter(ISpaceState space)
+    public ParticleSettingPresenter(ISpaceState space,
+                                    [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandSender commandSender)
     {
-        _spaceCommand = space.CommandDispatcher;
         _particleTypes = space.ParticleTypes;
         _particles = space.Particles;
+        _spaceCommandSender = commandSender;
     }
 
     public void ChangeParticleNumber(int number)
@@ -34,32 +36,32 @@ public class ParticleSettingPresenter
 
         if (diff > 0)
         {
-            _spaceCommand.Dispatch(new AddParticlesCommand(diff));
+            _spaceCommandSender.Send(new AddParticlesCommand(diff));
         }
         else if (diff < 0)
         {
-            _spaceCommand.Dispatch(new RemoveParticlesCommand(-1 * diff));
+            _spaceCommandSender.Send(new RemoveParticlesCommand(-1 * diff));
         }
     }
 
     public void IncreaseParticleNumber(int number = 250)
     {
-        _spaceCommand.Dispatch(new AddParticlesCommand(number));
+        _spaceCommandSender.Send(new AddParticlesCommand(number));
     }
 
     public void DecreaseParticleNumber(int number = 25)
     {
-        _spaceCommand.Dispatch(new RemoveParticlesCommand(number));
+        _spaceCommandSender.Send(new RemoveParticlesCommand(number));
     }
 
     public void AddParticleType()
     {
-        _spaceCommand.Dispatch(new AddParticleTypeCommand());
+        _spaceCommandSender.Send(new AddParticleTypeCommand());
     }
 
     public void RemoveParticleType()
     {
-        _spaceCommand.Dispatch(new RemoveParticleTypeCommand());
+        _spaceCommandSender.Send(new RemoveParticleTypeCommand());
     }
 
     public void GetParticleTypeColors(ref NumVector4[] container)
@@ -77,13 +79,13 @@ public class ParticleSettingPresenter
 
     public void ChangeParticleTypeColor(int particleTypeId, in NumVector4 color)
     {
-        _spaceCommand.Dispatch(new ChangeParticleTypeColorCommand(
+        _spaceCommandSender.Send(new ChangeParticleTypeColorCommand(
             particleTypeId,
             Color.FromRgbaVector(in color)));
     }
 
     public void RandomizeParticleTypeColors()
     {
-        _spaceCommand.Dispatch(new RandomizeParticleTypeColorCommand());
+        _spaceCommandSender.Send(new RandomizeParticleTypeColorCommand());
     }
 }

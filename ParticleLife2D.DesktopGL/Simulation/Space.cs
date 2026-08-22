@@ -1,6 +1,7 @@
-﻿using Microsoft.Xna.Framework;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Simulation;
+using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.RandomGenerators;
@@ -43,7 +44,7 @@ public class Space : ISpaceState
     private float _maxDensityThreshold = 40.0f;
 
     // Command
-    private CommandDispatcher _commandDispatcher;
+    private ICommandHandler _commandHandler;
 
     // Random generators
     private ParticleTypesRandomGenerator _particleTypesRandomGenerator;
@@ -64,9 +65,9 @@ public class Space : ISpaceState
     public IReadOnlyRuleTableFloat MaxInteractionRadii => _maxInteractionRadii;
     public IReadOnlyRuleTableFloat AttractionFactors => _attractionFactors;
     public IReadOnlyRuleTableFloat DensityWeights => _densityWeights;
-    public ICommandDispatcher CommandDispatcher => _commandDispatcher;
 
-    public Space(SpaceOptions options)
+    public Space(SpaceOptions options,
+                 [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandHandler commandHandler)
     {
         _width = options.Width;
         _height = options.Height;
@@ -93,14 +94,14 @@ public class Space : ISpaceState
         float cellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
         _uniformGrid = new UniformGrid(_width, _height, cellSize, options.ParticleNumber);
 
-        _commandDispatcher = new CommandDispatcher();
-        CreateCommandActions();
+        _commandHandler = commandHandler;
+        ConfigureCommandActions();
     }
 
     public void Update(float dt)
     {
         // Handle commands that were dispatched from last frame
-        _commandDispatcher.Consume();
+        _commandHandler.HandleCommands();
 
         // Handle time step
         int simulationStepCounter = 0;
@@ -244,78 +245,49 @@ public class Space : ISpaceState
         }
     }
 
-    private void CreateCommandActions()
+    private void ConfigureCommandActions()
     {
-        _commandDispatcher.AddCommandAction(
-            typeof(ChangeSimulationControlCommand),
+        _commandHandler.AddCommandAction<ChangeSimulationControlCommand>(
             command =>
             {
-                var cmd = (ChangeSimulationControlCommand)command;
-                _simulationPlaying = cmd.SimulationPlaying;
-                _wrappedBoundary = cmd.WrappedBoundary;
-                _timeStepFactor = cmd.TimeStepFactor;
+                _simulationPlaying = command.SimulationPlaying;
+                _wrappedBoundary = command.WrappedBoundary;
+                _timeStepFactor = command.TimeStepFactor;
             });
 
-        _commandDispatcher.AddCommandAction(
-            typeof(ChangePhysicsParameterCommand),
+        _commandHandler.AddCommandAction<ChangePhysicsParameterCommand>(
             command =>
             {
-                var cmd = (ChangePhysicsParameterCommand)command;
-                _repulsionFactor = cmd.RepulsionFactor;
-                _velocityDecayRatio = cmd.VelocityDecayRatio;
+                _repulsionFactor = command.RepulsionFactor;
+                _velocityDecayRatio = command.VelocityDecayRatio;
             });
 
-        _commandDispatcher.AddCommandAction(
-            typeof(AddParticleTypeCommand),
+        _commandHandler.AddCommandAction<AddParticleTypeCommand>(
             command => AddParticleType());
 
-        _commandDispatcher.AddCommandAction(
-            typeof(RemoveParticleTypeCommand),
+        _commandHandler.AddCommandAction<RemoveParticleTypeCommand>(
             command => RemoveParticleType());
 
-        _commandDispatcher.AddCommandAction(
-            typeof(AddParticlesCommand),
-            command => AddParticles(((AddParticlesCommand)command).Number));
+        _commandHandler.AddCommandAction<AddParticlesCommand>(
+            command => AddParticles(command.Number));
 
-        _commandDispatcher.AddCommandAction(
-            typeof(RemoveParticlesCommand),
-            command => RemoveParticles(((RemoveParticlesCommand)command).Number));
+        _commandHandler.AddCommandAction<RemoveParticlesCommand>(
+            command => RemoveParticles(command.Number));
 
-        _commandDispatcher.AddCommandAction(
-            typeof(ChangeParticleTypeColorCommand),
-            command =>
-            {
-                var cmd = (ChangeParticleTypeColorCommand)command;
-                _particleTypes[cmd.ParticleTypeId] = cmd.Color;
-            });
+        _commandHandler.AddCommandAction<ChangeParticleTypeColorCommand>(
+            command => _particleTypes[command.ParticleTypeId] = command.Color);
 
-        _commandDispatcher.AddCommandAction(
-            typeof(ChangeRuleValueCommand),
-            command =>
-            {
-                var cmd = (ChangeRuleValueCommand)command;
-                ((RuleTableFloat)cmd.RuleTable)[cmd.RowIndex, cmd.ColIndex] = cmd.RuleValue;
-            });
+        _commandHandler.AddCommandAction<ChangeRuleValueCommand>(
+            command => ((RuleTableFloat)command.RuleTable)[command.RowIndex, command.ColIndex] = command.RuleValue);
 
-        _commandDispatcher.AddCommandAction(
-            typeof(RandomizeParticleTypeColorCommand),
+        _commandHandler.AddCommandAction<RandomizeParticleTypeColorCommand>(
             command => _particleTypesRandomGenerator.RandomizeColors(_particleTypes));
 
-        _commandDispatcher.AddCommandAction(
-            typeof(RandomizeRuleTableCommand),
-            command =>
-            {
-                var cmd = (RandomizeRuleTableCommand)command;
-                _ruleTableRandomGenerator.RandomizeValues((RuleTableFloat)cmd.RuleTable);
-            });
+        _commandHandler.AddCommandAction<RandomizeRuleTableCommand>(
+            command => _ruleTableRandomGenerator.RandomizeValues((RuleTableFloat)command.RuleTable));
 
-        _commandDispatcher.AddCommandAction(
-            typeof(ChangeRuleValueBoundsCommand),
-            command =>
-            {
-                var cmd = (ChangeRuleValueBoundsCommand)command;
-                ((RuleTableFloat)cmd.RuleTable).SetValueBounds(cmd.LowerBound, cmd.UpperBound);
-            });
+        _commandHandler.AddCommandAction<ChangeRuleValueBoundsCommand>(
+            command => ((RuleTableFloat)command.RuleTable).SetValueBounds(command.LowerBound, command.UpperBound));
     }
 
     private void AddParticleType()
