@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace ParticleLife2D.DesktopGL.Simulation.Command;
+namespace ParticleLife2D.DesktopGL.Command;
 
 public class CommandDispatcher : ICommandDispatcher
 {

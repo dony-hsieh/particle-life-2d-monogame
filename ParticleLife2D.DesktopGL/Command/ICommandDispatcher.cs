@@ -1,4 +1,4 @@
-﻿namespace ParticleLife2D.DesktopGL.Simulation.Command;
+﻿namespace ParticleLife2D.DesktopGL.Command;
 
 public interface ICommandDispatcher
 {

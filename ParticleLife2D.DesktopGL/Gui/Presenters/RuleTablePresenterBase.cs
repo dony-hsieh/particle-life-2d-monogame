@@ -1,6 +1,7 @@
-﻿using ParticleLife2D.DesktopGL.Extensions;
+﻿using ParticleLife2D.DesktopGL.Command;
+using ParticleLife2D.DesktopGL.Command.Simulation;
+using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
-using ParticleLife2D.DesktopGL.Simulation.Command;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 

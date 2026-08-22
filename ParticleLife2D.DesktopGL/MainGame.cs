@@ -31,7 +31,7 @@ public class MainGame : GameCore
     // Resources
     private SpriteFont _defaultFont;
 
-    // Game core objects
+    // Game objects
     private FpsOverlay _fpsOverlay;
     private Camera2D _camera;
 

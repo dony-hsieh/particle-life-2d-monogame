@@ -1,5 +1,5 @@
-﻿using ParticleLife2D.DesktopGL.Simulation.Collections;
-using ParticleLife2D.DesktopGL.Simulation.Command;
+﻿using ParticleLife2D.DesktopGL.Command;
+using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System.Collections.Generic;
 

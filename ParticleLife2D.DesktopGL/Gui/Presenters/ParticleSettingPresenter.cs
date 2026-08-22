@@ -1,8 +1,9 @@
 ﻿using Microsoft.Xna.Framework;
+using ParticleLife2D.DesktopGL.Command;
+using ParticleLife2D.DesktopGL.Command.Simulation;
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
-using ParticleLife2D.DesktopGL.Simulation.Command;
 using ParticleLife2D.DesktopGL.Simulation.Types;
 using System.Collections.Generic;
 using NumVector4 = System.Numerics.Vector4;
