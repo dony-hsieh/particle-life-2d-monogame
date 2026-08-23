@@ -28,4 +28,9 @@ public class ControlWindowPresenter
     {
         _mainGameCommandSender.Send(new ResetCameraViewportCommand());
     }
+
+    public void RequestExitingApplication()
+    {
+        _mainGameCommandSender.Send(new ExitApplicationCommand());
+    }
 }

@@ -118,6 +118,9 @@ public class MainGame : GameCore
 
     private void ConfigureCommandActions()
     {
+        _commandHandler.AddCommandAction<ExitApplicationCommand>(
+            command => Exit());
+
         _commandHandler.AddCommandAction<ChangeFpsVisibleCommand>(
             command => _fpsOverlay.Visible = command.Visible);
 
@@ -156,8 +159,10 @@ public class MainGame : GameCore
 
         // Initialize Gui
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
-        _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - 415, 10);
-        _controlWindowView.WindowSize = new NumVector2(400, 850);
+        _controlWindowView.WindowSize = new NumVector2(
+            500, GraphicsDevice.Viewport.Height - 5);
+        _controlWindowView.WindowPosition = new NumVector2(
+            GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
 
         // Initialize command handler of MainGame
         _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerInstanceKey.MainGame);

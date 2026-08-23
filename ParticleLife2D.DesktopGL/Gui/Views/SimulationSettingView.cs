@@ -1,6 +1,7 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.DesktopGL.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
+using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.DesktopGL.Gui.Views;
 
@@ -13,10 +14,12 @@ public class SimulationSettingView : IGuiView
     private float _timeStepFactor;
     private float _repulsionFactor;
     private float _velocityDecayRatio;
+    private int _manualSimulationSteps;
 
     public SimulationSettingView(SimulationSettingPresenter presenter)
     {
         _presenter = presenter;
+        _manualSimulationSteps = 1;
     }
 
     public void Render()
@@ -24,22 +27,25 @@ public class SimulationSettingView : IGuiView
         GetCurrentStates();
 
         bool settingChanged = false;
+        NumVector2 controlButtonSize = new(80, 0);
 
-        // Play & pause buttons
-        ImGui.BeginDisabled(_simulationPlaying);
-        if (ImGui.Button("Play >"))
+        // Play & pause button
+        if (ImGui.Button(_simulationPlaying ? "Pause ||" : "Play >", controlButtonSize))
         {
-            _simulationPlaying = true;
+            _simulationPlaying = !_simulationPlaying;
             settingChanged = true;
         }
-        ImGui.EndDisabled();
+
+        // Step button
         ImGui.SameLine();
-        ImGui.BeginDisabled(!_simulationPlaying);
-        if (ImGui.Button("Pause ||"))
+        ImGui.BeginDisabled(_simulationPlaying);
+        if (ImGui.Button("Step >|", controlButtonSize))
         {
-            _simulationPlaying = false;
-            settingChanged = true;
+            _presenter.RequestManualSimulationSteps(_manualSimulationSteps);
         }
+        ImGui.Spacing();
+        // Option of the speed of manual simulation step
+        ImGui.SliderInt("Manual Step Speed", ref _manualSimulationSteps, 1, 5, "%dx", ImGuiSliderFlags.NoInput);
         ImGui.EndDisabled();
 
         // Option of time step factor

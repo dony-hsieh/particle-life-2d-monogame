@@ -22,6 +22,7 @@ public class Space : ISpaceState
     private float _simulationTimeStepCounter = 0.0f;
     private bool _wrappedBoundary = true;
     private bool _simulationPlaying = true;
+    private int _pendingManualSimulationSteps = 0;
 
     // Particle collections
     private ParticleTypeCollection _particleTypes;
@@ -107,20 +108,32 @@ public class Space : ISpaceState
         // Handle commands that were dispatched from last frame
         _commandHandler.HandleCommands();
 
-        // Handle time step
-        int simulationStepCounter = 0;
-        _simulationTimeStepCounter += dt;
+        int currentSimulationSteps = 0;
 
-        if (_simulationTimeStepCounter >= _fixedSimulationTimeStep)
+        // Compute simulation steps
+        if (_simulationPlaying)
         {
-            simulationStepCounter = (int)(_simulationTimeStepCounter / _fixedSimulationTimeStep);
-            _simulationTimeStepCounter -= simulationStepCounter * _fixedSimulationTimeStep;
-        }
+            _simulationTimeStepCounter += dt;
 
-        if (_simulationPlaying && simulationStepCounter > 0)
+            if (_simulationTimeStepCounter >= _fixedSimulationTimeStep)
+            {
+                // Take the integer quotient
+                currentSimulationSteps = (int)(_simulationTimeStepCounter / _fixedSimulationTimeStep);
+                _simulationTimeStepCounter -= currentSimulationSteps * _fixedSimulationTimeStep;
+            }
+        }
+        else
+        {
+            // Get simulation steps from _pendingManualSimulationSteps when the simulation was paused
+            currentSimulationSteps = _pendingManualSimulationSteps;
+        }
+        _pendingManualSimulationSteps = 0;
+
+        // Run updates
+        if (currentSimulationSteps > 0)
         {
             // Adjust the scale of fixed deltatime
-            float scaledDt = _timeStepFactor * _fixedSimulationTimeStep * simulationStepCounter;
+            float scaledDt = _timeStepFactor * _fixedSimulationTimeStep * currentSimulationSteps;
 
             // Partition with the position of particles
             _uniformGrid.Partition(_particles, _particles.Count);
@@ -302,6 +315,9 @@ public class Space : ISpaceState
                 _minDensityThreshold = command.MinDensityThreshold;
                 _maxDensityThreshold = command.MaxDensityThreshold;
             });
+
+        _commandHandler.AddCommandAction<ManualSimulationStepCommand>(
+            command => _pendingManualSimulationSteps += command.Number);
     }
 
     private void AddParticleType()

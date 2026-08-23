@@ -2,6 +2,7 @@
 using ParticleLife2D.DesktopGL.Command;
 using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Simulation;
+using System;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
@@ -42,5 +43,10 @@ public class SimulationSettingPresenter
         _spaceCommandSender.Send(new ChangePhysicsParameterCommand(
             RepulsionFactor: change.RepulsionFactor,
             VelocityDecayRatio: change.VelocityDecayRatio));
+    }
+
+    public void RequestManualSimulationSteps(int steps)
+    {
+        _spaceCommandSender.Send(new ManualSimulationStepCommand(Math.Max(steps, 1)));
     }
 }

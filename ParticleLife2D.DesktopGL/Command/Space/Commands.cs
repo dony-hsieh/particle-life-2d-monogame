@@ -11,6 +11,7 @@ public sealed record ChangeSimulationControlCommand(
 public sealed record ChangePhysicsParameterCommand(
     float RepulsionFactor,
     float VelocityDecayRatio) : ICommand;
+public sealed record ManualSimulationStepCommand(int Number) : ICommand;
 
 // Changes of particle type
 public sealed record AddParticleTypeCommand : ICommand;

@@ -51,14 +51,31 @@ public class ControlWindowView : IGuiView
     {
         _fpsVisible = _presenter.FpsVisible;
 
-        ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Once);
-        ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Once);
+        ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Always);
+        ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Always);
 
-        ImGui.Begin(WindowTitle);
+        ImGui.Begin(WindowTitle, ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.MenuBar);
+
+        // Area of menu bar
+        if (ImGui.BeginMenuBar())
+        {
+            // Exit button
+            NumVector2 buttonSize = new(45, 0);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - buttonSize.X);
+            if (ImGui.Button("Exit", buttonSize))
+            {
+                _presenter.RequestExitingApplication();
+            }
+            ImGui.SetItemTooltip("Exit");
+
+            ImGui.EndMenuBar();
+        }
 
         // Display settings
         if (ImGui.CollapsingHeader("Display Settings"))
         {
+            ImGui.Spacing();
+
             // Option of visibility of FPS overlay
             if (ImGui.Checkbox("Show FPS", ref _fpsVisible))
             {
@@ -77,6 +94,7 @@ public class ControlWindowView : IGuiView
         // Simulation settings
         if (ImGui.CollapsingHeader("Simulation Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
+            ImGui.Spacing();
             _simulationSettingView.Render();
         }
         ImGui.Spacing();
@@ -84,6 +102,7 @@ public class ControlWindowView : IGuiView
         // Particle settings
         if (ImGui.CollapsingHeader("Particle Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
+            ImGui.Spacing();
             _particleSettingView.Render();
         }
         ImGui.Spacing();
@@ -91,6 +110,7 @@ public class ControlWindowView : IGuiView
         // Rule table settings (attraction factor, interaction radius)
         if (ImGui.CollapsingHeader("Rule Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
+            ImGui.Spacing();
             if (ImGui.BeginTabBar("Tab"))
             {
                 if (ImGui.BeginTabItem("Attraction"))
@@ -118,6 +138,7 @@ public class ControlWindowView : IGuiView
 
         if (ImGui.CollapsingHeader("Density Regulation"))
         {
+            ImGui.Spacing();
             _densityWeightTableView.Render();
         }
         ImGui.Spacing();
