@@ -41,9 +41,9 @@ public class MainGame : GameCore
     // Gui objects
     private ControlWindowView _controlWindowView;
 
-    public MainGame() : base("Particle Life", 1600, 900)
+    public MainGame() : base("Particle Life")
     {
-
+        
     }
 
     private void ConfigureServices(IServiceCollection services)
@@ -104,6 +104,7 @@ public class MainGame : GameCore
         services.AddTransient<AttractionFactorTablePresenter>();
         services.AddTransient<MinRadiusTablePresenter>();
         services.AddTransient<MaxRadiusTablePresenter>();
+        services.AddTransient<DensityWeightTablePresenter>();
 
         // Gui views
         services.AddTransient<ControlWindowView>();
@@ -112,6 +113,7 @@ public class MainGame : GameCore
         services.AddTransient<AttractionFactorTableView>();
         services.AddTransient<MinRadiusTableView>();
         services.AddTransient<MaxRadiusTableView>();
+        services.AddTransient<DensityWeightTableView>();
     }
 
     private void ConfigureCommandActions()

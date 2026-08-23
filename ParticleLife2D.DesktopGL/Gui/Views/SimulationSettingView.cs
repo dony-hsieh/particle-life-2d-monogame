@@ -43,28 +43,19 @@ public class SimulationSettingView : IGuiView
         ImGui.EndDisabled();
 
         // Option of time step factor
-        if (ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
-        {
-            settingChanged = true;
-        }
+        settingChanged = ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+            || settingChanged;
 
         // Option of repulsion factor
-        if (ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
-        {
-            settingChanged = true;
-        }
+        settingChanged = ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+            || settingChanged;
 
         // Option of friction factor
-        if (ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
-        {
-            settingChanged = true;
-        }
+        settingChanged = ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+            || settingChanged;
 
         // Option of wrapped boundary
-        if (ImGui.Checkbox("Wrapped Boundary", ref _wrappedBoundary))
-        {
-            settingChanged = true;
-        }
+        settingChanged = ImGui.Checkbox("Wrapped Boundary", ref _wrappedBoundary) || settingChanged;
 
         if (settingChanged)
         {

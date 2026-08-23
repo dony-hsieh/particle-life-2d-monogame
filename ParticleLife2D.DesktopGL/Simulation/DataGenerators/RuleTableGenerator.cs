@@ -2,9 +2,9 @@
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using System;
 
-namespace ParticleLife2D.DesktopGL.Simulation.RandomGenerators;
+namespace ParticleLife2D.DesktopGL.Simulation.DataGenerators;
 
-public class RuleTableRandomGenerator
+public class RuleTableGenerator
 {
     public void RandomizeValues(RuleTableFloat ruleTable)
     {

@@ -5,9 +5,9 @@ using ParticleLife2D.DesktopGL.Simulation.Types;
 using System;
 using System.Collections.Generic;
 
-namespace ParticleLife2D.DesktopGL.Simulation.RandomGenerators;
+namespace ParticleLife2D.DesktopGL.Simulation.DataGenerators;
 
-public class ParticlesRandomGenerator
+public class ParticleGenerator
 {
     public List<Particle> CreateRandomParticles(ParticleTypeCollection particleTypes,
                                                 int number,

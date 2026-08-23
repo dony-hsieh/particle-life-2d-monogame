@@ -16,6 +16,7 @@ public abstract class RuleTablePresenterBase
     public int FieldCount => _ruleTable.FieldCount;
     public float UpperBound => _ruleTable.UpperBound;
     public float LowerBound => _ruleTable.LowerBound;
+
     public bool CanValueBoundsBeModified { get; set; } = false;
 
     protected RuleTablePresenterBase(IReadOnlyRuleTableFloat ruleTable,

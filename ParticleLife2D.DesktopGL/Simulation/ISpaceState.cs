@@ -16,6 +16,9 @@ public interface ISpaceState
     public float RepulsionFactor { get; }
     public float VelocityDecayRatio { get; }
 
+    public float MinDensityThreshold { get; }
+    public float MaxDensityThreshold { get; }
+
     public IReadOnlyParticleTypeCollection ParticleTypes { get; }
     public IReadOnlyList<Particle> Particles { get; }
 

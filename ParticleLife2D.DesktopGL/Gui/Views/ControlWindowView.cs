@@ -13,6 +13,7 @@ public class ControlWindowView : IGuiView
     private readonly AttractionFactorTableView _attractionFactorTableView;
     private readonly MinRadiusTableView _minRadiusTableView;
     private readonly MaxRadiusTableView _maxRadiusTableView;
+    private readonly DensityWeightTableView _densityWeightTableView;
 
     private bool _fpsVisible;
 
@@ -25,7 +26,8 @@ public class ControlWindowView : IGuiView
                              ParticleSettingView particleSettingView,
                              AttractionFactorTableView attractionFactorTableView,
                              MinRadiusTableView minRadiusTableView,
-                             MaxRadiusTableView maxRadiusTableView)
+                             MaxRadiusTableView maxRadiusTableView,
+                             DensityWeightTableView densityWeightTableView)
     {
         _presenter = presenter;
         _simulationSettingView = simulationSettingView;
@@ -33,6 +35,7 @@ public class ControlWindowView : IGuiView
         _attractionFactorTableView = attractionFactorTableView;
         _minRadiusTableView = minRadiusTableView;
         _maxRadiusTableView = maxRadiusTableView;
+        _densityWeightTableView = densityWeightTableView;
 
         _attractionFactorTableView.SliderLabel = "Attraction Factor";
         _attractionFactorTableView.TableSize = new NumVector2(300, 300);
@@ -40,6 +43,8 @@ public class ControlWindowView : IGuiView
         _minRadiusTableView.TableSize = new NumVector2(300, 300);
         _maxRadiusTableView.SliderLabel = "Max. Interaction Radius";
         _maxRadiusTableView.TableSize = new NumVector2(300, 300);
+        _densityWeightTableView.SliderLabel = "Density Weight";
+        _densityWeightTableView.TableSize = new NumVector2(300, 300);
     }
 
     public void Render()
@@ -108,6 +113,12 @@ public class ControlWindowView : IGuiView
 
                 ImGui.EndTabBar();
             }
+        }
+        ImGui.Spacing();
+
+        if (ImGui.CollapsingHeader("Density Regulation"))
+        {
+            _densityWeightTableView.Render();
         }
         ImGui.Spacing();
 

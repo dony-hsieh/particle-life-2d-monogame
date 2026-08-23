@@ -22,7 +22,7 @@ public class GameCore : Game
     public static InputManager Input { get; private set; }
     public static GuiRenderer GuiRenderer { get; private set; }
 
-    public GameCore(string title, int width, int height, bool fullScreen = false)
+    public GameCore(string title)
     {
         // Ensure that multiple cores are not created.
         if (_instance != null)
@@ -31,30 +31,30 @@ public class GameCore : Game
         }
         _instance = this;
 
-        // Set to variable step time
-        IsFixedTimeStep = false;
-
-        // Prevent sleeping when the game window is out of focus
-        InactiveSleepTime = TimeSpan.Zero;
-
         // Create GraphicsDeviceManager
         Graphics = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = width,
-            PreferredBackBufferHeight = height,
-            IsFullScreen = fullScreen,
             GraphicsProfile = GraphicsProfile.HiDef,
             SynchronizeWithVerticalRetrace = false
         };
-        Graphics.ApplyChanges();
+
+        // Setup GraphicsDeviceManager
+        var displayMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+        Graphics.PreferredBackBufferWidth = displayMode.Width;
+        Graphics.PreferredBackBufferHeight = displayMode.Height;
+        Graphics.IsFullScreen = true;
 
         // Configure ContentManager
         Content = base.Content;
         Content.RootDirectory = "Content";
 
-        Window.Title = title;
-
+        // Set to variable step time
+        IsFixedTimeStep = false;
+        // Prevent sleeping when the game window is out of focus
+        InactiveSleepTime = TimeSpan.Zero;
         IsMouseVisible = true;
+
+        Window.Title = title;
     }
 
     protected override void Initialize()

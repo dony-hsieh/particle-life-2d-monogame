@@ -33,3 +33,9 @@ public sealed record ChangeRuleValueBoundsCommand(
     float LowerBound,
     float UpperBound) : ICommand;
 public sealed record RandomizeRuleTableCommand(IReadOnlyRuleTableFloat RuleTable) : ICommand;
+
+// Density weight table
+public sealed record ResetDensityWeightsCommand : ICommand;
+public sealed record ChangeDensityThresholdsCommand(
+    float MinDensityThreshold,
+    float MaxDensityThreshold) : ICommand;
