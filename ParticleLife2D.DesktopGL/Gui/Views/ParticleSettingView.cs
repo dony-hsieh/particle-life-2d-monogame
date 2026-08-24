@@ -69,6 +69,9 @@ public class ParticleSettingView : IGuiView
         ImGui.EndDisabled();
         ImGui.Spacing();
 
+        ImGui.Separator();
+        ImGui.Spacing();
+
         // Particle type color editor
         ImGui.Text("Type Colors");
         ImGui.SameLine();

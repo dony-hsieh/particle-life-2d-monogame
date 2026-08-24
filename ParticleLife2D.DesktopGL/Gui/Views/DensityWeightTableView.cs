@@ -33,10 +33,20 @@ public class DensityWeightTableView : RuleTableViewBase
 
         // Threshold sliders
         ImGui.Text("Density Thresholds");
-        thChanged = ImGui.SliderFloat("Min. Density TH.", ref _minDensityThreshold, 0.0f, 300.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
-            || thChanged;
-        thChanged = ImGui.SliderFloat("Max. Density TH.", ref _maxDensityThreshold, 0.0f, 300.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
-            || thChanged;
+        thChanged = ImGui.SliderFloat(
+            "Min. Density TH.",
+            ref _minDensityThreshold,
+            vMin: 0.0f,
+            vMax: _maxDensityThreshold,
+            format: "%.3f",
+            flags: ImGuiSliderFlags.AlwaysClamp) || thChanged;
+        thChanged = ImGui.SliderFloat(
+            "Max. Density TH.",
+            ref _maxDensityThreshold,
+            vMin: _minDensityThreshold,
+            vMax: 300.0f,
+            format: "%.3f",
+            flags: ImGuiSliderFlags.AlwaysClamp) || thChanged;
         if (thChanged)
         {
             _presenter.ChangeDensityThresholds(_minDensityThreshold, _maxDensityThreshold);

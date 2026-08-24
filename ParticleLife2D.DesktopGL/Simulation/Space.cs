@@ -22,7 +22,10 @@ public class Space : ISpaceState
     private float _simulationTimeStepCounter = 0.0f;
     private bool _wrappedBoundary = true;
     private bool _simulationPlaying = true;
+
+    // Command flags
     private int _pendingManualSimulationSteps = 0;
+    private bool _pendingCellSizeChangeFlag = false;
 
     // Particle collections
     private ParticleTypeCollection _particleTypes;
@@ -107,6 +110,13 @@ public class Space : ISpaceState
     {
         // Handle commands that were dispatched from last frame
         _commandHandler.HandleCommands();
+
+        // Check the cell size change of the uniform grid
+        if (_pendingCellSizeChangeFlag)
+        {
+            _uniformGrid.SetCellSize(_maxInteractionRadii.UpperBound);
+            _pendingCellSizeChangeFlag = false;
+        }
 
         int currentSimulationSteps = 0;
 
@@ -304,7 +314,12 @@ public class Space : ISpaceState
             command => _ruleTableGenerator.RandomizeValues((RuleTableFloat)command.RuleTable));
 
         _commandHandler.AddCommandAction<ChangeRuleValueBoundsCommand>(
-            command => ((RuleTableFloat)command.RuleTable).SetValueBounds(command.LowerBound, command.UpperBound));
+            command =>
+            {
+                RuleTableFloat ruletable = (RuleTableFloat)command.RuleTable;
+                ruletable.SetValueBounds(command.LowerBound, command.UpperBound);
+                if (ruletable == _maxInteractionRadii) { _pendingCellSizeChangeFlag = true; }
+            });
 
         _commandHandler.AddCommandAction<ResetDensityWeightsCommand>(
             command => _densityWeightGenerator.CreateDefault(_densityWeights));
@@ -337,9 +352,6 @@ public class Space : ISpaceState
 
         // Reassign the type id of particles
         _particleGenerator.ReassignParticleTypeIds(_particles, _particleTypes);
-
-        // Compute new cell size of uniform grid
-        _uniformGrid.SetCellSize(_maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity);
     }
 
     private void RemoveParticleType()
@@ -354,9 +366,6 @@ public class Space : ISpaceState
 
         // Reassign the type id of particles
         _particleGenerator.ReassignParticleTypeIds(_particles, _particleTypes);
-
-        // Compute new cell size of uniform grid
-        _uniformGrid.SetCellSize(_maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity);
     }
 
     private void AddParticles(int number)
