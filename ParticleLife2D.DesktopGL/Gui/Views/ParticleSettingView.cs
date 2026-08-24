@@ -69,12 +69,9 @@ public class ParticleSettingView : IGuiView
         ImGui.EndDisabled();
         ImGui.Spacing();
 
-        ImGui.Separator();
-        ImGui.Spacing();
+        ImGui.SeparatorText("Type Color");
 
         // Particle type color editor
-        ImGui.Text("Type Colors");
-        ImGui.SameLine();
         if (ImGui.Button("Randomize Colors"))
         {
             _presenter.RandomizeParticleTypeColors();

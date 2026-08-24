@@ -127,8 +127,16 @@ public class MainGame : GameCore
         _commandHandler.AddCommandAction<ResetCameraViewportCommand>(
             command =>
             {
-                _camera.Position = new Vector2(_space.Width * 0.5f, _space.Height * 0.5f);
+                _camera.SetHardPosition(new Vector2(_space.Width * 0.5f, _space.Height * 0.5f));
                 _camera.SetHardZoom(0.45f);
+            });
+
+        _commandHandler.AddCommandAction<ChangeCameraSettingsCommand>(
+            command =>
+            {
+                _camera.ZoomSensitivity = command.ZoomSensitivity;
+                _camera.ZoomSmoothness = command.ZoomSmoothness;
+                _camera.PanningSmoothness = command.PanningSmoothness;
             });
     }
 
@@ -154,7 +162,7 @@ public class MainGame : GameCore
 
         // Initialize Camera2D
         _camera = _serviceProvider.GetRequiredService<Camera2D>();
-        _camera.Position = new Vector2(_space.Width * 0.5f, _space.Height * 0.5f);
+        _camera.SetHardPosition(new Vector2(_space.Width * 0.5f, _space.Height * 0.5f));
         _camera.SetHardZoom(0.45f);
 
         // Initialize Gui

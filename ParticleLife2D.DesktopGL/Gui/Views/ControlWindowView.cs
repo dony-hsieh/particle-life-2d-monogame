@@ -16,6 +16,9 @@ public class ControlWindowView : IGuiView
     private readonly DensityWeightTableView _densityWeightTableView;
 
     private bool _fpsVisible;
+    private float _zoomSensitivity;
+    private float _zoomSmoothness;
+    private float _panningSmoothness;
 
     public string WindowTitle { get; set; } = "Control Panel";
     public NumVector2 WindowPosition { get; set; } = new NumVector2(400, 800);
@@ -49,7 +52,7 @@ public class ControlWindowView : IGuiView
 
     public void Render()
     {
-        _fpsVisible = _presenter.FpsVisible;
+        GetCurrentStates();
 
         ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Always);
         ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Always);
@@ -79,14 +82,29 @@ public class ControlWindowView : IGuiView
             // Option of visibility of FPS overlay
             if (ImGui.Checkbox("Show FPS", ref _fpsVisible))
             {
-                _presenter.SetFpsVisible(_fpsVisible);
+                _presenter.ChangeFpsVisible(_fpsVisible);
             }
             ImGui.Spacing();
 
+            ImGui.SeparatorText("Camera");
+
             // Reset camera viewport
-            if (ImGui.Button("Reset Camera"))
+            if (ImGui.Button("Reset Camera View"))
             {
                 _presenter.ResetCameraViewport();
+            }
+
+            // Camera zoom sensitivity, zoom smoothness, and panning smoothness
+            bool cmChanged = false;
+            cmChanged = ImGui.SliderFloat("Zoom Sensitivity", ref _zoomSensitivity, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+                || cmChanged;
+            cmChanged = ImGui.SliderFloat("Zoom Smoothness", ref _zoomSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+                || cmChanged;
+            cmChanged = ImGui.SliderFloat("Panning Smoothness", ref _panningSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+                || cmChanged;
+            if (cmChanged)
+            {
+                _presenter.ChangeCameraSettings(_zoomSensitivity, _zoomSmoothness, _panningSmoothness);
             }
         }
         ImGui.Spacing();
@@ -144,5 +162,13 @@ public class ControlWindowView : IGuiView
         ImGui.Spacing();
 
         ImGui.End();
+    }
+
+    private void GetCurrentStates()
+    {
+        _fpsVisible = _presenter.FpsVisible;
+        _zoomSensitivity = _presenter.ZoomSensitivity;
+        _zoomSmoothness = _presenter.ZoomSmoothness;
+        _panningSmoothness = _presenter.PanningSmoothness;
     }
 }
