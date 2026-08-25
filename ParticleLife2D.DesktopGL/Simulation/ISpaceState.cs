@@ -26,4 +26,6 @@ public interface ISpaceState
     public IReadOnlyRuleTableFloat MaxInteractionRadii { get; }
     public IReadOnlyRuleTableFloat AttractionFactors { get; }
     public IReadOnlyRuleTableFloat DensityWeights { get; }
+
+    public IReadOnlyUniformGrid UniformGrid { get; }
 }

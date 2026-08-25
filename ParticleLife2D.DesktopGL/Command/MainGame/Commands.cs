@@ -2,8 +2,12 @@
 
 public sealed record ExitApplicationCommand : ICommand;
 
+// Space border & partitioning grid
+public sealed record ChangeSpaceBorderVisibleCommand(bool Visible) : ICommand;
+public sealed record ChangePartitioningGridVisibleCommand(bool Visible) : ICommand;
+
 // FpsOverlay
-public sealed record ChangeFpsVisibleCommand(bool Visible) : ICommand;
+public sealed record ChangeFpsOverlayVisibleCommand(bool Visible) : ICommand;
 
 // Camera
 public sealed record ResetCameraViewportCommand : ICommand;

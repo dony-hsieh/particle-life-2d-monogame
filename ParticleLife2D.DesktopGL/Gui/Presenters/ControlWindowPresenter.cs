@@ -1,28 +1,26 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using ParticleLife2D.DesktopGL.Command;
 using ParticleLife2D.DesktopGL.Command.MainGame;
-using ParticleLife2D.DesktopGL.MonoGameCore;
 
 namespace ParticleLife2D.DesktopGL.Gui.Presenters;
 
 public class ControlWindowPresenter
 {
     private readonly ICommandSender _mainGameCommandSender;
-    private readonly FpsOverlay _fpsOverlay;
-    private readonly Camera2D _camera;
+    private readonly IMainGameState _mainGameState;
 
-    public bool FpsVisible => _fpsOverlay.Visible;
-    public float ZoomSensitivity => _camera.ZoomSensitivity;
-    public float ZoomSmoothness => _camera.ZoomSmoothness;
-    public float PanningSmoothness => _camera.PanningSmoothness;
+    public bool FpsOverlayVisible => _mainGameState.FpsOverlayVisible;
+    public bool SpaceBorderVisible => _mainGameState.SpaceBorderVisible;
+    public bool PartitioningGridVisible => _mainGameState.PartitioningGridVisible;
+    public float CameraZoomSensitivity => _mainGameState.CameraZoomSensitivity;
+    public float CameraZoomSmoothness => _mainGameState.CameraZoomSmoothness;
+    public float CameraPanningSmoothness => _mainGameState.CameraPanningSmoothness;
 
     public ControlWindowPresenter([FromKeyedServices(CommandHandlerInstanceKey.MainGame)] ICommandSender commandSender,
-                                  FpsOverlay fpsOverlay,
-                                  Camera2D camera)
+                                  IMainGameState mainGameState)
     {
         _mainGameCommandSender = commandSender;
-        _fpsOverlay = fpsOverlay;
-        _camera = camera;
+        _mainGameState = mainGameState;
     }
 
     public void RequestExitingApplication()
@@ -35,9 +33,19 @@ public class ControlWindowPresenter
         _mainGameCommandSender.Send(new ResetCameraViewportCommand());
     }
 
-    public void ChangeFpsVisible(bool visible)
+    public void ChangeFpsOverlayVisible(bool visible)
     {
-        _mainGameCommandSender.Send(new ChangeFpsVisibleCommand(visible));
+        _mainGameCommandSender.Send(new ChangeFpsOverlayVisibleCommand(visible));
+    }
+
+    public void ChangeSpaceBorderVisible(bool visible)
+    {
+        _mainGameCommandSender.Send(new ChangeSpaceBorderVisibleCommand(visible));
+    }
+
+    public void ChangePartitioningGridVisible(bool visible)
+    {
+        _mainGameCommandSender.Send(new ChangePartitioningGridVisibleCommand(visible));
     }
 
     public void ChangeCameraSettings(float zoomSensitivity, float zoomSmoothness, float panningSmoothness)

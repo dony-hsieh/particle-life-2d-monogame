@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace ParticleLife2D.DesktopGL.Simulation.Collections;
 
-public class UniformGrid
+public class UniformGrid : IReadOnlyUniformGrid
 {
     private float _spaceWidth;
     private float _spaceHeight;
@@ -30,10 +30,10 @@ public class UniformGrid
 
     public UniformGrid(int spaceWidth, int spaceHeight, float cellSize, int particleCount)
     {
-        if (spaceWidth <= 0 || spaceHeight <= 0 || cellSize <= 0 || particleCount <= 0)
-        {
-            throw new ArgumentException("Arguments of UniformGrid cannot be zero or negative");
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(spaceWidth, 0);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(spaceHeight, 0);
+        ArgumentOutOfRangeException.ThrowIfLessThan(cellSize, 1.0f);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(particleCount, 0);
 
         _cellSize = cellSize;
         _spaceWidth = spaceWidth;

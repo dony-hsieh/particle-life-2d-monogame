@@ -19,8 +19,6 @@ public class DensityWeightTableView : RuleTableViewBase
     {
         base.Render();
 
-        bool thChanged = false;
-
         // Reset button
         ImGui.SameLine();
         if (ImGui.Button("Reset"))
@@ -33,13 +31,13 @@ public class DensityWeightTableView : RuleTableViewBase
 
         // Threshold sliders
         ImGui.Text("Density Thresholds");
-        thChanged = ImGui.SliderFloat(
+        bool thChanged = ImGui.SliderFloat(
             "Min. Density TH.",
             ref _minDensityThreshold,
             vMin: 0.0f,
             vMax: _maxDensityThreshold,
             format: "%.3f",
-            flags: ImGuiSliderFlags.AlwaysClamp) || thChanged;
+            flags: ImGuiSliderFlags.AlwaysClamp);
         thChanged = ImGui.SliderFloat(
             "Max. Density TH.",
             ref _maxDensityThreshold,

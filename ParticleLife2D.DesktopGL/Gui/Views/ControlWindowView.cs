@@ -15,10 +15,12 @@ public class ControlWindowView : IGuiView
     private readonly MaxRadiusTableView _maxRadiusTableView;
     private readonly DensityWeightTableView _densityWeightTableView;
 
-    private bool _fpsVisible;
-    private float _zoomSensitivity;
-    private float _zoomSmoothness;
-    private float _panningSmoothness;
+    private bool _fpsOverlayVisible;
+    private bool _spaceBorderVisible;
+    private bool _partitioningGridVisible;
+    private float _cameraZoomSensitivity;
+    private float _cameraZoomSmoothness;
+    private float _cameraPanningSmoothness;
 
     public string WindowTitle { get; set; } = "Control Panel";
     public NumVector2 WindowPosition { get; set; } = new NumVector2(400, 800);
@@ -80,9 +82,19 @@ public class ControlWindowView : IGuiView
             ImGui.Spacing();
 
             // Option of visibility of FPS overlay
-            if (ImGui.Checkbox("Show FPS", ref _fpsVisible))
+            if (ImGui.Checkbox("Show FPS", ref _fpsOverlayVisible))
             {
-                _presenter.ChangeFpsVisible(_fpsVisible);
+                _presenter.ChangeFpsOverlayVisible(_fpsOverlayVisible);
+            }
+            // Option of visibility of wrold border
+            if (ImGui.Checkbox("Show Wrold Border", ref _spaceBorderVisible))
+            {
+                _presenter.ChangeSpaceBorderVisible(_spaceBorderVisible);
+            }
+            // Option of visibility of partitioning grid
+            if (ImGui.Checkbox("Show Partitioning Grid", ref _partitioningGridVisible))
+            {
+                _presenter.ChangePartitioningGridVisible(_partitioningGridVisible);
             }
             ImGui.Spacing();
 
@@ -95,16 +107,15 @@ public class ControlWindowView : IGuiView
             }
 
             // Camera zoom sensitivity, zoom smoothness, and panning smoothness
-            bool cmChanged = false;
-            cmChanged = ImGui.SliderFloat("Zoom Sensitivity", ref _zoomSensitivity, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
-                || cmChanged;
-            cmChanged = ImGui.SliderFloat("Zoom Smoothness", ref _zoomSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
-                || cmChanged;
-            cmChanged = ImGui.SliderFloat("Panning Smoothness", ref _panningSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
-                || cmChanged;
-            if (cmChanged)
+            bool cmrChanged = ImGui.SliderFloat(
+                "Zoom Sensitivity", ref _cameraZoomSensitivity, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp);
+            cmrChanged = ImGui.SliderFloat(
+                "Zoom Smoothness", ref _cameraZoomSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp) || cmrChanged;
+            cmrChanged = ImGui.SliderFloat(
+                "Panning Smoothness", ref _cameraPanningSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp) || cmrChanged;
+            if (cmrChanged)
             {
-                _presenter.ChangeCameraSettings(_zoomSensitivity, _zoomSmoothness, _panningSmoothness);
+                _presenter.ChangeCameraSettings(_cameraZoomSensitivity, _cameraZoomSmoothness, _cameraPanningSmoothness);
             }
         }
         ImGui.Spacing();
@@ -166,9 +177,11 @@ public class ControlWindowView : IGuiView
 
     private void GetCurrentStates()
     {
-        _fpsVisible = _presenter.FpsVisible;
-        _zoomSensitivity = _presenter.ZoomSensitivity;
-        _zoomSmoothness = _presenter.ZoomSmoothness;
-        _panningSmoothness = _presenter.PanningSmoothness;
+        _fpsOverlayVisible = _presenter.FpsOverlayVisible;
+        _spaceBorderVisible = _presenter.SpaceBorderVisible;
+        _partitioningGridVisible = _presenter.PartitioningGridVisible;
+        _cameraZoomSensitivity = _presenter.CameraZoomSensitivity;
+        _cameraZoomSmoothness = _presenter.CameraZoomSmoothness;
+        _cameraPanningSmoothness = _presenter.CameraPanningSmoothness;
     }
 }

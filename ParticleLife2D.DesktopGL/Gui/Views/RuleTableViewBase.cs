@@ -192,11 +192,21 @@ public abstract class RuleTableViewBase : IGuiView
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Text("Rule Value Bounds");
-            if (ImGui.SliderFloat("Lower Bound", ref _lowerBound, 1.0f, _upperBound, "%.3f", ImGuiSliderFlags.AlwaysClamp))
-            {
-                _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);
-            }
-            if (ImGui.SliderFloat("Upper Bound", ref _upperBound, _lowerBound, 300.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp))
+            bool bdChanged = ImGui.SliderFloat(
+                "Lower Bound",
+                ref _lowerBound,
+                vMin: _presenter.MinLowerBound,
+                vMax: _upperBound,
+                format: "%.3f",
+                flags: ImGuiSliderFlags.AlwaysClamp);
+            bdChanged = ImGui.SliderFloat(
+                "Upper Bound",
+                ref _upperBound,
+                vMin: _lowerBound,
+                vMax: _presenter.MaxUpperBound,
+                format: "%.3f",
+                flags: ImGuiSliderFlags.AlwaysClamp) || bdChanged;
+            if (bdChanged)
             {
                 _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);
             }

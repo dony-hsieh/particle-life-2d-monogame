@@ -72,6 +72,7 @@ public class Space : ISpaceState
     public IReadOnlyRuleTableFloat MaxInteractionRadii => _maxInteractionRadii;
     public IReadOnlyRuleTableFloat AttractionFactors => _attractionFactors;
     public IReadOnlyRuleTableFloat DensityWeights => _densityWeights;
+    public IReadOnlyUniformGrid UniformGrid => _uniformGrid;
 
     public Space(SpaceOptions options,
                  [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandHandler commandHandler)
@@ -99,8 +100,7 @@ public class Space : ISpaceState
         _ruleTableGenerator.RandomizeValues(_attractionFactors);
         _densityWeightGenerator.CreateDefault(_densityWeights);
 
-        float cellSize = _maxInteractionRadii.GetSum() / _maxInteractionRadii.Capacity;
-        _uniformGrid = new UniformGrid(_width, _height, cellSize, options.ParticleNumber);
+        _uniformGrid = new UniformGrid(_width, _height, _maxInteractionRadii.UpperBound, options.ParticleNumber);
 
         _commandHandler = commandHandler;
         ConfigureCommandActions();

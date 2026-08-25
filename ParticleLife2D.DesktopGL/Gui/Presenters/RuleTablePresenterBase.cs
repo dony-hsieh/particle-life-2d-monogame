@@ -18,6 +18,8 @@ public abstract class RuleTablePresenterBase
     public float LowerBound => _ruleTable.LowerBound;
 
     public bool CanValueBoundsBeModified { get; set; } = false;
+    public float MinLowerBound { get; set; } = 0.0f;
+    public float MaxUpperBound { get; set; } = 300.0f;
 
     protected RuleTablePresenterBase(IReadOnlyRuleTableFloat ruleTable,
                                      IReadOnlyParticleTypeCollection particleTypes,

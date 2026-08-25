@@ -9,10 +9,8 @@ public class FpsCounter
     private double _sampleTime;
     private double _fps;
     private int _frameCount;
-    private int _updateCount;
 
     public double Fps => _fps;
-    public int UpdateCount => _updateCount;
 
     public FpsCounter(double updateInterval)
     {
@@ -21,10 +19,13 @@ public class FpsCounter
         _sampleTime = 0;
         _fps = 0;
         _frameCount = 0;
-        _updateCount = 0;
     }
 
-    public void Update(GameTime gameTime)
+    /// <summary>
+    /// Update counter with gameTime.
+    /// This method returns true when the Fps attribute is updated in current frame.
+    /// </summary>
+    public bool Update(GameTime gameTime)
     {
         double dt = gameTime.ElapsedGameTime.TotalSeconds;
 
@@ -38,8 +39,11 @@ public class FpsCounter
             _elapsedTime -= _updateInterval;
             _sampleTime = 0;
             _frameCount = 0;
-            _updateCount++;
+
+            return true;
         }
+
+        return false;
     }
 
     public void SetUpdateInterval(double value)

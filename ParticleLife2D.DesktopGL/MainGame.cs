@@ -1,4 +1,5 @@
-﻿using Hexa.NET.ImGui;
+﻿using Apos.Shapes;
+using Hexa.NET.ImGui;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -22,18 +23,22 @@ public class MainGame : GameCore
 {
     private IServiceProvider _serviceProvider;
 
-    // Draw parameters
+    // Drawing parameters
     private readonly float _particleDrawRadius = 2.5f;
+    private readonly float _spaceBorderPathRadius = 2.5f;
+    private readonly float _partitioningGridPathRadius = 1.0f;
+    private readonly Color _partitioningGridColor = new(204, 8, 47, 100);
+
+    // Resources
+    private SpriteFont _defaultFont;
 
     // Simulation objects
     private Space _space;
     private IReadOnlyParticleTypeCollection _particleTypes;
     private IReadOnlyList<Particle> _particles;
 
-    // Resources
-    private SpriteFont _defaultFont;
-
-    // Game objects
+    // Core objects
+    private MainGameState _mainGameState;
     private ICommandHandler _commandHandler;
     private FpsOverlay _fpsOverlay;
     private Camera2D _camera;
@@ -95,6 +100,11 @@ public class MainGame : GameCore
             maxZoom: 10.0f,
             zoomSensitivity: 0.2f));
 
+        // MainGameState
+        services.AddSingleton<MainGameState>();
+        services.AddSingleton<IMainGameState, MainGameState>(
+            provider => provider.GetRequiredService<MainGameState>());
+
         services.AddTransient<ColorScaleMappingFactory>();
 
         // Gui presenters
@@ -121,8 +131,14 @@ public class MainGame : GameCore
         _commandHandler.AddCommandAction<ExitApplicationCommand>(
             command => Exit());
 
-        _commandHandler.AddCommandAction<ChangeFpsVisibleCommand>(
-            command => _fpsOverlay.Visible = command.Visible);
+        _commandHandler.AddCommandAction<ChangeFpsOverlayVisibleCommand>(
+            command => _mainGameState.FpsOverlayVisible = command.Visible);
+
+        _commandHandler.AddCommandAction<ChangeSpaceBorderVisibleCommand>(
+            command => _mainGameState.SpaceBorderVisible = command.Visible);
+
+        _commandHandler.AddCommandAction<ChangePartitioningGridVisibleCommand>(
+            command => _mainGameState.PartitioningGridVisible = command.Visible);
 
         _commandHandler.AddCommandAction<ResetCameraViewportCommand>(
             command =>
@@ -175,6 +191,12 @@ public class MainGame : GameCore
         // Initialize command handler of MainGame
         _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerInstanceKey.MainGame);
         ConfigureCommandActions();
+
+        // Initialize MainGameState
+        _mainGameState = _serviceProvider.GetRequiredService<MainGameState>();
+        _mainGameState.FpsOverlayVisible = true;
+        _mainGameState.SpaceBorderVisible = false;
+        _mainGameState.PartitioningGridVisible = false;
     }
 
     protected override void LoadContent()
@@ -217,11 +239,13 @@ public class MainGame : GameCore
 
     protected override void Draw(GameTime gameTime)
     {
+        /* Main drawing logics */
         GraphicsDevice.Clear(Color.Black);
 
-        /* Main drawing logics */
         // Draw particles
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
+        if (_mainGameState.PartitioningGridVisible) { DrawPartitioningGrid(); }
+        if (_mainGameState.SpaceBorderVisible) { DrawSpaceBorder(); }
         foreach (Particle p in _particles)
         {
             ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes[p.TypeId]);
@@ -230,7 +254,10 @@ public class MainGame : GameCore
 
         // Draw fps overlay
         SpriteBatch.Begin();
-        _fpsOverlay.Draw(SpriteBatch, _defaultFont);
+        if (_mainGameState.FpsOverlayVisible)
+        {
+            _fpsOverlay.Draw(SpriteBatch, _defaultFont);
+        }
         SpriteBatch.End();
 
         // Draw gui
@@ -239,5 +266,42 @@ public class MainGame : GameCore
         GuiRenderer.AfterLayout();
 
         base.Draw(gameTime);
+    }
+
+    private void DrawSpaceBorder()
+    {
+        float thickness = 2 * _spaceBorderPathRadius;
+        Vector2 startingPoint = new(-thickness, -thickness);
+
+        // TopLeft -> TopRight -> BottomRight -> BottomLeft -> TopLeft
+        ShapeBatch.BeginFillPath(_spaceBorderPathRadius, Color.White, join: PathJoin.Miter);
+        ShapeBatch.PathTo(startingPoint);
+        ShapeBatch.PathTo(new Vector2(_space.Width + thickness, -thickness));
+        ShapeBatch.PathTo(new Vector2(_space.Width + thickness, _space.Height + thickness));
+        ShapeBatch.PathTo(new Vector2(-thickness, _space.Height + thickness));
+        ShapeBatch.PathTo(startingPoint);
+        ShapeBatch.EndPath();
+    }
+
+    private void DrawPartitioningGrid()
+    {
+        float cellSize = _space.UniformGrid.CellSize;
+        float xGridSize = cellSize * _space.UniformGrid.XCellCount;
+        float yGridSize = cellSize * _space.UniformGrid.YCellCount;
+        float x, y;
+
+        for (int row = 0; row < _space.UniformGrid.YCellCount + 1; row++)
+        {
+            y = row * cellSize;
+            ShapeBatch.FillLine(
+                new Vector2(0, y), new Vector2(xGridSize, y), _partitioningGridPathRadius, _partitioningGridColor);
+        }
+
+        for (int col = 0; col < _space.UniformGrid.XCellCount + 1; col++)
+        {
+            x = col * cellSize;
+            ShapeBatch.FillLine(
+                new Vector2(x, 0), new Vector2(x, yGridSize), _partitioningGridPathRadius, _partitioningGridColor);
+        }
     }
 }
