@@ -1,10 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Simulation;
 using System;
 
-namespace ParticleLife2D.DesktopGL.Gui.Presenters;
+namespace ParticleLife2D.DesktopGL.Application.Gui.Presenters;
 
 public struct SimulationSettingChange
 {
@@ -26,11 +25,12 @@ public class SimulationSettingPresenter
     public float RepulsionFactor => _space.RepulsionFactor;
     public float VelocityDecayRatio => _space.VelocityDecayRatio;
 
-    public SimulationSettingPresenter(ISpaceState space,
-                                      [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandSender commandSender)
+    public SimulationSettingPresenter(
+        ISpaceState space,
+        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender)
     {
         _space = space;
-        _spaceCommandSender = commandSender;
+        _spaceCommandSender = spaceCommandSender;
     }
 
     public void ChangeSimulationSettings(SimulationSettingChange change)

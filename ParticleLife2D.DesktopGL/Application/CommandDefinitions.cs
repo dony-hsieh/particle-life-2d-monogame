@@ -1,4 +1,6 @@
-﻿namespace ParticleLife2D.DesktopGL.Command.MainGame;
+﻿using ParticleLife2D.DesktopGL.Command;
+
+namespace ParticleLife2D.DesktopGL.Application;
 
 public sealed record ExitApplicationCommand : ICommand;
 

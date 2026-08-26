@@ -3,11 +3,10 @@ using Hexa.NET.ImGui;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ParticleLife2D.DesktopGL.Application.Gui;
+using ParticleLife2D.DesktopGL.Application.Gui.Presenters;
+using ParticleLife2D.DesktopGL.Application.Gui.Views;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.MainGame;
-using ParticleLife2D.DesktopGL.Gui;
-using ParticleLife2D.DesktopGL.Gui.Presenters;
-using ParticleLife2D.DesktopGL.Gui.Views;
 using ParticleLife2D.DesktopGL.MonoGameCore;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
 using ParticleLife2D.DesktopGL.Simulation;
@@ -17,9 +16,9 @@ using System;
 using System.Collections.Generic;
 using NumVector2 = System.Numerics.Vector2;
 
-namespace ParticleLife2D.DesktopGL;
+namespace ParticleLife2D.DesktopGL.Application;
 
-public class MainGame : GameCore
+public class App : GameCore
 {
     private IServiceProvider _serviceProvider;
 
@@ -27,7 +26,8 @@ public class MainGame : GameCore
     private readonly float _particleDrawRadius = 2.5f;
     private readonly float _spaceBorderPathRadius = 2.5f;
     private readonly float _partitioningGridPathRadius = 1.0f;
-    private readonly Color _partitioningGridColor = new(204, 8, 47, 100);
+    private readonly Color _spaceBorderColor = new(71, 198, 7, 200);
+    private readonly Color _partitioningGridColor = new(71, 198, 7, 100);
 
     // Resources
     private SpriteFont _defaultFont;
@@ -38,15 +38,15 @@ public class MainGame : GameCore
     private IReadOnlyList<Particle> _particles;
 
     // Core objects
-    private MainGameState _mainGameState;
     private ICommandHandler _commandHandler;
+    private AppState _appState;
     private FpsOverlay _fpsOverlay;
     private Camera2D _camera;
 
     // Gui objects
     private ControlWindowView _controlWindowView;
 
-    public MainGame() : base("Particle Life")
+    public App() : base("Particle Life")
     {
         
     }
@@ -55,22 +55,22 @@ public class MainGame : GameCore
     {
         services.AddSingleton(GraphicsDevice);
 
-        // MainGame command handler
-        services.AddKeyedSingleton<CommandHandler>(CommandHandlerInstanceKey.MainGame);
+        // App command handler
+        services.AddKeyedSingleton<CommandHandler>(CommandHandlerServiceKey.App);
         services.AddKeyedSingleton<ICommandHandler, CommandHandler>(
-            CommandHandlerInstanceKey.MainGame,
+            CommandHandlerServiceKey.App,
             (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
         services.AddKeyedSingleton<ICommandSender, CommandHandler>(
-            CommandHandlerInstanceKey.MainGame,
+            CommandHandlerServiceKey.App,
             (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
 
         // Space command handler
-        services.AddKeyedSingleton<CommandHandler>(CommandHandlerInstanceKey.Space);
+        services.AddKeyedSingleton<CommandHandler>(CommandHandlerServiceKey.Space);
         services.AddKeyedSingleton<ICommandHandler, CommandHandler>(
-            CommandHandlerInstanceKey.Space,
+            CommandHandlerServiceKey.Space,
             (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
         services.AddKeyedSingleton<ICommandSender, CommandHandler>(
-            CommandHandlerInstanceKey.Space,
+            CommandHandlerServiceKey.Space,
             (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
 
         // TODO : Space 的 options 資料可以封裝到管理模擬參數或設定的類別中，並將該類別註冊為單例服務
@@ -85,7 +85,7 @@ public class MainGame : GameCore
                     ParticleNumber = 8000,
                     FixedSimulationTimeStep = 1.0f / 60.0f
                 };
-                var commandHandler = provider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerInstanceKey.Space);
+                var commandHandler = provider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerServiceKey.Space);
                 return new Space(options, commandHandler);
             });
         services.AddSingleton<ISpaceState>(provider => provider.GetRequiredService<Space>());
@@ -100,10 +100,10 @@ public class MainGame : GameCore
             maxZoom: 10.0f,
             zoomSensitivity: 0.2f));
 
-        // MainGameState
-        services.AddSingleton<MainGameState>();
-        services.AddSingleton<IMainGameState, MainGameState>(
-            provider => provider.GetRequiredService<MainGameState>());
+        // AppState
+        services.AddSingleton<AppState>();
+        services.AddSingleton<IAppState, AppState>(
+            provider => provider.GetRequiredService<AppState>());
 
         services.AddTransient<ColorScaleMappingFactory>();
 
@@ -132,13 +132,13 @@ public class MainGame : GameCore
             command => Exit());
 
         _commandHandler.AddCommandAction<ChangeFpsOverlayVisibleCommand>(
-            command => _mainGameState.FpsOverlayVisible = command.Visible);
+            command => _appState.FpsOverlayVisible = command.Visible);
 
         _commandHandler.AddCommandAction<ChangeSpaceBorderVisibleCommand>(
-            command => _mainGameState.SpaceBorderVisible = command.Visible);
+            command => _appState.SpaceBorderVisible = command.Visible);
 
         _commandHandler.AddCommandAction<ChangePartitioningGridVisibleCommand>(
-            command => _mainGameState.PartitioningGridVisible = command.Visible);
+            command => _appState.PartitioningGridVisible = command.Visible);
 
         _commandHandler.AddCommandAction<ResetCameraViewportCommand>(
             command =>
@@ -188,15 +188,15 @@ public class MainGame : GameCore
         _controlWindowView.WindowPosition = new NumVector2(
             GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
 
-        // Initialize command handler of MainGame
-        _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerInstanceKey.MainGame);
+        // Initialize command handler of App
+        _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerServiceKey.App);
         ConfigureCommandActions();
 
-        // Initialize MainGameState
-        _mainGameState = _serviceProvider.GetRequiredService<MainGameState>();
-        _mainGameState.FpsOverlayVisible = true;
-        _mainGameState.SpaceBorderVisible = false;
-        _mainGameState.PartitioningGridVisible = false;
+        // Initialize AppState
+        _appState = _serviceProvider.GetRequiredService<AppState>();
+        _appState.FpsOverlayVisible = true;
+        _appState.SpaceBorderVisible = false;
+        _appState.PartitioningGridVisible = false;
     }
 
     protected override void LoadContent()
@@ -244,8 +244,8 @@ public class MainGame : GameCore
 
         // Draw particles
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
-        if (_mainGameState.PartitioningGridVisible) { DrawPartitioningGrid(); }
-        if (_mainGameState.SpaceBorderVisible) { DrawSpaceBorder(); }
+        if (_appState.PartitioningGridVisible) { DrawPartitioningGrid(); }
+        if (_appState.SpaceBorderVisible) { DrawSpaceBorder(); }
         foreach (Particle p in _particles)
         {
             ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes[p.TypeId]);
@@ -254,7 +254,7 @@ public class MainGame : GameCore
 
         // Draw fps overlay
         SpriteBatch.Begin();
-        if (_mainGameState.FpsOverlayVisible)
+        if (_appState.FpsOverlayVisible)
         {
             _fpsOverlay.Draw(SpriteBatch, _defaultFont);
         }
@@ -271,16 +271,14 @@ public class MainGame : GameCore
     private void DrawSpaceBorder()
     {
         float thickness = 2 * _spaceBorderPathRadius;
-        Vector2 startingPoint = new(-thickness, -thickness);
 
         // TopLeft -> TopRight -> BottomRight -> BottomLeft -> TopLeft
-        ShapeBatch.BeginFillPath(_spaceBorderPathRadius, Color.White, join: PathJoin.Miter);
-        ShapeBatch.PathTo(startingPoint);
+        ShapeBatch.BeginFillPath(_spaceBorderPathRadius, _spaceBorderColor);
+        ShapeBatch.PathTo(new Vector2(-thickness, -thickness));
         ShapeBatch.PathTo(new Vector2(_space.Width + thickness, -thickness));
         ShapeBatch.PathTo(new Vector2(_space.Width + thickness, _space.Height + thickness));
         ShapeBatch.PathTo(new Vector2(-thickness, _space.Height + thickness));
-        ShapeBatch.PathTo(startingPoint);
-        ShapeBatch.EndPath();
+        ShapeBatch.ClosePath();
     }
 
     private void DrawPartitioningGrid()

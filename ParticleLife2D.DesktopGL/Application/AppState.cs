@@ -1,8 +1,8 @@
 ﻿using ParticleLife2D.DesktopGL.MonoGameCore;
 
-namespace ParticleLife2D.DesktopGL;
+namespace ParticleLife2D.DesktopGL.Application;
 
-public class MainGameState : IMainGameState
+public class AppState : IAppState
 {
     private readonly Camera2D _camera;
 
@@ -13,7 +13,7 @@ public class MainGameState : IMainGameState
     public float CameraZoomSmoothness => _camera.ZoomSmoothness;
     public float CameraPanningSmoothness => _camera.PanningSmoothness;
 
-    public MainGameState(Camera2D camera)
+    public AppState(Camera2D camera)
     {
         _camera = camera;
     }

@@ -1,6 +1,6 @@
-﻿namespace ParticleLife2D.DesktopGL;
+﻿namespace ParticleLife2D.DesktopGL.Application;
 
-public interface IMainGameState
+public interface IAppState
 {
     public bool FpsOverlayVisible { get; }
     public bool SpaceBorderVisible { get; }

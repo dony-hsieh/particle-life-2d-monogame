@@ -1,6 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 
-namespace ParticleLife2D.DesktopGL.Gui;
+namespace ParticleLife2D.DesktopGL.Application.Gui;
 
 public class ColorScaleMappingFactory
 {

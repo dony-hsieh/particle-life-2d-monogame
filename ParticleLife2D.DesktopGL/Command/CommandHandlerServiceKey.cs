@@ -1,7 +1,7 @@
 ﻿namespace ParticleLife2D.DesktopGL.Command;
 
-public enum CommandHandlerInstanceKey
+public enum CommandHandlerServiceKey
 {
-    MainGame,
+    App,
     Space
 }

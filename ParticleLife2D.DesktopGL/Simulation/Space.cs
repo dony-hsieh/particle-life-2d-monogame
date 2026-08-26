@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.DataGenerators;
@@ -75,7 +74,7 @@ public class Space : ISpaceState
     public IReadOnlyUniformGrid UniformGrid => _uniformGrid;
 
     public Space(SpaceOptions options,
-                 [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandHandler commandHandler)
+                 [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandHandler commandHandler)
     {
         _width = options.Width;
         _height = options.Height;

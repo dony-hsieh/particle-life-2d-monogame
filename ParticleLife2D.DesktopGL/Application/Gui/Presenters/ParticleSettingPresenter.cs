@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Extensions;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
@@ -9,7 +8,7 @@ using ParticleLife2D.DesktopGL.Simulation.Types;
 using System.Collections.Generic;
 using NumVector4 = System.Numerics.Vector4;
 
-namespace ParticleLife2D.DesktopGL.Gui.Presenters;
+namespace ParticleLife2D.DesktopGL.Application.Gui.Presenters;
 
 public class ParticleSettingPresenter
 {
@@ -22,12 +21,13 @@ public class ParticleSettingPresenter
     public int ParticleTypeNumber => _particleTypes.Count;
     public int ParticleNumber => _particles.Count;
 
-    public ParticleSettingPresenter(ISpaceState space,
-                                    [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandSender commandSender)
+    public ParticleSettingPresenter(
+        ISpaceState space,
+        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender)
     {
         _particleTypes = space.ParticleTypes;
         _particles = space.Particles;
-        _spaceCommandSender = commandSender;
+        _spaceCommandSender = spaceCommandSender;
     }
 
     public void ChangeParticleNumber(int number)

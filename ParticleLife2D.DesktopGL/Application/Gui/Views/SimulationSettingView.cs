@@ -1,9 +1,8 @@
 ﻿using Hexa.NET.ImGui;
-using ParticleLife2D.DesktopGL.Gui.Presenters;
-using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
+using ParticleLife2D.DesktopGL.Application.Gui.Presenters;
 using NumVector2 = System.Numerics.Vector2;
 
-namespace ParticleLife2D.DesktopGL.Gui.Views;
+namespace ParticleLife2D.DesktopGL.Application.Gui.Views;
 
 public class SimulationSettingView : IGuiView
 {

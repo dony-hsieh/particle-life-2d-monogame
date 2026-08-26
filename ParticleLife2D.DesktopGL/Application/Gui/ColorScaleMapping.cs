@@ -2,7 +2,7 @@
 using ParticleLife2D.DesktopGL.Extensions;
 using System;
 
-namespace ParticleLife2D.DesktopGL.Gui;
+namespace ParticleLife2D.DesktopGL.Application.Gui;
 
 public struct OklabColor
 {

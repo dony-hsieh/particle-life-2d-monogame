@@ -1,10 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using ParticleLife2D.DesktopGL.Command;
-using ParticleLife2D.DesktopGL.Command.Space;
 using ParticleLife2D.DesktopGL.Simulation;
 
-namespace ParticleLife2D.DesktopGL.Gui.Presenters;
+namespace ParticleLife2D.DesktopGL.Application.Gui.Presenters;
 
 public class DensityWeightTablePresenter : RuleTablePresenterBase
 {
@@ -13,14 +12,15 @@ public class DensityWeightTablePresenter : RuleTablePresenterBase
     public float MinDensityThreshold => _space.MinDensityThreshold;
     public float MaxDensityThreshold => _space.MaxDensityThreshold;
 
-    public DensityWeightTablePresenter(ISpaceState space,
-                                       [FromKeyedServices(CommandHandlerInstanceKey.Space)] ICommandSender commandSender,
-                                       ColorScaleMappingFactory colorScaleMappingFactory)
-        : base(
-            space.DensityWeights,
-            space.ParticleTypes,
-            commandSender,
-            colorScaleMappingFactory.Create([new Color(0, 200, 200), new Color(200 ,0, 200)], 31))
+    public DensityWeightTablePresenter(
+        ISpaceState space,
+        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
+        ColorScaleMappingFactory colorScaleMappingFactory)
+    : base(
+        space.DensityWeights,
+        space.ParticleTypes,
+        spaceCommandSender,
+        colorScaleMappingFactory.Create([new Color(0, 200, 200), new Color(200 ,0, 200)], 31))
     {
         _space = space;
     }
