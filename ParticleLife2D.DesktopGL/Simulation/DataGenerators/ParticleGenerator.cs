@@ -33,7 +33,21 @@ public class ParticleGenerator
         return particles;
     }
 
-    public void ReassignParticleTypeIds(List<Particle> particles, ParticleTypeCollection particleTypes)
+    public void RandomizeParticles(ParticleTypeCollection particleTypes,
+                                   IReadOnlyList<Particle> particles,
+                                   int spaceWidth,
+                                   int spaceHeight)
+    {
+        foreach (Particle p in particles)
+        {
+            p.TypeId = Random.Shared.Next(particleTypes.Count);
+            p.Position = Random.Shared.NextVector2(0, spaceWidth, 0, spaceHeight);
+            p.Velocity = Vector2.Zero;
+            p.LocalDensity = 0.0f;
+        }
+    }
+
+    public void ReassignParticleTypeIds(IReadOnlyList<Particle> particles, ParticleTypeCollection particleTypes)
     {
         foreach (Particle p in particles)
         {

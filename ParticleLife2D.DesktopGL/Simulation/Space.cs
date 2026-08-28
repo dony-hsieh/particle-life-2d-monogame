@@ -306,7 +306,7 @@ public class Space : ISpaceState
         _commandHandler.AddCommandAction<ChangeRuleValueCommand>(
             command => ((RuleTableFloat)command.RuleTable)[command.RowIndex, command.ColIndex] = command.RuleValue);
 
-        _commandHandler.AddCommandAction<RandomizeParticleTypeColorCommand>(
+        _commandHandler.AddCommandAction<RandomizeParticleTypeColorsCommand>(
             command => _particleTypeGenerator.RandomizeColors(_particleTypes));
 
         _commandHandler.AddCommandAction<RandomizeRuleTableCommand>(
@@ -332,6 +332,9 @@ public class Space : ISpaceState
 
         _commandHandler.AddCommandAction<ManualSimulationStepCommand>(
             command => _pendingManualSimulationSteps += command.Number);
+
+        _commandHandler.AddCommandAction<RandomizeParticlesCommand>(
+            command => _particleGenerator.RandomizeParticles(_particleTypes, _particles, _width, _height));
     }
 
     private void AddParticleType()

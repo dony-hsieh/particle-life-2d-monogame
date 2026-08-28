@@ -86,6 +86,11 @@ public class ParticleSettingPresenter
 
     public void RandomizeParticleTypeColors()
     {
-        _spaceCommandSender.Send(new RandomizeParticleTypeColorCommand());
+        _spaceCommandSender.Send(new RandomizeParticleTypeColorsCommand());
+    }
+
+    public void RandomizeParticles()
+    {
+        _spaceCommandSender.Send(new RandomizeParticlesCommand());
     }
 }

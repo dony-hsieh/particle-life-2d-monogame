@@ -68,13 +68,21 @@ public class ParticleSettingView : IGuiView
         ImGui.EndDisabled();
         ImGui.Spacing();
 
+        // Randomize positions button
+        if (ImGui.Button("Randomize Particles"))
+        {
+            _presenter.RandomizeParticles();
+        }
+        ImGui.Spacing();
+
         ImGui.SeparatorText("Type Color");
 
-        // Particle type color editor
+        // Randomize colors button
         if (ImGui.Button("Randomize Colors"))
         {
             _presenter.RandomizeParticleTypeColors();
         }
+        // Particle type color editor
         for (int i = 0; i < _particleTypeColors.Length; i++)
         {
             if (ImGui.ColorEdit4($"Type_{i + 1}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))

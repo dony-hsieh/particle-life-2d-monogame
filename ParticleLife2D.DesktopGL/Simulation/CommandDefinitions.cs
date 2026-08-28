@@ -18,11 +18,14 @@ public sealed record ManualSimulationStepCommand(int Number) : ICommand;
 public sealed record AddParticleTypeCommand : ICommand;
 public sealed record RemoveParticleTypeCommand : ICommand;
 public sealed record ChangeParticleTypeColorCommand(int ParticleTypeId, Color Color) : ICommand;
-public sealed record RandomizeParticleTypeColorCommand : ICommand;
+public sealed record RandomizeParticleTypeColorsCommand : ICommand;
 
 // Changes of the number of particles
 public sealed record AddParticlesCommand(int Number) : ICommand;
 public sealed record RemoveParticlesCommand(int Number) : ICommand;
+
+// Randomize particle positions
+public sealed record RandomizeParticlesCommand : ICommand;
 
 // Changes of rule table
 public sealed record ChangeRuleValueCommand(
