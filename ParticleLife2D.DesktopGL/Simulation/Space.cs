@@ -145,7 +145,7 @@ public class Space : ISpaceState
             float scaledDt = _timeStepFactor * _fixedSimulationTimeStep * currentSimulationSteps;
 
             // Partition with the position of particles
-            _uniformGrid.Partition(_particles, _particles.Count);
+            _uniformGrid.Partition(_particles);
 
             // Update accelerations and velocities
             UpdatePhysics(scaledDt);

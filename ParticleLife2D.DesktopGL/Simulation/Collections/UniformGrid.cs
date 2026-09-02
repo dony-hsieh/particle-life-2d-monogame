@@ -59,10 +59,10 @@ public class UniformGrid : IReadOnlyUniformGrid
         FindNeighbors();
     }
 
-    public void Partition(IEnumerable<Particle> particles, int particleCount)
+    public void Partition(IReadOnlyCollection<Particle> particles)
     {
         // Predict capacity by given particleCount
-        EnsureSufficientCapacity(particleCount);
+        EnsureSufficientCapacity(particles.Count);
         int realParticleCount = 0;
 
         int particleIndex = -1;
@@ -74,7 +74,7 @@ public class UniformGrid : IReadOnlyUniformGrid
             _cellParticleCounts[i] = 0;
         }
 
-        // Compute the cell of every particle
+        // Compute the cell index of every particle
         foreach (Particle p in particles)
         {
             particleIndex++;
