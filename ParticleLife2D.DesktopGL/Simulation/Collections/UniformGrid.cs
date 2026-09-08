@@ -59,14 +59,13 @@ public class UniformGrid : IReadOnlyUniformGrid
         FindNeighbors();
     }
 
-    public void Partition(IReadOnlyCollection<Particle> particles)
+    public void Partition(IReadOnlyList<Particle> particles)
     {
         // Predict capacity by given particleCount
         EnsureSufficientCapacity(particles.Count);
-        int realParticleCount = 0;
 
-        int particleIndex = -1;
-        int cx, cy, cellIndex, insertionIndex;
+        int cx, cy, particleIndex, cellIndex, insertionIndex;
+        Particle p;
 
         // Reset _cellCounts
         for (int i = 0; i < CellCount; i++)
@@ -75,9 +74,9 @@ public class UniformGrid : IReadOnlyUniformGrid
         }
 
         // Compute the cell index of every particle
-        foreach (Particle p in particles)
+        for (particleIndex = 0; particleIndex < particles.Count; particleIndex++)
         {
-            particleIndex++;
+            p = particles[particleIndex];
             cx = (int)Math.Floor(p.Position.X / _cellSize);
             cy = (int)Math.Floor(p.Position.Y / _cellSize);
 
@@ -86,7 +85,11 @@ public class UniformGrid : IReadOnlyUniformGrid
                 cellIndex = cy * _xCellCount + cx;
                 _cellIndices[particleIndex] = cellIndex;  // Save the cell of particle
                 _cellParticleCounts[cellIndex]++;  // Accumulate the number of particles in the cell
-                realParticleCount++;  // Accumulate real particle count
+            }
+            else
+            {
+                // The particle is out of uniform grid
+                _cellIndices[particleIndex] = -1;
             }
         }
 
@@ -100,9 +103,11 @@ public class UniformGrid : IReadOnlyUniformGrid
         }
 
         // Put every particle index into the segment of the cell in _particleIndices
-        for (particleIndex = 0; particleIndex < realParticleCount; particleIndex++)
+        for (particleIndex = 0; particleIndex < particles.Count; particleIndex++)
         {
             cellIndex = _cellIndices[particleIndex];
+            if (cellIndex == -1) { continue; }
+
             _particleIndices[_insertionIndices[cellIndex]] = particleIndex;
             _insertionIndices[cellIndex]++;
         }

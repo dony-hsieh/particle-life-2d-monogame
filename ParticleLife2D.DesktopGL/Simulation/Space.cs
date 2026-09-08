@@ -249,13 +249,18 @@ public class Space : ISpaceState
             posY = p.Position.Y + p.Velocity.Y * dt;
 
             // Check bounds
+            /**
+             * UniformGrid 的左邊界、頂邊界的可檢索條件是「大於等於 0」，右邊界、底邊界的可檢索條件是「小於 Width 或 Height」，
+             * 因此在 _wrappedBoundary 為 false 的狀態下必須避免粒子的位置座標值等於 Width 或 Height，
+             * 否則該粒子會被 UniformGrid 排除。
+             */
             if (posX < 0)
             {
                 posX = !_wrappedBoundary ? 0 : posX + _width;
             }
             else if (posX > _width)
             {
-                posX = !_wrappedBoundary ? _width : posX - _width;
+                posX = !_wrappedBoundary ? _width - 0.5f : posX - _width;
             }
 
             if (posY < 0)
@@ -264,7 +269,7 @@ public class Space : ISpaceState
             }
             else if (posY > _height)
             {
-                posY = !_wrappedBoundary ? _height : posY - _height;
+                posY = !_wrappedBoundary ? _height - 0.5f : posY - _height;
             }
 
             p.Position = new Vector2(posX, posY);
