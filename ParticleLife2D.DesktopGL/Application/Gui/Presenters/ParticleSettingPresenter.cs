@@ -49,7 +49,7 @@ public class ParticleSettingPresenter
         _spaceCommandSender.Send(new AddParticlesCommand(number));
     }
 
-    public void DecreaseParticleNumber(int number = 25)
+    public void DecreaseParticleNumber(int number = 250)
     {
         _spaceCommandSender.Send(new RemoveParticlesCommand(number));
     }
