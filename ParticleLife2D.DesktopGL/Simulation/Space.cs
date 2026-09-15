@@ -22,10 +22,6 @@ public class Space : ISpaceState
     private bool _wrappedBoundary = true;
     private bool _simulationPlaying = true;
 
-    // Command flags
-    private int _pendingManualSimulationSteps = 0;
-    private bool _pendingCellSizeChangeFlag = false;
-
     // Particle collections
     private ParticleTypeCollection _particleTypes;
     private List<Particle> _particles;
@@ -48,6 +44,15 @@ public class Space : ISpaceState
 
     // Command
     private ICommandHandler _commandHandler;
+
+    // Command flags
+    private int _pendingManualSimulationSteps = 0;
+    private bool _pendingCellSizeChangeFlag = false;
+    private bool _pendingParticleAttractorActiveFlag = false;
+    private bool _pendingParticleErasorActiveFlag = false;
+    private ParticleAttractor _particleAttractor = new(Vector2.Zero, 0.0f, 0.0f, 1.0f);
+    private ParticleEraser _particleEraser = new(Vector2.Zero, 0.0f);
+    private List<int> _extendedNeighboringCells = new(32);
 
     // Random generators
     private ParticleTypeGenerator _particleTypeGenerator;
@@ -135,6 +140,9 @@ public class Space : ISpaceState
         {
             // Get simulation steps from _pendingManualSimulationSteps when the simulation was paused
             currentSimulationSteps = _pendingManualSimulationSteps;
+
+            // Set _pendingAttractorActiveFlag false when the simulation is not playing
+            _pendingParticleAttractorActiveFlag = false;
         }
         _pendingManualSimulationSteps = 0;
 
@@ -144,14 +152,35 @@ public class Space : ISpaceState
             // Adjust the scale of fixed deltatime
             float scaledDt = _timeStepFactor * _fixedSimulationTimeStep * currentSimulationSteps;
 
+            // Update positions of particles
+            UpdatePositions(scaledDt);
+
             // Partition with the position of particles
             _uniformGrid.Partition(_particles);
 
             // Update accelerations and velocities
             UpdatePhysics(scaledDt);
 
-            // Update positions of particles
-            UpdatePositions(scaledDt);
+            // Update with particle attractor
+            if (_pendingParticleAttractorActiveFlag)
+            {
+                UpdateAttractorPhysics();
+                _pendingParticleAttractorActiveFlag = false;
+            }
+        }
+
+        if (_pendingParticleErasorActiveFlag)
+        {
+            // 當條件 (currentSimulationSteps > 0) 滿足時代表 UniformGrid.Partition() 方法一定有被呼叫，
+            // 因此當模擬處於完全暫停狀態時需要確保 UniformGrid.Partition() 方法有被調用，
+            // 才不會導致從 UniformGrid 到 Particle List 的查找功能失效。
+            if (currentSimulationSteps <= 0)
+            {
+                _uniformGrid.Partition(_particles);
+            }
+
+            ApplyParticleEraser();
+            _pendingParticleErasorActiveFlag = false;
         }
     }
 
@@ -195,10 +224,13 @@ public class Space : ISpaceState
                         dy = p2.Position.Y - p1.Position.Y;
 
                         // Ensure nearest distance between p1 and p2 even in wrapped boundary space
-                        if (dx > _halfWidth) { dx -= _width; }
-                        else if (dx < -_halfWidth) { dx += _width; }
-                        if (dy > _halfHeight) { dy -= _height; }
-                        else if (dy < -_halfHeight) { dy += _height; }
+                        if (_wrappedBoundary)
+                        {
+                            if (dx > _halfWidth) { dx -= _width; }
+                            else if (dx < -_halfWidth) { dx += _width; }
+                            if (dy > _halfHeight) { dy -= _height; }
+                            else if (dy < -_halfHeight) { dy += _height; }
+                        }
 
                         distanceSquared = dx * dx + dy * dy;
                         maxInteractionRadius = _maxInteractionRadii[p1.TypeId, p2.TypeId];
@@ -239,6 +271,75 @@ public class Space : ISpaceState
         }
     }
 
+    private void UpdateAttractorPhysics()
+    {
+        // Query cells with circle range
+        bool sucess = _uniformGrid.GetCellsWithCircleRange(
+            _particleAttractor.Position.X,
+            _particleAttractor.Position.Y,
+            _particleAttractor.MaxInteractionRadius,
+            _extendedNeighboringCells);
+        if (!sucess) { return; }
+
+        // Validation
+        // When targetParticleType is -1, all types of particles are the target
+        int targetParticleType = _particleAttractor.TargetParticleType;
+        if (targetParticleType < -1 || targetParticleType >= _particleTypes.Count)
+        {
+            targetParticleType = -1;
+        }
+
+        float minInteractionRadius = _particleAttractor.MinInteractionRadius;
+        float maxInteractionRadius = _particleAttractor.MaxInteractionRadius;
+        float attractionFactor = _particleAttractor.AttractionFactor;
+        float dx, dy, accX, accY, force;
+        float distance, distanceSquared;
+        Particle p1;  // p2 is attractor
+
+        // Traverse particles which are in the search range of attractor
+        foreach (int cellIndex in _extendedNeighboringCells)
+        {
+            foreach (int pIndex in _uniformGrid.GetParticleIndices(cellIndex))
+            {
+                p1 = _particles[pIndex];
+                if (targetParticleType != -1 && p1.TypeId != targetParticleType) { continue; }
+
+                dx = _particleAttractor.Position.X - p1.Position.X;
+                dy = _particleAttractor.Position.Y - p1.Position.Y;
+
+                // Ensure nearest distance between p1 and p2 even in wrapped boundary space
+                if (_wrappedBoundary)
+                {
+                    if (dx > _halfWidth) { dx -= _width; }
+                    else if (dx < -_halfWidth) { dx += _width; }
+                    if (dy > _halfHeight) { dy -= _height; }
+                    else if (dy < -_halfHeight) { dy += _height; }
+                }
+
+                distanceSquared = dx * dx + dy * dy;
+
+                if (distanceSquared <= maxInteractionRadius * maxInteractionRadius)
+                {
+                    distance = Math.Max((float)Math.Sqrt(distanceSquared), float.Epsilon);
+
+                    // Compute force and acceleration 
+                    force = ComputeForce(
+                        distance,
+                        attractionFactor,
+                        minInteractionRadius,
+                        maxInteractionRadius);
+                    accX = force * dx / distance;
+                    accY = force * dy / distance;
+
+                    // Compute new velocity (without velecity decay)
+                    p1.Velocity = new Vector2(
+                        p1.Velocity.X + accX,
+                        p1.Velocity.Y + accY);
+                }
+            }
+        }
+    }
+
     private void UpdatePositions(float dt)
     {
         float posX, posY;
@@ -258,7 +359,7 @@ public class Space : ISpaceState
             {
                 posX = !_wrappedBoundary ? 0 : posX + _width;
             }
-            else if (posX > _width)
+            else if (posX >= _width)
             {
                 posX = !_wrappedBoundary ? _width - 0.5f : posX - _width;
             }
@@ -267,7 +368,7 @@ public class Space : ISpaceState
             {
                 posY = !_wrappedBoundary ? 0 : posY + _height;
             }
-            else if (posY > _height)
+            else if (posY >= _height)
             {
                 posY = !_wrappedBoundary ? _height - 0.5f : posY - _height;
             }
@@ -340,6 +441,29 @@ public class Space : ISpaceState
 
         _commandHandler.AddCommandAction<RandomizeParticlesCommand>(
             command => _particleGenerator.RandomizeParticles(_particleTypes, _particles, _width, _height));
+
+        _commandHandler.AddCommandAction<ApplyParticleAttractorCommand>(
+            command =>
+            {
+                _pendingParticleAttractorActiveFlag = true;
+                _particleAttractor.Position = command.Position;
+                _particleAttractor.MaxInteractionRadius = command.EffectRadius;
+                _particleAttractor.AttractionFactor = command.AttractionFactor;
+                _particleAttractor.TargetParticleType = command.TargetParticleType;
+            });
+
+        _commandHandler.AddCommandAction<ApplyParticleTypeBrushCommand>(ApplyParticleTypeBrush);
+
+        _commandHandler.AddCommandAction<ApplyParticleEraserCommand>(
+            command =>
+            {
+                _pendingParticleErasorActiveFlag = true;
+                _particleEraser.Position = command.Position;
+                _particleEraser.EraserRadius = command.EffectRadius;
+                _particleEraser.TargetParticleType = command.TargetParticleType;
+            });
+
+        _commandHandler.AddCommandAction<ApplyParticleBrushCommand>(ApplyParticleBrush);
     }
 
     private void AddParticleType()
@@ -398,6 +522,169 @@ public class Space : ISpaceState
         }
 
         _particles.RemoveRange(_particles.Count - number, number);
+    }
+
+    private void ApplyParticleTypeBrush(ApplyParticleTypeBrushCommand command)
+    {
+        // Query cells with circle range
+        bool success = _uniformGrid.GetCellsWithCircleRange(
+            command.Position.X,
+            command.Position.Y,
+            command.EffectRadius,
+            _extendedNeighboringCells);
+        if (!success) { return; }
+
+        // Validations
+        int targetParticleType = command.TargetParticleType;
+        bool useFilter = command.UseFilter;
+        if (targetParticleType < -1 || targetParticleType >= _particleTypes.Count)
+        {
+            targetParticleType = -1;
+        }
+        if (command.FilterParticleType < 0 || command.FilterParticleType >= _particleTypes.Count)
+        {
+            useFilter = false;
+        }
+
+        List<int> targetParticleIndices = new(32);
+        float dx, dy;
+        Particle p;
+
+        // Get particles which are in the range of brush
+        foreach (int cellIndex in _extendedNeighboringCells)
+        {
+            foreach (int pIndex in _uniformGrid.GetParticleIndices(cellIndex))
+            {
+                p = _particles[pIndex];
+                dx = command.Position.X - p.Position.X;
+                dy = command.Position.Y - p.Position.Y;
+
+                if (dx * dx + dy * dy <= command.EffectRadius * command.EffectRadius)
+                {
+                    targetParticleIndices.Add(pIndex);
+                }
+            }
+        }
+
+        // Modify the particle type of selected particles
+        if (useFilter)
+        {
+            foreach (int pIndex in targetParticleIndices)
+            {
+                p = _particles[pIndex];
+                if (p.TypeId != command.FilterParticleType) { continue; }
+
+                if (targetParticleType != -1)
+                {
+                    p.TypeId = targetParticleType;
+                }
+                else
+                {
+                    // If TargetType is not -1, randomly assign a TypeId other than FilterType.
+                    do { p.TypeId = Random.Shared.Next(_particleTypes.Count); }
+                    while (p.TypeId == command.FilterParticleType);
+                }
+            }
+        }
+        else
+        {
+            foreach (int pIndex in targetParticleIndices)
+            {
+                p = _particles[pIndex];
+                p.TypeId = (targetParticleType != -1)
+                    ? targetParticleType
+                    : Random.Shared.Next(_particleTypes.Count);
+            }
+        }
+    }
+
+    private void ApplyParticleEraser()
+    {
+        // Query cells with circle range
+        bool success = _uniformGrid.GetCellsWithCircleRange(
+            _particleEraser.Position.X,
+            _particleEraser.Position.Y,
+            _particleEraser.EraserRadius,
+            _extendedNeighboringCells);
+        if (!success) { return; }
+
+        // Validation
+        int targetParticleType = _particleEraser.TargetParticleType;
+        if (targetParticleType < -1 || targetParticleType >= _particleTypes.Count)
+        {
+            targetParticleType = -1;
+        }
+
+        List<int> targetParticleIndices = new(32);
+        float dx, dy;
+        Particle p;
+
+        // Put target particles into list
+        foreach (int cellIndex in _extendedNeighboringCells)
+        {
+            foreach (int pIndex in _uniformGrid.GetParticleIndices(cellIndex))
+            {
+                p = _particles[pIndex];
+                if (targetParticleType != -1 && p.TypeId != targetParticleType) { continue; }
+
+                dx = _particleEraser.Position.X - p.Position.X;
+                dy = _particleEraser.Position.Y - p.Position.Y;
+
+                if (dx * dx + dy * dy <= _particleEraser.EraserRadius * _particleEraser.EraserRadius)
+                {
+                    targetParticleIndices.Add(pIndex);
+                }
+            }
+        }
+
+        // Sort targetParticleIndices in descending order
+        targetParticleIndices.Sort((x, y) => y.CompareTo(x));
+        foreach (int pIndex in targetParticleIndices)
+        {
+            _particles.RemoveAt(pIndex);
+        }
+    }
+
+    private void ApplyParticleBrush(ApplyParticleBrushCommand command)
+    {
+        if (command.ParticleNumber < 1) { return; }
+
+        // Validations
+        int targetParticleType = command.TargetParticleType;
+        if (targetParticleType < -1 || targetParticleType >= _particleTypes.Count)
+        {
+            targetParticleType = -1;
+        }
+        float squaredRadius = command.EffectRadius * command.EffectRadius;
+
+        float x, y, dx, dy;
+
+        // Create particles
+        for (int i = 0; i < command.ParticleNumber; i++)
+        {
+            // Generate random position in the circle range
+            do
+            {
+                x = (float)Random.Shared.NextDouble(
+                    command.Position.X - command.EffectRadius,
+                    command.Position.X + command.EffectRadius);
+                y = (float)Random.Shared.NextDouble(
+                    command.Position.Y - command.EffectRadius,
+                    command.Position.Y + command.EffectRadius);
+                dx = command.Position.X - x;
+                dy = command.Position.Y - y;
+            }
+            while (dx * dx + dy * dy > squaredRadius);
+
+            // Ensure the position is not out of the space
+            x = Math.Clamp(x, 0, _width);
+            y = Math.Clamp(y, 0, _height);
+
+            _particles.Add(new Particle(
+                (targetParticleType != -1) ? targetParticleType : Random.Shared.Next(_particleTypes.Count),
+                new Vector2(x, y),
+                Vector2.Zero));
+        }
     }
 
     /// <summary>

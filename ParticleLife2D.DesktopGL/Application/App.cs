@@ -9,6 +9,7 @@ using ParticleLife2D.DesktopGL.Application.Gui.Views;
 using ParticleLife2D.DesktopGL.Command;
 using ParticleLife2D.DesktopGL.MonoGameCore;
 using ParticleLife2D.DesktopGL.MonoGameCore.Gui;
+using ParticleLife2D.DesktopGL.MouseTools;
 using ParticleLife2D.DesktopGL.Simulation;
 using ParticleLife2D.DesktopGL.Simulation.Collections;
 using ParticleLife2D.DesktopGL.Simulation.Types;
@@ -42,9 +43,12 @@ public class App : GameCore
     private AppState _appState;
     private FpsOverlay _fpsOverlay;
     private Camera2D _camera;
+    private WorldCursor _worldCursor;
+    private MouseToolInvoker _mouseToolInvoker;
 
     // Gui objects
     private ControlWindowView _controlWindowView;
+    private MouseToolWindowView _mouseToolWindowView;
 
     public App() : base("Particle Life")
     {
@@ -106,6 +110,7 @@ public class App : GameCore
             provider => provider.GetRequiredService<AppState>());
 
         services.AddTransient<ColorScaleMappingFactory>();
+        services.AddTransient<ParticleTypePopupPickerViewFactory>();
 
         // Gui presenters
         services.AddTransient<ControlWindowPresenter>();
@@ -115,6 +120,7 @@ public class App : GameCore
         services.AddTransient<MinRadiusTablePresenter>();
         services.AddTransient<MaxRadiusTablePresenter>();
         services.AddTransient<DensityWeightTablePresenter>();
+        services.AddTransient<MouseToolWindowPresenter>();
 
         // Gui views
         services.AddTransient<ControlWindowView>();
@@ -124,6 +130,13 @@ public class App : GameCore
         services.AddTransient<MinRadiusTableView>();
         services.AddTransient<MaxRadiusTableView>();
         services.AddTransient<DensityWeightTableView>();
+        services.AddTransient<MouseToolWindowView>();
+
+        // World cursor
+        services.AddSingleton<WorldCursor>();
+
+        // Mouse tool invoker
+        services.AddSingleton<MouseToolInvoker>();
     }
 
     private void ConfigureCommandActions()
@@ -173,20 +186,14 @@ public class App : GameCore
 
         // Initialize FpsOverlay
         _fpsOverlay = _serviceProvider.GetRequiredService<FpsOverlay>();
-        _fpsOverlay.Position = new Vector2(5, 5);
+        _fpsOverlay.Position = new Vector2(0, 0);
         _fpsOverlay.Color = Color.White;
+        Vector2 fpsSize = _fpsOverlay.GetMeasuringSize(_defaultFont);
 
         // Initialize Camera2D
         _camera = _serviceProvider.GetRequiredService<Camera2D>();
         _camera.SetHardPosition(new Vector2(_space.Width * 0.5f, _space.Height * 0.5f));
         _camera.SetHardZoom(0.45f);
-
-        // Initialize Gui
-        _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
-        _controlWindowView.WindowSize = new NumVector2(
-            500, GraphicsDevice.Viewport.Height - 5);
-        _controlWindowView.WindowPosition = new NumVector2(
-            GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
 
         // Initialize command handler of App
         _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerServiceKey.App);
@@ -197,6 +204,22 @@ public class App : GameCore
         _appState.FpsOverlayVisible = true;
         _appState.SpaceBorderVisible = false;
         _appState.PartitioningGridVisible = false;
+
+        // Initialize WorldCursor
+        _worldCursor = _serviceProvider.GetRequiredService<WorldCursor>();
+
+        // Initialize MouseToolInvoker
+        _mouseToolInvoker = _serviceProvider.GetRequiredService<MouseToolInvoker>();
+
+        // Initialize control window
+        _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
+        _controlWindowView.WindowSize = new NumVector2(500, GraphicsDevice.Viewport.Height - 5);
+        _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
+
+        // Initialize mouse tool window
+        _mouseToolWindowView = _serviceProvider.GetRequiredService<MouseToolWindowView>();
+        _mouseToolWindowView.WindowSize = new NumVector2(400, 400);
+        _mouseToolWindowView.WindowPosition = new NumVector2(0, fpsSize.Y + 10);
     }
 
     protected override void LoadContent()
@@ -218,15 +241,19 @@ public class App : GameCore
         // Handle commands that were dispatched from last frame
         _commandHandler.HandleCommands();
 
+        // Update camera
+        _camera.Update(gameTime, Input.Mouse);
+
+        // Update world cursor after camera
+        _worldCursor.Update(Input.Mouse);
+
         // Handle mouse events
         ImGuiIOPtr io = ImGui.GetIO();
         if (!io.WantCaptureMouse)
         {
             _camera.UpdateMouseOperations(Input.Mouse);
+            _mouseToolInvoker.Update(gameTime, Input.Mouse);
         }
-
-        // Update camera
-        _camera.Update(gameTime, Input.Mouse);
 
         // Update fps
         _fpsOverlay.Update(gameTime);
@@ -250,6 +277,13 @@ public class App : GameCore
         {
             ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes[p.TypeId]);
         }
+        if (_mouseToolInvoker.IsToolActive)
+        {
+            ShapeBatch.BorderCircle(
+                _worldCursor.Position,
+                _mouseToolInvoker.EffectRadius,
+                _mouseToolInvoker.IsToolApplicable ? Color.White : Color.Red);
+        }
         ShapeBatch.End();
 
         // Draw fps overlay
@@ -263,6 +297,7 @@ public class App : GameCore
         // Draw gui
         GuiRenderer.BeforeLayout(gameTime);
         _controlWindowView.Render();
+        _mouseToolWindowView.Render();
         GuiRenderer.AfterLayout();
 
         base.Draw(gameTime);

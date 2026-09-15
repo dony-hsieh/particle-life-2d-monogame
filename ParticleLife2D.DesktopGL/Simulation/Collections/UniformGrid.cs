@@ -157,6 +157,70 @@ public class UniformGrid : IReadOnlyUniformGrid
         return _cellParticleCounts[cellIndex];
     }
 
+    /// <summary>
+    /// Get the neighboring cells [(2L+1)x(2L+1) range] of the specific cell.
+    /// </summary>
+    /// <param name="cellIndex">The index of the center cell.</param>
+    /// <param name="layer">The search range for neighboring cells. This value cannot be less than 1.</param>
+    /// <param name="container">An integer list that is used to store the indices of extended neighboring cells,</param>
+    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    public void GetExtendedNeighboringCells(int cellIndex, int layer, List<int> container)
+    {
+        if (cellIndex < 0 || cellIndex >= CellCount)
+        {
+            throw new ArgumentException("The cellIndex is out of bound.");
+        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(layer, 1);
+
+        int y = cellIndex / _xCellCount;
+        int x = cellIndex % _xCellCount;
+        int cy, cx;
+
+        container.Clear();
+
+        for (int yOffset = -layer; yOffset <= layer; yOffset++)
+        {
+            for (int xOffset = -layer; xOffset <= layer; xOffset++)
+            {
+                cy = y + yOffset;
+                cx = x + xOffset;
+
+                if (cy >= 0 && cy < _yCellCount && cx >= 0 && cx < _xCellCount)
+                {
+                    container.Add(cy * _xCellCount + cx);
+                }
+            }
+        }
+    }
+
+    public int GetCellBySpacePosition(float x, float y)
+    {
+        int cx = (int)Math.Floor(x / _cellSize);
+        int cy = (int)Math.Floor(y / _cellSize);
+
+        if (cx >= 0 && cx < _xCellCount && cy >= 0 && cy < _yCellCount)
+        {
+            return cy * _xCellCount + cx;
+        }
+
+        return -1;
+    }
+
+    public bool GetCellsWithCircleRange(float x, float y, float radius, List<int> container)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(radius, 1.0f);
+
+        // Find which cell the given position in
+        int centerCellIndex = GetCellBySpacePosition(x, y);
+        if (centerCellIndex == -1) { return false; }
+
+        // Get cells which are in the circle range with given radius
+        int searchLayer = (int)Math.Ceiling(radius / _cellSize);
+        GetExtendedNeighboringCells(centerCellIndex, searchLayer, container);
+
+        return true;
+    }
+
     public void SetCellSize(float cellSize)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(cellSize, 1.0f);

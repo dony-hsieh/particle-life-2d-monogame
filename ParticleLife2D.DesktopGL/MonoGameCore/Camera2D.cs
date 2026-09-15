@@ -41,6 +41,8 @@ public class Camera2D
     public Vector2 TargetPosition { get; set; }
     public float MinZoom => _minZoom;
     public float MaxZoom => _maxZoom;
+    public Vector2 CurrentPosition => _position;
+    public float CurrentZoom => _zoom;
 
     public Camera2D(GraphicsDevice graphicsDevice, float minZoom, float maxZoom, float zoomSensitivity)
     {

@@ -44,3 +44,25 @@ public sealed record ResetDensityWeightsCommand : ICommand;
 public sealed record ChangeDensityThresholdsCommand(
     float MinDensityThreshold,
     float MaxDensityThreshold) : ICommand;
+
+// Virtual operations with mouse tools
+public sealed record ApplyParticleAttractorCommand(
+    Vector2 Position,
+    float EffectRadius,
+    float AttractionFactor,
+    int TargetParticleType) : ICommand;
+public sealed record ApplyParticleTypeBrushCommand(
+    Vector2 Position,
+    float EffectRadius,
+    bool UseFilter,
+    int TargetParticleType,
+    int FilterParticleType) : ICommand;
+public sealed record ApplyParticleEraserCommand(
+    Vector2 Position,
+    float EffectRadius,
+    int TargetParticleType) : ICommand;
+public sealed record ApplyParticleBrushCommand(
+    Vector2 Position,
+    float EffectRadius,
+    int ParticleNumber,
+    int TargetParticleType) : ICommand;
