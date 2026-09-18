@@ -13,6 +13,7 @@ public class ControlWindowView : IGuiView
     private readonly MinRadiusTableView _minRadiusTableView;
     private readonly MaxRadiusTableView _maxRadiusTableView;
     private readonly DensityWeightTableView _densityWeightTableView;
+    private readonly MouseToolView _mouseToolView;
 
     private bool _fpsOverlayVisible;
     private bool _spaceBorderVisible;
@@ -31,7 +32,8 @@ public class ControlWindowView : IGuiView
                              AttractionFactorTableView attractionFactorTableView,
                              MinRadiusTableView minRadiusTableView,
                              MaxRadiusTableView maxRadiusTableView,
-                             DensityWeightTableView densityWeightTableView)
+                             DensityWeightTableView densityWeightTableView,
+                             MouseToolView mouseToolView)
     {
         _presenter = presenter;
         _simulationSettingView = simulationSettingView;
@@ -40,6 +42,7 @@ public class ControlWindowView : IGuiView
         _minRadiusTableView = minRadiusTableView;
         _maxRadiusTableView = maxRadiusTableView;
         _densityWeightTableView = densityWeightTableView;
+        _mouseToolView = mouseToolView;
 
         _attractionFactorTableView.SliderLabel = "Attraction Factor";
         _attractionFactorTableView.TableSize = new NumVector2(300, 300);
@@ -127,6 +130,14 @@ public class ControlWindowView : IGuiView
         }
         ImGui.Spacing();
 
+        // Mouse tool settings
+        if (ImGui.CollapsingHeader("Mouse Tool", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            ImGui.Spacing();
+            _mouseToolView.Render();
+        }
+        ImGui.Spacing();
+
         // Particle settings
         if (ImGui.CollapsingHeader("Particle Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
@@ -136,7 +147,7 @@ public class ControlWindowView : IGuiView
         ImGui.Spacing();
 
         // Rule table settings (attraction factor, interaction radius)
-        if (ImGui.CollapsingHeader("Rule Settings", ImGuiTreeNodeFlags.DefaultOpen))
+        if (ImGui.CollapsingHeader("Rule Settings"))
         {
             ImGui.Spacing();
             if (ImGui.BeginTabBar("Tab"))
@@ -164,7 +175,7 @@ public class ControlWindowView : IGuiView
         }
         ImGui.Spacing();
 
-        if (ImGui.CollapsingHeader("Density Regulation"))
+        if (ImGui.CollapsingHeader("Density Regulation Settings"))
         {
             ImGui.Spacing();
             _densityWeightTableView.Render();

@@ -17,3 +17,6 @@ public sealed record ChangeCameraSettingsCommand(
     float ZoomSensitivity,
     float ZoomSmoothness,
     float PanningSmoothness) : ICommand;
+
+// Mouse tool
+public sealed record ParticleTypeNumberChangedCommand : ICommand;

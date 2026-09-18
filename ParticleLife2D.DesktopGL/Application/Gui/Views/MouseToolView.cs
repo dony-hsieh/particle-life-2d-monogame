@@ -1,13 +1,12 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.DesktopGL.Application.Gui.Presenters;
 using ParticleLife2D.DesktopGL.MouseTools;
-using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.DesktopGL.Application.Gui.Views;
 
-public class MouseToolWindowView : IGuiView
+public class MouseToolView : IGuiView
 {
-    private readonly MouseToolWindowPresenter _presenter;
+    private readonly MouseToolPresenter _presenter;
     private readonly ParticleTypePopupPickerView _targetParticleTypePickerView;
     private readonly ParticleTypePopupPickerView _filterParticleTypePickerView;
 
@@ -19,12 +18,8 @@ public class MouseToolWindowView : IGuiView
     private bool _useTypeFilter;
     private int _particleDrawingNumber;
 
-    public string WindowTitle { get; set; } = "Mouse Tool";
-    public NumVector2 WindowPosition { get; set; } = new NumVector2(0, 50);
-    public NumVector2 WindowSize { get; set; } = new NumVector2(500, 720);
-
-    public MouseToolWindowView(MouseToolWindowPresenter presenter,
-                               ParticleTypePopupPickerViewFactory particleTypePopupPickerViewFactory)
+    public MouseToolView(MouseToolPresenter presenter,
+                         ParticleTypePopupPickerViewFactory particleTypePopupPickerViewFactory)
     {
         _presenter = presenter;
         _targetParticleTypePickerView = particleTypePopupPickerViewFactory.Create(
@@ -38,11 +33,6 @@ public class MouseToolWindowView : IGuiView
     public void Render()
     {
         GetCurrentStates();
-
-        ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Always);
-        ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Always);
-
-        ImGui.Begin(WindowTitle, ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize);
 
         // Mouse tool radio buttons
         if (ImGui.RadioButton("Disabled", _activeToolType == MouseToolType.None))
@@ -71,11 +61,7 @@ public class MouseToolWindowView : IGuiView
         }
         ImGui.Spacing();
 
-        ImGui.SeparatorText("##ParticleTypePicker");
-        ImGui.Spacing();
-
-        // Mouse tool settings
-        ImGui.BeginChild("ToolSettings");
+        ImGui.SeparatorText("Tool Settings");
 
         // Filter particle type picker
         if (_activeToolType == MouseToolType.ParticleTypeBrush)
@@ -134,18 +120,14 @@ public class MouseToolWindowView : IGuiView
                 _presenter.ParticleBrushTool.ParticleNumber = _particleDrawingNumber;
             }
         }
-
-        ImGui.EndChild();  // End ToolSettings
-
-        ImGui.End();
     }
 
     private void GetCurrentStates()
     {
         _activeToolType = _presenter.ActiveToolType;
         _effectRadius = _presenter.EffectRadius;
-        _targetParticleTypePickerView.SelectedParticleType = _presenter.TargetParticleType;
-        _filterParticleTypePickerView.SelectedParticleType = _presenter.ParticleTypeBrushTool.FilterParticleType;
+        _targetParticleTypePickerView.SetSelectedParticleType(_presenter.TargetParticleType);
+        _filterParticleTypePickerView.SetSelectedParticleType(_presenter.ParticleTypeBrushTool.FilterParticleType);
 
         _attractionForce = _presenter.ParticleAttractorTool.AttractionForce;
         _repellingForce = _presenter.ParticleRepellerTool.RepellingForce;

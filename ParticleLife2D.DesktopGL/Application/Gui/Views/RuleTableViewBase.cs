@@ -189,8 +189,7 @@ public abstract class RuleTableViewBase : IGuiView
         if (_presenter.CanValueBoundsBeModified)
         {
             ImGui.Spacing();
-            ImGui.Separator();
-            ImGui.Text("Rule Value Bounds");
+            ImGui.SeparatorText("Rule Value Bounds");
             bool bdChanged = ImGui.SliderFloat(
                 "Lower Bound",
                 ref _lowerBound,

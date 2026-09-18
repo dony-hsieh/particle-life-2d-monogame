@@ -2,7 +2,7 @@
 
 namespace ParticleLife2D.DesktopGL.Application.Gui.Presenters;
 
-public class MouseToolWindowPresenter
+public class MouseToolPresenter
 {
     private readonly MouseToolInvoker _mouseToolInvoker;
 
@@ -24,7 +24,7 @@ public class MouseToolWindowPresenter
     public ParticleBrushTool ParticleBrushTool => _mouseToolInvoker.ParticleBrushTool;
     public ParticleEraserTool ParticleEraserTool => _mouseToolInvoker.ParticleEraserTool;
 
-    public MouseToolWindowPresenter(MouseToolInvoker mouseToolInvoker)
+    public MouseToolPresenter(MouseToolInvoker mouseToolInvoker)
     {
         _mouseToolInvoker = mouseToolInvoker;
     }

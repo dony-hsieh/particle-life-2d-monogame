@@ -15,7 +15,6 @@ public class ParticleTypePopupPickerView : IGuiView
 
     private readonly ParticleTypePopupPickerPresenter _presenter;
 
-    private readonly uint[] _rectGradients = [0xFF0000FF, 0xFF00FF00, 0xFFFF0000, 0xFFFF00FF];
     private int _selectedParticleType;
     private int _selectedRow;
     private int _selectedCol;
@@ -24,11 +23,7 @@ public class ParticleTypePopupPickerView : IGuiView
     public string PopupWindowId { get; set; }
     public string TriggerButtonLabel { get; set; }
     public bool AllowRandomType { get; set; }
-    public int SelectedParticleType
-    {
-        get => _selectedParticleType;
-        set => _selectedParticleType = Math.Clamp(value, -1, _presenter.ParticleTypeNumber - 1);
-    }
+    public int SelectedParticleType => _selectedParticleType;
     public bool SelectedParticleTypeChanged => _selectedParticleTypeChanged;
 
     public ParticleTypePopupPickerView(ParticleTypePopupPickerPresenter presenter,
@@ -46,6 +41,13 @@ public class ParticleTypePopupPickerView : IGuiView
         _selectedCol = -1;
     }
 
+    public void SetSelectedParticleType(int particleTypeId)
+    {
+        _selectedParticleType = Math.Clamp(particleTypeId, -1, _presenter.ParticleTypeNumber - 1);
+        _selectedRow = _selectedParticleType / 4;
+        _selectedCol = _selectedParticleType % 4;
+    }
+
     public void Render()
     {
         _selectedParticleTypeChanged = false;
@@ -56,7 +58,7 @@ public class ParticleTypePopupPickerView : IGuiView
         float itemSpacing = ImGui.GetStyle().ItemSpacing.X;
 
         // Trigger button params
-        string displayText = (_selectedParticleType != -1) ? $"Type_{_selectedParticleType + 1}" : "Random Type";
+        string displayText = (_selectedParticleType != -1) ? $"Type_{_selectedParticleType + 1}" : "Random";
         NumVector2 displayTextSize = ImGui.CalcTextSize(displayText);
         NumVector2 triggerBtnSize = new(
             2 * TriggerButtonPadding + frameHeight + itemSpacing + displayTextSize.X,
@@ -95,10 +97,10 @@ public class ParticleTypePopupPickerView : IGuiView
             drawList.AddRectFilledMultiColor(
                 rectTopLeft,
                 rectBottomRight,
-                _rectGradients[0],
-                _rectGradients[1],
-                _rectGradients[2],
-                _rectGradients[3]);
+                0xFF0000FF,
+                0xFF00FF00,
+                0xFFFF0000,
+                0xFFFF00FF);
         }
 
         // Draw display text
@@ -185,10 +187,10 @@ public class ParticleTypePopupPickerView : IGuiView
             drawList.AddRectFilledMultiColor(
                 topLeft,
                 bottomRight,
-                _rectGradients[0],
-                _rectGradients[1],
-                _rectGradients[2],
-                _rectGradients[3]);
+                0xFF0000FF,
+                0xFF00FF00,
+                0xFFFF0000,
+                0xFFFF00FF);
         }
         else
         {
@@ -199,7 +201,7 @@ public class ParticleTypePopupPickerView : IGuiView
         {
             // Draw highlight rect
             drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, HoveredHighlightBorderThickness);
-            ImGui.SetTooltip($"Random Type");
+            ImGui.SetTooltip("Random");
 
             if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
             {

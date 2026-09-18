@@ -30,7 +30,7 @@ public class MouseToolInvoker
     public int TargetParticleType
     {
         get => _targetParticleType;
-        set => _targetParticleType = Math.Max(value, -1);
+        set => _targetParticleType = Math.Clamp(value, -1, _space.ParticleTypes.Count - 1);
     }
 
     public ParticleAttractorTool ParticleAttractorTool { get; private set; }
@@ -75,7 +75,7 @@ public class MouseToolInvoker
         }
     }
 
-    public void Update(GameTime gameTime, MouseInfo mouse)
+    public void Update(MouseInfo mouse)
     {
         _isToolApplicable = IsToolActive && !IsCursorOutOfSpace();
 

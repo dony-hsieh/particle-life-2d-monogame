@@ -27,10 +27,9 @@ public class DensityWeightTableView : RuleTableViewBase
         }
         ImGui.Spacing();
 
-        ImGui.Separator();
+        ImGui.SeparatorText("Density Thresholds");
 
         // Threshold sliders
-        ImGui.Text("Density Thresholds");
         bool thChanged = ImGui.SliderFloat(
             "Min. Density TH.",
             ref _minDensityThreshold,

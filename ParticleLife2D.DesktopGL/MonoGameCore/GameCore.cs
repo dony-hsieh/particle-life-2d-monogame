@@ -42,6 +42,7 @@ public class GameCore : Game
         var displayMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
         Graphics.PreferredBackBufferWidth = displayMode.Width;
         Graphics.PreferredBackBufferHeight = displayMode.Height;
+        Graphics.HardwareModeSwitch = false;  // Use borderless fullscreen
         Graphics.IsFullScreen = true;
 
         // Configure ContentManager

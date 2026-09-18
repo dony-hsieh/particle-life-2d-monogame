@@ -48,7 +48,9 @@ public class App : GameCore
 
     // Gui objects
     private ControlWindowView _controlWindowView;
-    private MouseToolWindowView _mouseToolWindowView;
+
+    // Command flags
+    private bool _particleTypeNumberChangedFlag = false;
 
     public App() : base("Particle Life")
     {
@@ -120,7 +122,7 @@ public class App : GameCore
         services.AddTransient<MinRadiusTablePresenter>();
         services.AddTransient<MaxRadiusTablePresenter>();
         services.AddTransient<DensityWeightTablePresenter>();
-        services.AddTransient<MouseToolWindowPresenter>();
+        services.AddTransient<MouseToolPresenter>();
 
         // Gui views
         services.AddTransient<ControlWindowView>();
@@ -130,7 +132,7 @@ public class App : GameCore
         services.AddTransient<MinRadiusTableView>();
         services.AddTransient<MaxRadiusTableView>();
         services.AddTransient<DensityWeightTableView>();
-        services.AddTransient<MouseToolWindowView>();
+        services.AddTransient<MouseToolView>();
 
         // World cursor
         services.AddSingleton<WorldCursor>();
@@ -167,6 +169,9 @@ public class App : GameCore
                 _camera.ZoomSmoothness = command.ZoomSmoothness;
                 _camera.PanningSmoothness = command.PanningSmoothness;
             });
+
+        _commandHandler.AddCommandAction<ParticleTypeNumberChangedCommand>(
+            command => _particleTypeNumberChangedFlag = true);
     }
 
     protected override void Initialize()
@@ -215,11 +220,6 @@ public class App : GameCore
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
         _controlWindowView.WindowSize = new NumVector2(500, GraphicsDevice.Viewport.Height - 5);
         _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
-
-        // Initialize mouse tool window
-        _mouseToolWindowView = _serviceProvider.GetRequiredService<MouseToolWindowView>();
-        _mouseToolWindowView.WindowSize = new NumVector2(400, 400);
-        _mouseToolWindowView.WindowPosition = new NumVector2(0, fpsSize.Y + 10);
     }
 
     protected override void LoadContent()
@@ -252,7 +252,7 @@ public class App : GameCore
         if (!io.WantCaptureMouse)
         {
             _camera.UpdateMouseOperations(Input.Mouse);
-            _mouseToolInvoker.Update(gameTime, Input.Mouse);
+            _mouseToolInvoker.Update(Input.Mouse);
         }
 
         // Update fps
@@ -260,6 +260,21 @@ public class App : GameCore
 
         // Update simulation
         _space.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+
+        // Fix the TargetParticleType of mouse tool when the number of particle types were changed
+        if (_particleTypeNumberChangedFlag)
+        {
+            int maxParticleTypeId = _space.ParticleTypes.Count - 1;
+            if (_mouseToolInvoker.TargetParticleType > maxParticleTypeId)
+            {
+                _mouseToolInvoker.TargetParticleType = maxParticleTypeId;
+            }
+            if (_mouseToolInvoker.ParticleTypeBrushTool.FilterParticleType > maxParticleTypeId)
+            {
+                _mouseToolInvoker.ParticleTypeBrushTool.FilterParticleType = maxParticleTypeId;
+            }
+            _particleTypeNumberChangedFlag = false;
+        }
 
         base.Update(gameTime);
     }
@@ -297,7 +312,6 @@ public class App : GameCore
         // Draw gui
         GuiRenderer.BeforeLayout(gameTime);
         _controlWindowView.Render();
-        _mouseToolWindowView.Render();
         GuiRenderer.AfterLayout();
 
         base.Draw(gameTime);
