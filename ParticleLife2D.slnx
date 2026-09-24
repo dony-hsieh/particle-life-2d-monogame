@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="ParticleLife2D.Core/ParticleLife2D.Core.csproj" Id="46817240-8359-4b09-b5a7-82d55f21dd9a" />
   <Project Path="ParticleLife2D.DesktopGL/ParticleLife2D.DesktopGL.csproj" />
+  <Project Path="ParticleLife2D.WindowsDX/ParticleLife2D.WindowsDX.csproj" Id="c9b56964-e08b-4148-837b-eca74630be35" />
 </Solution>

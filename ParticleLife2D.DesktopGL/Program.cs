@@ -1,2 +1,2 @@
-﻿using var app = new ParticleLife2D.DesktopGL.Application.App();
+﻿using var app = new ParticleLife2D.Core.Application.App();
 app.Run();
