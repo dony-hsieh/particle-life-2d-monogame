@@ -1,6 +1,5 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using System;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -20,7 +19,6 @@ public abstract class RuleTableViewBase : IGuiView
     protected float _upperBound;
     protected float _lowerBound;
 
-    public NumVector2 TableSize { get; set; } = new NumVector2(100, 100);
     public string SliderLabel { get; set; } = "";
 
     protected RuleTableViewBase(RuleTablePresenterBase presenter)
@@ -39,8 +37,9 @@ public abstract class RuleTableViewBase : IGuiView
 
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
+        NumVector2 tableSize = new(ImGui.CalcItemWidth());
         int fieldCount = _presenter.FieldCount;
-        float rectSize = (Math.Min(TableSize.X, TableSize.Y) - fieldCount * TableGridGapSize) / (fieldCount + 1);
+        float rectSize = (tableSize.X - fieldCount * TableGridGapSize) / (fieldCount + 1);
         float fieldCircleRadius = rectSize * 0.5f * 0.9f;
 
         int row, col;
@@ -159,7 +158,7 @@ public abstract class RuleTableViewBase : IGuiView
         }
 
         // Move layout cursor by the size of component manually
-        ImGui.Dummy(TableSize);
+        ImGui.Dummy(tableSize);
         ImGui.Spacing();
 
         // Rule value slider

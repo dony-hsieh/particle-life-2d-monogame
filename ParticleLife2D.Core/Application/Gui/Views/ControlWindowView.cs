@@ -45,13 +45,9 @@ public class ControlWindowView : IGuiView
         _mouseToolView = mouseToolView;
 
         _attractionFactorTableView.SliderLabel = "Attraction Factor";
-        _attractionFactorTableView.TableSize = new NumVector2(300, 300);
         _minRadiusTableView.SliderLabel = "Min. Interaction Radius";
-        _minRadiusTableView.TableSize = new NumVector2(300, 300);
         _maxRadiusTableView.SliderLabel = "Max. Interaction Radius";
-        _maxRadiusTableView.TableSize = new NumVector2(300, 300);
         _densityWeightTableView.SliderLabel = "Density Weight";
-        _densityWeightTableView.TableSize = new NumVector2(300, 300);
     }
 
     public void Render()
