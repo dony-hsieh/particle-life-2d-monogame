@@ -33,6 +33,7 @@ public abstract class RuleTableViewBase : IGuiView
 
     public virtual void Render()
     {
+        CheckSelectedIndices();
         GetCurrentStates();
 
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
@@ -221,5 +222,17 @@ public abstract class RuleTableViewBase : IGuiView
 
         _upperBound = _presenter.UpperBound;
         _lowerBound = _presenter.LowerBound;
+    }
+
+    protected void CheckSelectedIndices()
+    {
+        int fieldCount = _presenter.FieldCount;
+        
+        if (_selectedRow >= fieldCount || _selectedColumn >= fieldCount)
+        {
+            _selectedRow = -1;
+            _selectedColumn = -1;
+            _selectedRuleValue = 0.0f;
+        }
     }
 }
