@@ -11,10 +11,8 @@ using ParticleLife2D.Core.MonoGameCore;
 using ParticleLife2D.Core.MonoGameCore.Gui;
 using ParticleLife2D.Core.MouseTools;
 using ParticleLife2D.Core.Simulation;
-using ParticleLife2D.Core.Simulation.Collections;
 using ParticleLife2D.Core.Simulation.Types;
 using System;
-using System.Collections.Generic;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application;
@@ -35,8 +33,6 @@ public class App : GameCore
 
     // Simulation objects
     private Space _space;
-    private IReadOnlyParticleTypeCollection _particleTypes;
-    private IReadOnlyList<Particle> _particles;
 
     // Core objects
     private ICommandHandler _commandHandler;
@@ -186,8 +182,6 @@ public class App : GameCore
 
         // Initialize simulation
         _space = _serviceProvider.GetRequiredService<Space>();
-        _particleTypes = _space.ParticleTypes;
-        _particles = _space.Particles;
 
         // Initialize FpsOverlay
         _fpsOverlay = _serviceProvider.GetRequiredService<FpsOverlay>();
@@ -288,9 +282,9 @@ public class App : GameCore
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
         if (_appState.PartitioningGridVisible) { DrawPartitioningGrid(); }
         if (_appState.SpaceBorderVisible) { DrawSpaceBorder(); }
-        foreach (Particle p in _particles)
+        foreach (Particle p in _space.Particles)
         {
-            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _particleTypes[p.TypeId]);
+            ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _space.ParticleTypes[p.TypeId]);
         }
         if (_mouseToolInvoker.IsToolActive)
         {
