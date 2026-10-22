@@ -31,7 +31,7 @@ public abstract class RuleTableViewBase : IGuiView
         _particleTypeColors = new uint[presenter.ParticleTypeNumber];
     }
 
-    public virtual void Render()
+    public virtual bool Render()
     {
         CheckSelectedIndices();
         GetCurrentStates();
@@ -209,6 +209,8 @@ public abstract class RuleTableViewBase : IGuiView
                 _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);
             }
         }
+
+        return false;
     }
 
     protected virtual void GetCurrentStates()

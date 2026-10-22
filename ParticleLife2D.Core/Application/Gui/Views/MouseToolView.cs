@@ -30,7 +30,7 @@ public class MouseToolView : IGuiView
         _activeToolType = MouseToolType.None;
     }
 
-    public void Render()
+    public bool Render()
     {
         GetCurrentStates();
 
@@ -66,15 +66,14 @@ public class MouseToolView : IGuiView
         // Filter particle type picker
         if (_activeToolType == MouseToolType.ParticleTypeBrush)
         {
-            if (ImGui.Checkbox("Use Particle Type FIlter", ref _useTypeFilter))
+            if (ImGui.Checkbox("Use Particle Type Filter", ref _useTypeFilter))
             {
                 _presenter.ParticleTypeBrushTool.UseFilter = _useTypeFilter;
             }
 
             if (_useTypeFilter)
             {
-                _filterParticleTypePickerView.Render();
-                if (_filterParticleTypePickerView.SelectedParticleTypeChanged)
+                if (_filterParticleTypePickerView.Render())
                 {
                     _presenter.ParticleTypeBrushTool.FilterParticleType = _filterParticleTypePickerView.SelectedParticleType;
                 }
@@ -84,15 +83,14 @@ public class MouseToolView : IGuiView
         if (_activeToolType != MouseToolType.None)
         {
             // Target particle type picker
-            _targetParticleTypePickerView.Render();
-            if (_targetParticleTypePickerView.SelectedParticleTypeChanged)
+            if (_targetParticleTypePickerView.Render())
             {
                 _presenter.TargetParticleType = _targetParticleTypePickerView.SelectedParticleType;
             }
             ImGui.Spacing();
 
             // Effect radius slider
-            if (ImGui.SliderFloat("Effect Radius", ref _effectRadius, 5.0f, 300.0f, "%.0f", ImGuiSliderFlags.AlwaysClamp))
+            if (ImGui.SliderFloat("Effect Radius", ref _effectRadius, 10.0f, 300.0f, "%.0f", ImGuiSliderFlags.AlwaysClamp))
             {
                 _presenter.EffectRadius = _effectRadius;
             }
@@ -120,6 +118,8 @@ public class MouseToolView : IGuiView
                 _presenter.ParticleBrushTool.ParticleNumber = _particleDrawingNumber;
             }
         }
+
+        return false;
     }
 
     private void GetCurrentStates()

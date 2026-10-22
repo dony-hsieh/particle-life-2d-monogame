@@ -12,10 +12,10 @@ public class MinRadiusTablePresenter : RuleTablePresenterBase
         [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
         ColorScaleMappingFactory colorScaleMappingFactory)
     : base(
-        space.MinInteractionRadii,
-        space.ParticleTypes,
+        space,
         spaceCommandSender,
-        colorScaleMappingFactory.Create([new Color(255, 165, 0), new Color(0, 90, 255)], 31))
+        colorScaleMappingFactory.Create([new Color(255, 165, 0), new Color(0, 90, 255)], 31),
+        space => space.MinInteractionRadii)
     {
         CanValueBoundsBeModified = true;
         MinLowerBound = 1.0f;

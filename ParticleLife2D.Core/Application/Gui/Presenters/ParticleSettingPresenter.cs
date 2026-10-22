@@ -3,39 +3,33 @@ using Microsoft.Xna.Framework;
 using ParticleLife2D.Core.Command;
 using ParticleLife2D.Core.Extensions;
 using ParticleLife2D.Core.Simulation;
-using ParticleLife2D.Core.Simulation.Collections;
-using ParticleLife2D.Core.Simulation.Types;
-using System.Collections.Generic;
 using NumVector4 = System.Numerics.Vector4;
 
 namespace ParticleLife2D.Core.Application.Gui.Presenters;
 
 public class ParticleSettingPresenter
 {
-    private readonly IReadOnlyParticleTypeCollection _particleTypes;
-    private readonly IReadOnlyList<Particle> _particles;
+    private readonly ISpaceState _space;
     private readonly ICommandSender _spaceCommandSender;
     private readonly ICommandSender _appCommandSender;
 
     public int MaxParticleTypeNumber => 16;
-
-    public int ParticleTypeNumber => _particleTypes.Count;
-    public int ParticleNumber => _particles.Count;
+    public int ParticleTypeNumber => _space.ParticleTypes.Count;
+    public int ParticleNumber => _space.Particles.Count;
 
     public ParticleSettingPresenter(
         ISpaceState space,
         [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
         [FromKeyedServices(CommandHandlerServiceKey.App)] ICommandSender appCommandSender)
     {
-        _particleTypes = space.ParticleTypes;
-        _particles = space.Particles;
+        _space = space;
         _spaceCommandSender = spaceCommandSender;
         _appCommandSender = appCommandSender;
     }
 
     public void ChangeParticleNumber(int number)
     {
-        int diff = number - _particles.Count;
+        int diff = number - _space.Particles.Count;
 
         if (diff > 0)
         {
@@ -70,14 +64,14 @@ public class ParticleSettingPresenter
 
     public void GetParticleTypeColors(ref NumVector4[] container)
     {
-        if (container.Length != _particleTypes.Count)
+        if (container.Length != _space.ParticleTypes.Count)
         {
-            container = new NumVector4[_particleTypes.Count];
+            container = new NumVector4[_space.ParticleTypes.Count];
         }
 
         for (int i = 0; i < container.Length; i++)
         {
-            container[i] = _particleTypes[i].ToNormalizedRgbaVector();
+            container[i] = _space.ParticleTypes[i].ToNormalizedRgbaVector();
         }
     }
 

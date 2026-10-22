@@ -50,7 +50,7 @@ public class ControlWindowView : IGuiView
         _densityWeightTableView.SliderLabel = "Density Weight";
     }
 
-    public void Render()
+    public bool Render()
     {
         GetCurrentStates();
 
@@ -179,6 +179,8 @@ public class ControlWindowView : IGuiView
         ImGui.Spacing();
 
         ImGui.End();
+
+        return false;
     }
 
     private void GetCurrentStates()

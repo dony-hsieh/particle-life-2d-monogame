@@ -5,15 +5,6 @@ using System;
 
 namespace ParticleLife2D.Core.Application.Gui.Presenters;
 
-public struct SimulationSettingChange
-{
-    public bool SimulationPlaying;
-    public bool WrappedBoundary;
-    public float TimeStepFactor;
-    public float RepulsionFactor;
-    public float VelocityDecayRatio;
-}
-
 public class SimulationSettingPresenter
 {
     private readonly ISpaceState _space;
@@ -33,16 +24,20 @@ public class SimulationSettingPresenter
         _spaceCommandSender = spaceCommandSender;
     }
 
-    public void ChangeSimulationSettings(SimulationSettingChange change)
+    public void ChangeSimulationSettings(bool simulationPlaying,
+                                         bool wrappedBoundary,
+                                         float timeStepFactor,
+                                         float repulsionFactor,
+                                         float velocityDecayRatio)
     {
         _spaceCommandSender.Send(new ChangeSimulationControlCommand(
-            SimulationPlaying: change.SimulationPlaying,
-            WrappedBoundary: change.WrappedBoundary,
-            TimeStepFactor: change.TimeStepFactor));
+            SimulationPlaying: simulationPlaying,
+            WrappedBoundary: wrappedBoundary,
+            TimeStepFactor: timeStepFactor));
 
         _spaceCommandSender.Send(new ChangePhysicsParameterCommand(
-            RepulsionFactor: change.RepulsionFactor,
-            VelocityDecayRatio: change.VelocityDecayRatio));
+            RepulsionFactor: repulsionFactor,
+            VelocityDecayRatio: velocityDecayRatio));
     }
 
     public void RequestManualSimulationSteps(int steps)

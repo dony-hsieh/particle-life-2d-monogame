@@ -18,13 +18,12 @@ public class ParticleTypePopupPickerView : IGuiView
     private int _selectedParticleType;
     private int _selectedRow;
     private int _selectedCol;
-    private bool _selectedParticleTypeChanged;
+    private bool _selectedTypeChanged;
 
     public string PopupWindowId { get; set; }
     public string TriggerButtonLabel { get; set; }
     public bool AllowRandomType { get; set; }
     public int SelectedParticleType => _selectedParticleType;
-    public bool SelectedParticleTypeChanged => _selectedParticleTypeChanged;
 
     public ParticleTypePopupPickerView(ParticleTypePopupPickerPresenter presenter,
                                        string popupWindowId,
@@ -48,10 +47,12 @@ public class ParticleTypePopupPickerView : IGuiView
         _selectedCol = _selectedParticleType % 4;
     }
 
-    public void Render()
+    /// <inheritdoc path="//summary | //remarks"/>
+    /// <returns>
+    /// True if selected particle type is changed in this rendering. Otherwise false.
+    /// </returns>
+    public bool Render()
     {
-        _selectedParticleTypeChanged = false;
-
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
         float frameHeight = ImGui.GetFrameHeight();
@@ -122,13 +123,17 @@ public class ParticleTypePopupPickerView : IGuiView
         ImGui.SetNextWindowSize(new NumVector2(10 * frameHeight, 14 * frameHeight));
         if (ImGui.BeginPopup(PopupWindowId))
         {
-            RenderPopupWindow();
+            _selectedTypeChanged = RenderPopupWindow();
             ImGui.EndPopup();
         }
+
+        return _selectedTypeChanged;
     }
 
-    private void RenderPopupWindow()
+    private bool RenderPopupWindow()
     {
+        bool selectedTypeChanged = false;
+
         // Title
         ImGui.Text(TriggerButtonLabel);
         ImGui.Spacing();
@@ -171,7 +176,7 @@ public class ParticleTypePopupPickerView : IGuiView
                         _selectedParticleType = particleTypeId;
                         _selectedRow = row;
                         _selectedCol = col;
-                        _selectedParticleTypeChanged = true;
+                        selectedTypeChanged = true;
                     }
                 }
             }
@@ -206,7 +211,7 @@ public class ParticleTypePopupPickerView : IGuiView
             if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
             {
                 _selectedParticleType = -1;
-                _selectedParticleTypeChanged = true;
+                selectedTypeChanged = true;
             }
         }
 
@@ -221,5 +226,7 @@ public class ParticleTypePopupPickerView : IGuiView
         drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, SelectedHighlightBorderThickness);
 
         ImGui.Dummy(new NumVector2(tableAreaSize, tableAreaSize + rectSize + TableGridGapSize));
+
+        return selectedTypeChanged;
     }
 }

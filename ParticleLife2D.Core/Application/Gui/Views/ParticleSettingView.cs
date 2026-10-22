@@ -19,7 +19,7 @@ public class ParticleSettingView : IGuiView
         _particleTypeColors = new NumVector4[_presenter.ParticleTypeNumber];
     }
 
-    public void Render()
+    public bool Render()
     {
         GetCurrentStates();
 
@@ -90,6 +90,8 @@ public class ParticleSettingView : IGuiView
                 _presenter.ChangeParticleTypeColor(i, in _particleTypeColors[i]);
             }
         }
+
+        return false;
     }
 
     private void GetCurrentStates()

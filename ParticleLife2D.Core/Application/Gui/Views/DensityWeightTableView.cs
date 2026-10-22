@@ -15,7 +15,7 @@ public class DensityWeightTableView : RuleTableViewBase
         _presenter = presenter;
     }
 
-    public override void Render()
+    public override bool Render()
     {
         base.Render();
 
@@ -48,6 +48,8 @@ public class DensityWeightTableView : RuleTableViewBase
         {
             _presenter.ChangeDensityThresholds(_minDensityThreshold, _maxDensityThreshold);
         }
+
+        return false;
     }
 
     protected override void GetCurrentStates()

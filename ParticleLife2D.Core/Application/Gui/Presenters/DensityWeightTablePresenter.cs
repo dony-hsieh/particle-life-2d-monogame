@@ -17,22 +17,22 @@ public class DensityWeightTablePresenter : RuleTablePresenterBase
         [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
         ColorScaleMappingFactory colorScaleMappingFactory)
     : base(
-        space.DensityWeights,
-        space.ParticleTypes,
+        space,
         spaceCommandSender,
-        colorScaleMappingFactory.Create([new Color(0, 200, 200), new Color(200 ,0, 200)], 31))
+        colorScaleMappingFactory.Create([new Color(0, 200, 200), new Color(200 ,0, 200)], 31),
+        space => space.DensityWeights)
     {
         _space = space;
     }
 
     public void ResetDensityWeights()
     {
-        _spaceCommandSender.Send(new ResetDensityWeightsCommand());
+        SpaceCommandSender.Send(new ResetDensityWeightsCommand());
     }
 
     public void ChangeDensityThresholds(float minDensityThreshold, float maxDensityThreshold)
     {
-        _spaceCommandSender.Send(new ChangeDensityThresholdsCommand(
+        SpaceCommandSender.Send(new ChangeDensityThresholdsCommand(
             MinDensityThreshold: minDensityThreshold,
             MaxDensityThreshold: maxDensityThreshold));
     }

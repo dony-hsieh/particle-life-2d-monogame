@@ -21,7 +21,7 @@ public class SimulationSettingView : IGuiView
         _manualSimulationSteps = 1;
     }
 
-    public void Render()
+    public bool Render()
     {
         GetCurrentStates();
 
@@ -48,7 +48,7 @@ public class SimulationSettingView : IGuiView
         ImGui.EndDisabled();
 
         // Option of time step factor
-        settingChanged = ImGui.SliderFloat("Time Step", ref _timeStepFactor, 1.0f, 60.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
+        settingChanged = ImGui.SliderFloat("Time Step", ref _timeStepFactor, 0.0f, 60.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
             || settingChanged;
 
         // Option of repulsion factor
@@ -64,15 +64,15 @@ public class SimulationSettingView : IGuiView
 
         if (settingChanged)
         {
-            _presenter.ChangeSimulationSettings(new SimulationSettingChange()
-            {
-                SimulationPlaying = _simulationPlaying,
-                WrappedBoundary = _wrappedBoundary,
-                TimeStepFactor = _timeStepFactor,
-                RepulsionFactor = _repulsionFactor,
-                VelocityDecayRatio = _velocityDecayRatio
-            });
+            _presenter.ChangeSimulationSettings(
+                _simulationPlaying,
+                _wrappedBoundary,
+                _timeStepFactor,
+                _repulsionFactor,
+                _velocityDecayRatio);
         }
+
+        return false;
     }
 
     private void GetCurrentStates()
