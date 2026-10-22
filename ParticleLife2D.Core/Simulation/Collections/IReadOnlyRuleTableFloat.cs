@@ -13,4 +13,5 @@ public interface IReadOnlyRuleTableFloat
     public float GetMax();
     public float GetMin();
     public float GetSum();
+    public float[][] GetValueArray();
 }

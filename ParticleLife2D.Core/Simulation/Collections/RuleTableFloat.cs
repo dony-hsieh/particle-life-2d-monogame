@@ -165,6 +165,23 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         return sum;
     }
 
+    public float[][] GetValueArray()
+    {
+        float[][] copyValues = new float[_fieldCount][];
+
+        for (int row = 0; row < _fieldCount; row++)
+        {
+            copyValues[row] = new float[_fieldCount];
+
+            for (int col = 0; col < _fieldCount; col++)
+            {
+                copyValues[row][col] = _values[row, col];
+            }
+        }
+
+        return copyValues;
+    }
+
     public void Resize(int newFieldCount)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(newFieldCount, 0);

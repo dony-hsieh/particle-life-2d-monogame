@@ -41,6 +41,13 @@ public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
         _colors = new Color[capacity];
     }
 
+    public ParticleTypeCollection(Color[] colors)
+    {
+        _count = colors.Length;
+        _colors = new Color[Math.Max(8, _count)];
+        Array.Copy(colors, _colors, _count);
+    }
+
     public void AddNewType(Color color)
     {
         EnsureSufficientCapacity();
@@ -60,6 +67,13 @@ public class ParticleTypeCollection : IReadOnlyParticleTypeCollection
     public void Clear()
     {
         _count = 0;
+    }
+
+    public Color[] GetColorArray()
+    {
+        Color[] copyColors = new Color[_count];
+        Array.Copy(_colors, copyColors, _count);
+        return copyColors;
     }
 
     private void ValidateParticleTypeId(int particleTypeId)
