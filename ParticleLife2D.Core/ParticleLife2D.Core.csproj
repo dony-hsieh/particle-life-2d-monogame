@@ -5,9 +5,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Apos.Shapes" Version="0.8.6" />
+    <PackageReference Include="Apos.Shapes" Version="0.9.4" />
+    <PackageReference Include="CsvHelper" Version="34.0.0" />
     <PackageReference Include="Hexa.NET.ImGui" Version="2.2.9" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6">
       <PrivateAssets>All</PrivateAssets>
     </PackageReference>
