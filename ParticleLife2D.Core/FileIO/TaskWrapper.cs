@@ -13,6 +13,7 @@ public class TaskWrapper<TResult>
     private bool _isTaskCompletedSuccessfully;
     private bool _isTaskFaulted;
     private bool _isTaskCanceled;
+    private Exception? _exception;
 
     public bool IsNextTaskAvailable => _task is null;
     public bool IsTaskRunning => _task is { IsCompleted: false };
@@ -30,6 +31,12 @@ public class TaskWrapper<TResult>
     /// or the type T is a non-nullable value type.
     /// </remarks>
     public TResult Result => _result!;
+
+    /// <summary>
+    /// Gets the exception that thrown by task.
+    /// </summary>
+    /// <remarks>You can check this property if the task is faulted.</remarks>
+    public Exception? Exception => _exception;
 
     public TaskWrapper()
     {
@@ -125,11 +132,13 @@ public class TaskWrapper<TResult>
             try
             {
                 _result = _task.GetAwaiter().GetResult();
+                _exception = null;
             }
             catch (Exception ex)
             {
                 Debug.WriteLine(ex);
                 _result = default;
+                _exception = ex;
             }
 
             _cts?.Dispose();
@@ -154,7 +163,7 @@ public class TaskWrapper<TResult>
 
     public void ClearResult()
     {
-        _result = default;
+        ResetResults();
     }
 
     private void ResetResults()
@@ -163,5 +172,6 @@ public class TaskWrapper<TResult>
         _isTaskCompletedSuccessfully = false;
         _isTaskFaulted = false;
         _isTaskCanceled = false;
+        _exception = null;
     }
 }

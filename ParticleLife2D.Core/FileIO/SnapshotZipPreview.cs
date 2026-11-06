@@ -18,24 +18,31 @@ public class SnapshotZipPreview
         public FileIOError? Error { get; set; }
     }
 
-    private class MemoryCacheItem
+    private record MemoryCacheItem
     {
-        public required DateTime LastWriteTime { get; set; }
-        public required ManifestJson? Manifest { get; set; }
+        public required DateTime LastWriteTime { get; init; }
+        public required ManifestJson? Manifest { get; init; }
+        public required FileIOError? Error { get; init; }
     }
 
     private readonly SnapshotZipFileTool _snapshotZipFileTool;
     private readonly IMemoryCache _memoryCache;
     private readonly HashSet<FileIOErrorCode> _negativeCachingErrors;
 
-    private TaskWrapper<RequestItem> _loadingTaskWrapper;
+    private TaskWrapper<RequestItem> _previewTaskWrapper;
     private ManifestJson? _preview;
     private FileIOError? _error;
     private RequestItem? _pendingRequest;
     private int _latestRequestId;
+    private int _handlingRequestId;
 
     public ManifestJson? Preview => _preview;
     public FileIOError? Error => _error;
+
+    /// <summary>
+    /// This property can be used to trace the latest completed work.
+    /// </summary>
+    public int LatestUpdatedId { get; private set; }
 
     public SnapshotZipPreview(SnapshotZipFileTool snapshotZipFileTool, IMemoryCache memoryCache)
     {
@@ -45,20 +52,25 @@ public class SnapshotZipPreview
         _negativeCachingErrors = [
             FileIOErrorCode.CsvError,
             FileIOErrorCode.JsonError,
-            FileIOErrorCode.InvalidDataError,
+            FileIOErrorCode.ZipError,
             FileIOErrorCode.NotSupportedError,
             FileIOErrorCode.UnauthorizedAccessError
         ];
 
-        _loadingTaskWrapper = new TaskWrapper<RequestItem>();
+        _previewTaskWrapper = new TaskWrapper<RequestItem>();
         _preview = null;
         _error = null;
         _pendingRequest = null;
         _latestRequestId = 0;
+        _handlingRequestId = 0;
+        LatestUpdatedId = 0;
     }
 
     public void RequestPreview(string filepath)
     {
+        // Always increase _latestRequestId
+        _latestRequestId++;
+
         if (string.IsNullOrWhiteSpace(filepath))
         {
             HandleInvalidRequest();
@@ -78,10 +90,10 @@ public class SnapshotZipPreview
             // Check if LastWriteTime is matched
             if (cacheItem!.LastWriteTime == fileInfo.LastWriteTimeUtc)
             {
-                _latestRequestId++;
+                LatestUpdatedId = _latestRequestId;
                 _pendingRequest = null;
                 _preview = cacheItem.Manifest;
-                _error = null;
+                _error = cacheItem.Error;
                 return;
             }
             else
@@ -92,7 +104,6 @@ public class SnapshotZipPreview
         }
 
         // Request loading the preview if it is not in the cache
-        _latestRequestId++;
         _pendingRequest = new RequestItem()
         {
             RequestId = _latestRequestId,
@@ -106,10 +117,12 @@ public class SnapshotZipPreview
     public bool Update()
     {
         // Begins a new task when _loadingManifestTask is on standby and there is a newer task id.
-        if (_loadingTaskWrapper.IsNextTaskAvailable && _pendingRequest is not null)
+        if (_previewTaskWrapper.IsNextTaskAvailable && _pendingRequest is not null)
         {
             RequestItem request = _pendingRequest;
-            _loadingTaskWrapper.Begin(async (token) =>
+            _handlingRequestId = request.RequestId;
+
+            _previewTaskWrapper.Begin(async (token) =>
             {
                 var manifestResult = await _snapshotZipFileTool.ExtractManifestAsync(request.RequestFilepath);
 
@@ -131,14 +144,16 @@ public class SnapshotZipPreview
         }
 
         // Access the result of the task after the task was just completed
-        if (_loadingTaskWrapper.Update())
+        if (_previewTaskWrapper.Update())
         {
-            if (_loadingTaskWrapper.IsTaskCompletedSuccessfully)
+            if (_previewTaskWrapper.IsTaskCompletedSuccessfully)
             {
-                RequestItem request = _loadingTaskWrapper.Result;
+                RequestItem request = _previewTaskWrapper.Result;
 
                 if (request.RequestId == _latestRequestId)
                 {
+                    LatestUpdatedId = request.RequestId;
+
                     // The fields can only be overriden if the task's request id matches _latestRequestId.
                     _preview = request.Manifest;
                     _error = request.Error;
@@ -154,7 +169,8 @@ public class SnapshotZipPreview
                         MemoryCacheItem item = new()
                         {
                             LastWriteTime = request.LastWriteTime,
-                            Manifest = request.Manifest
+                            Manifest = request.Manifest,
+                            Error = request.Error
                         };
 
                         MemoryCacheEntryOptions options = new()
@@ -167,18 +183,36 @@ public class SnapshotZipPreview
                     }
                 }
             }
+            else if (_previewTaskWrapper.IsTaskFaulted && _handlingRequestId == _latestRequestId)
+            {
+                LatestUpdatedId = _handlingRequestId;
+                _preview = null;
+                _error = new FileIOError(
+                    FileIOErrorCode.AsyncTaskFaulted,
+                    $"The preview work is faulted:\n{_previewTaskWrapper.Exception?.Message ?? "<no message>"}");
+            }
+            else if (_previewTaskWrapper.IsTaskCanceled && _handlingRequestId == _latestRequestId)
+            {
+                LatestUpdatedId = _handlingRequestId;
+                _preview = null;
+                _error = new FileIOError(
+                    FileIOErrorCode.AsyncTaskCanceled,
+                    "The preview work is canceled.");
+            }
 
-            _loadingTaskWrapper.ClearResult();
+            _previewTaskWrapper.ClearResult();
             return true;
         }
 
         return false;
     }
 
+    /// <summary>
+    /// The invalid request is also considered a request that returning an null preview.
+    /// </summary>
     private void HandleInvalidRequest()
     {
         // The invalid request is also considered a request that returning an null preview.
-        _latestRequestId++;
         _pendingRequest = null;
         _preview = null;
         _error = new FileIOError(FileIOErrorCode.GenericError, "Invalid request for snapshot preview.");

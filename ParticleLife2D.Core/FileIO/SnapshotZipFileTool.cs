@@ -34,7 +34,7 @@ public class SnapshotZipFileTool
             if (manifestResult is null)
             {
                 return FileIOResult<ManifestJson?>.Failure(new FileIOError(
-                    FileIOErrorCode.FileNotFoundError,
+                    FileIOErrorCode.ZipEntryNotFoundError,
                     $"The file \"{ManifestFilename}\" is not found in the zip file.",
                     filepath: zipFilepath,
                     entryName: ManifestFilename));
@@ -57,7 +57,7 @@ public class SnapshotZipFileTool
         {
             Debug.WriteLine(ex);
             return FileIOResult<ManifestJson?>.Failure(new FileIOError(
-                FileIOErrorCode.InvalidDataError, ex.Message, filepath: zipFilepath));
+                FileIOErrorCode.ZipError, ex.Message, filepath: zipFilepath));
         }
         catch (NotSupportedException ex)
         {
@@ -91,7 +91,7 @@ public class SnapshotZipFileTool
             if (manifestResult is null)
             {
                 return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
-                    FileIOErrorCode.FileNotFoundError,
+                    FileIOErrorCode.ZipEntryNotFoundError,
                     $"The file \"{ManifestFilename}\" is not found in the zip file.",
                     filepath: filepath,
                     entryName: ManifestFilename));
@@ -124,7 +124,7 @@ public class SnapshotZipFileTool
                 if (ruleParameterResult is null)
                 {
                     return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
-                        FileIOErrorCode.FileNotFoundError,
+                        FileIOErrorCode.ZipEntryNotFoundError,
                         $"The file \"{containedFilename.RuleParameter}\" is not found in the zip file.",
                         filepath: filepath,
                         entryName: containedFilename.RuleParameter));
@@ -146,7 +146,7 @@ public class SnapshotZipFileTool
                 if (simulationSettingResult is null)
                 {
                     return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
-                        FileIOErrorCode.FileNotFoundError,
+                        FileIOErrorCode.ZipEntryNotFoundError,
                         $"The file \"{containedFilename.SimulationSetting}\" is not found in the zip file.",
                         filepath: filepath,
                         entryName: containedFilename.SimulationSetting));
@@ -168,7 +168,7 @@ public class SnapshotZipFileTool
                 if (particleSnapshotResult is null)
                 {
                     return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
-                        FileIOErrorCode.FileNotFoundError,
+                        FileIOErrorCode.ZipEntryNotFoundError,
                         $"The file \"{containedFilename.ParticleSnapshot}\" is not found in the zip file.",
                         filepath: filepath,
                         entryName: containedFilename.ParticleSnapshot));
@@ -200,7 +200,7 @@ public class SnapshotZipFileTool
         {
             Debug.WriteLine(ex);
             return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
-                FileIOErrorCode.InvalidDataError, ex.Message, filepath: filepath));
+                FileIOErrorCode.ZipError, ex.Message, filepath: filepath));
         }
         catch (NotSupportedException ex)
         {
@@ -299,10 +299,7 @@ public class SnapshotZipFileTool
                 }
             }
 
-            /*
-             * Move the file from temp path to target path if writeSuccessfully.
-             * Otherwise delete it.
-             */
+            // Move the file from temp path to target path if writeSuccessfully. Otherwise delete it.
             FileInfo fileInfo = new(tempFilepath);
 
             if (!writeSuccessfully)
@@ -325,7 +322,7 @@ public class SnapshotZipFileTool
         {
             Debug.WriteLine(ex);
             return FileIOResult.Failure(new FileIOError(
-                FileIOErrorCode.InvalidDataError, ex.Message, filepath: filepath));
+                FileIOErrorCode.ZipError, ex.Message, filepath: filepath));
         }
         catch (NotSupportedException ex)
         {

@@ -22,9 +22,15 @@ public class SnapshotZipLister
     private FileIOError? _error;
     private RequestItem? _pendingRequest;
     private int _latestRequestId;
+    private int _handlingRequestId;
 
     public IReadOnlyList<SnapshotZipFileInfo> FileInfos => _fileInfos;
     public FileIOError? Error => _error;
+
+    /// <summary>
+    /// This property can be used to trace the latest completed work.
+    /// </summary>
+    public int LatestUpdatedId { get; private set; }
 
     public SnapshotZipLister()
     {
@@ -33,17 +39,21 @@ public class SnapshotZipLister
         _error = null;
         _pendingRequest = null;
         _latestRequestId = 0;
+        _handlingRequestId = 0;
+        LatestUpdatedId = 0;
     }
 
     public void RequestListingFiles(string directoryPath)
     {
+        // Always increase _latestRequestId
+        _latestRequestId++;
+
         if (string.IsNullOrWhiteSpace(directoryPath))
         {
             HandleInvalidRequest();
             return;
         }
 
-        _latestRequestId++;
         _pendingRequest = new RequestItem()
         {
             RequestId = _latestRequestId,
@@ -59,6 +69,8 @@ public class SnapshotZipLister
         if (_listingTaskWrapper.IsNextTaskAvailable && _pendingRequest is not null)
         {
             RequestItem request = _pendingRequest;
+            _handlingRequestId = request.RequestId;
+
             _listingTaskWrapper.Begin((token) =>
             {
                 try
@@ -88,7 +100,10 @@ public class SnapshotZipLister
                 {
                     Debug.WriteLine(ex);
                     request.FileInfos = null;
-                    request.Error = new FileIOError(FileIOErrorCode.DirectoryNotFoundError, ex.Message);
+                    request.Error = new FileIOError(
+                        FileIOErrorCode.DirectoryNotFoundError,
+                        ex.Message,
+                        filepath: request.RequestDirectoryPath);
                     return request;
                 }
                 catch (Exception ex)
@@ -112,10 +127,28 @@ public class SnapshotZipLister
 
                 if (request.RequestId == _latestRequestId)
                 {
+                    LatestUpdatedId = request.RequestId;
+
                     // The fields can only be overriden if the task's request id matches _latestRequestId.
                     _fileInfos = request.FileInfos ?? [];
                     _error = request.Error;
                 }
+            }
+            else if (_listingTaskWrapper.IsTaskFaulted && _handlingRequestId == _latestRequestId)
+            {
+                LatestUpdatedId = _handlingRequestId;
+                _fileInfos = [];
+                _error = new FileIOError(
+                    FileIOErrorCode.AsyncTaskFaulted,
+                    $"The listing work is faulted:\n{_listingTaskWrapper.Exception?.Message ?? "<no message>"}");
+            }
+            else if (_listingTaskWrapper.IsTaskCanceled && _handlingRequestId == _latestRequestId)
+            {
+                LatestUpdatedId = _handlingRequestId;
+                _fileInfos = [];
+                _error = new FileIOError(
+                    FileIOErrorCode.AsyncTaskCanceled,
+                    "The listing work is canceled.");
             }
 
             _listingTaskWrapper.ClearResult();
@@ -125,10 +158,12 @@ public class SnapshotZipLister
         return false;
     }
 
+    /// <summary>
+    /// The invalid request is also considered a request that returning an null preview.
+    /// </summary>
     private void HandleInvalidRequest()
     {
         // The invalid request is also considered a request that returning an null preview.
-        _latestRequestId++;
         _pendingRequest = null;
         _fileInfos = [];
         _error = new FileIOError(FileIOErrorCode.GenericError, "Invalid request for listing snapshot file infos.");

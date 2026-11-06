@@ -2,7 +2,9 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Unicode;
 using System.Threading.Tasks;
 
 namespace ParticleLife2D.Core.FileIO;
@@ -16,7 +18,8 @@ public class JsonFileTool
     };
     private readonly JsonSerializerOptions _serializeOptions = new()
     {
-        WriteIndented = true
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
     };
 
     public async Task<FileIOResult<T?>> LoadAsync<T>(string filepath) where T : class
@@ -97,12 +100,6 @@ public class JsonFileTool
             using FileStream fileStream = new(filepath, FileMode.Create, FileAccess.Write, FileShare.Read);
             await JsonSerializer.SerializeAsync(fileStream, fileObject, _serializeOptions);
             return FileIOResult.Success();
-        }
-        catch (FileNotFoundException ex)
-        {
-            Debug.WriteLine(ex);
-            return FileIOResult.Failure(new FileIOError(
-                FileIOErrorCode.FileNotFoundError, ex.Message, filepath: filepath));
         }
         catch (NotSupportedException ex)
         {

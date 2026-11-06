@@ -7,13 +7,16 @@ namespace ParticleLife2D.Core.FileIO.Results;
 public enum FileIOErrorCode
 {
     GenericError,
+    AsyncTaskCanceled,
+    AsyncTaskFaulted,
     CsvError,
     DirectoryNotFoundError,
     FileNotFoundError,
-    InvalidDataError,
+    ZipError,
     JsonError,
     NotSupportedError,
-    UnauthorizedAccessError
+    UnauthorizedAccessError,
+    ZipEntryNotFoundError
 }
 
 public record FileIOError
@@ -87,6 +90,9 @@ public sealed record FileIOCsvError : FileIOError
     /// <summary>The header name of current field.</summary>
     public string? FieldHeader { get; }
 
+    /// <inheritdoc cref="CsvRecordError.RawRecord"/>
+    public string? RawRecord { get; }
+
     public FileIOCsvError(
         string message,
         string? filepath = null,
@@ -94,13 +100,15 @@ public sealed record FileIOCsvError : FileIOError
         int? fieldIndex = null,
         long? lineNumber = null,
         long? recordNumber = null,
-        string? fieldHeader = null)
+        string? fieldHeader = null,
+        string? rawRecord = null)
         : base(FileIOErrorCode.CsvError, message, filepath: filepath, entryName: entryName)
     {
         LineNumber = lineNumber;
         RecordNumber = recordNumber;
         FieldIndex = fieldIndex;
         FieldHeader = fieldHeader;
+        RawRecord = rawRecord;
     }
 
     /// <summary>
@@ -109,7 +117,8 @@ public sealed record FileIOCsvError : FileIOError
     public static FileIOCsvError Create(CsvFormatException exception,
                                         string message,
                                         string? filepath = null,
-                                        string? entryName = null)
+                                        string? entryName = null,
+                                        string? rawRecord = null)
     {
         ArgumentNullException.ThrowIfNull(exception);
 
@@ -120,6 +129,7 @@ public sealed record FileIOCsvError : FileIOError
             fieldIndex: exception.FieldIndex > -1 ? exception.FieldIndex : null,
             lineNumber: exception.LineNumber > 0 ? exception.LineNumber : null,
             recordNumber: exception.RecordNumber > 0 ? exception.RecordNumber : null,
-            fieldHeader: exception.Member);
+            fieldHeader: exception.Member,
+            rawRecord: rawRecord);
     }
 }

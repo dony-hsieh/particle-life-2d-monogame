@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace ParticleLife2D.Core.FileIO;
@@ -26,20 +27,33 @@ public class CsvFileTool
     private readonly CsvReaderOptions _csvReaderOptions = new()
     {
         HasHeader = true,
-        TrackLineNumbers = true
+        TrackLineNumbers = true,
+        Separator = ',',
+        Encoding = Encoding.UTF8
     };
     private readonly CsvWriterOptions _csvWriterOptions = new()
     {
-        HasHeader = true
+        HasHeader = true,
+        Separator = ','
     };
 
     public async Task<FileIOResult<List<T>?>> LoadAsync<T>(string filepath) where T : class
     {
+        // Sets a callback to get raw record string which is from CsvRecordError
+        string? rawRecord = null;
+        CsvReaderOptions innerOptions = _csvReaderOptions with
+        {
+            OnRecordError = (error) =>
+            {
+                rawRecord = error.RawRecord;
+                return false;  // Returns false to throw exception
+            }
+        };
+
         try
         {
             using StreamReader reader = new(filepath, _streamReaderOptions);
-            using CsvReader csv = CsvReader.Create(reader, _csvReaderOptions);
-
+            using CsvReader csv = CsvReader.Create(reader, innerOptions);
             return FileIOResult<List<T>?>.Success(await csv.GetRecordsAsync<T>().ToListAsync());
         }
         catch (FileNotFoundException ex)
@@ -63,7 +77,8 @@ public class CsvFileTool
                 Debug.WriteLine(ex.InnerException);
             }
 
-            return FileIOResult<List<T>?>.Failure(FileIOCsvError.Create(ex, ex.Message, filepath: filepath));
+            return FileIOResult<List<T>?>.Failure(FileIOCsvError.Create(
+                ex, ex.Message, filepath: filepath, rawRecord: rawRecord));
         }
         catch (Exception ex)
         {
@@ -75,10 +90,21 @@ public class CsvFileTool
 
     public async Task<FileIOResult<List<T>?>> LoadAsync<T>(Stream stream) where T : class
     {
+        // Sets a callback to get raw record string which is from CsvRecordError
+        string? rawRecord = null;
+        CsvReaderOptions innerOptions = _csvReaderOptions with
+        {
+            OnRecordError = (error) =>
+            {
+                rawRecord = error.RawRecord;
+                return false;  // Returns false to throw exception
+            }
+        };
+
         try
         {
             using StreamReader reader = new(stream);
-            using CsvReader csv = CsvReader.Create(reader, _csvReaderOptions);
+            using CsvReader csv = CsvReader.Create(reader, innerOptions);
             return FileIOResult<List<T>?>.Success(await csv.GetRecordsAsync<T>().ToListAsync());
         }
         catch (CsvFormatException ex)
@@ -90,7 +116,7 @@ public class CsvFileTool
                 Debug.WriteLine(ex.InnerException);
             }
 
-            return FileIOResult<List<T>?>.Failure(FileIOCsvError.Create(ex, ex.Message));
+            return FileIOResult<List<T>?>.Failure(FileIOCsvError.Create(ex, ex.Message, rawRecord: rawRecord));
         }
         catch (Exception ex)
         {
@@ -107,7 +133,6 @@ public class CsvFileTool
             using StreamWriter writer = new(filepath, _streamWriterOptions);
             using CsvWriter csv = CsvWriter.Create(writer, _csvWriterOptions);
             await csv.WriteRecordsAsync(objects);
-
             return FileIOResult.Success();
         }
         catch (CsvFormatException ex)
