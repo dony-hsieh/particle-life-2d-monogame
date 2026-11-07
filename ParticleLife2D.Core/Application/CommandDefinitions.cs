@@ -20,3 +20,16 @@ public sealed record ChangeCameraSettingsCommand(
 
 // Mouse tool
 public sealed record ParticleTypeNumberChangedCommand : ICommand;
+
+// File IO
+public sealed record SaveSnapshotZipCommand(
+    string SnapshotName,
+    string SnapshotDescription,
+    bool ContainsRuleParameter,
+    bool ContainsSimulationSetting,
+    bool ContainsParticleSnapshot) : ICommand;
+public sealed record LoadSnapshotZipCommand(string Filepath) : ICommand;
+public sealed record LoadSnapshotPreviewCommand(string Filepath) : ICommand;
+public sealed record ListSnapshotFileInfosCommand : ICommand;
+public sealed record SnapshotZipLoaderModalClosed : ICommand;
+public sealed record SnapshotZipSaverModalClosed : ICommand;

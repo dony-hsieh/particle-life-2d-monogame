@@ -6,13 +6,18 @@ using Microsoft.Xna.Framework.Graphics;
 using ParticleLife2D.Core.Application.Gui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using ParticleLife2D.Core.Application.Gui.Views;
+using ParticleLife2D.Core.Application.SnapshotTools;
+using ParticleLife2D.Core.Application.SnapshotTools.Results;
 using ParticleLife2D.Core.Command;
+using ParticleLife2D.Core.FileIO;
+using ParticleLife2D.Core.FileIO.FileModels;
 using ParticleLife2D.Core.MonoGameCore;
 using ParticleLife2D.Core.MonoGameCore.Gui;
 using ParticleLife2D.Core.MouseTools;
 using ParticleLife2D.Core.Simulation;
 using ParticleLife2D.Core.Simulation.Types;
 using System;
+using System.IO;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application;
@@ -41,6 +46,11 @@ public class App : GameCore
     private Camera2D _camera;
     private WorldCursor _worldCursor;
     private MouseToolInvoker _mouseToolInvoker;
+    private SnapshotZipPreview _snapshotZipPreview;
+    private SnapshotZipLister _snapshotZipLister;
+    private SnapshotZipLoader _snapshotZipLoader;
+    private SnapshotZipSaver _snapshotZipSaver;
+    private SnapshotIOState _snapshotIOState;
 
     // Gui objects
     private ControlWindowView _controlWindowView;
@@ -55,6 +65,12 @@ public class App : GameCore
 
     private void ConfigureServices(IServiceCollection services)
     {
+        // Memory cache (Singleton)
+        services.AddMemoryCache(options =>
+        {
+            options.SizeLimit = 64;
+        });
+
         services.AddSingleton(GraphicsDevice);
 
         // App command handler
@@ -107,8 +123,29 @@ public class App : GameCore
         services.AddSingleton<IAppState, AppState>(
             provider => provider.GetRequiredService<AppState>());
 
+        // World cursor
+        services.AddSingleton<WorldCursor>();
+
+        // Mouse tool invoker
+        services.AddSingleton<MouseToolInvoker>();
+
+        // File IO
+        services.AddTransient<CsvFileTool>();
+        services.AddTransient<JsonFileTool>();
+        services.AddTransient<SnapshotZipFileTool>();
+        services.AddSingleton<SnapshotZipPreview>();
+        services.AddSingleton<SnapshotZipLister>();
+        services.AddSingleton<SnapshotZipLoader>();
+        services.AddSingleton<SnapshotZipSaver>();
+
+        // Snapshot IO state
+        services.AddSingleton<SnapshotIOState>();
+        services.AddSingleton<ISnapshotIOState, SnapshotIOState>(
+            provider => provider.GetRequiredService<SnapshotIOState>());
+
         services.AddTransient<ColorScaleMappingFactory>();
         services.AddTransient<ParticleTypePopupPickerViewFactory>();
+        services.AddTransient<SnapshotZipIOViewFactory>();
 
         // Gui presenters
         services.AddTransient<ControlWindowPresenter>();
@@ -129,12 +166,6 @@ public class App : GameCore
         services.AddTransient<MaxRadiusTableView>();
         services.AddTransient<DensityWeightTableView>();
         services.AddTransient<MouseToolView>();
-
-        // World cursor
-        services.AddSingleton<WorldCursor>();
-
-        // Mouse tool invoker
-        services.AddSingleton<MouseToolInvoker>();
     }
 
     private void ConfigureCommandActions()
@@ -168,6 +199,22 @@ public class App : GameCore
 
         _commandHandler.AddCommandAction<ParticleTypeNumberChangedCommand>(
             command => _particleTypeNumberChangedFlag = true);
+
+        _commandHandler.AddCommandAction<LoadSnapshotZipCommand>(LoadSnapshotZip);
+
+        _commandHandler.AddCommandAction<SaveSnapshotZipCommand>(SaveSnapshotZip);
+
+        _commandHandler.AddCommandAction<ListSnapshotFileInfosCommand>(
+            command => _snapshotZipLister.RequestListingFiles(_appState.AppDataPaths.SnapshotDirectory));
+
+        _commandHandler.AddCommandAction<LoadSnapshotPreviewCommand>(
+            command => _snapshotZipPreview.RequestPreview(command.Filepath));
+
+        _commandHandler.AddCommandAction<SnapshotZipLoaderModalClosed>(
+            command => _snapshotIOState.ResetLoadingWorkState());
+
+        _commandHandler.AddCommandAction<SnapshotZipSaverModalClosed>(
+            command => _snapshotIOState.ResetSavingWorkState());
     }
 
     protected override void Initialize()
@@ -187,7 +234,6 @@ public class App : GameCore
         _fpsOverlay = _serviceProvider.GetRequiredService<FpsOverlay>();
         _fpsOverlay.Position = new Vector2(0, 0);
         _fpsOverlay.Color = Color.White;
-        Vector2 fpsSize = _fpsOverlay.GetMeasuringSize(_defaultFont);
 
         // Initialize Camera2D
         _camera = _serviceProvider.GetRequiredService<Camera2D>();
@@ -209,6 +255,15 @@ public class App : GameCore
 
         // Initialize MouseToolInvoker
         _mouseToolInvoker = _serviceProvider.GetRequiredService<MouseToolInvoker>();
+
+        // FIle IO
+        _snapshotZipPreview = _serviceProvider.GetRequiredService<SnapshotZipPreview>();
+        _snapshotZipLister = _serviceProvider.GetRequiredService<SnapshotZipLister>();
+        _snapshotZipLoader = _serviceProvider.GetRequiredService<SnapshotZipLoader>();
+        _snapshotZipSaver = _serviceProvider.GetRequiredService<SnapshotZipSaver>();
+
+        // Snapshot IO state
+        _snapshotIOState = _serviceProvider.GetRequiredService<SnapshotIOState>();
 
         // Initialize control window
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
@@ -234,6 +289,18 @@ public class App : GameCore
 
         // Handle commands that were dispatched from last frame
         _commandHandler.HandleCommands();
+
+        // Check the status of FileIO works
+        _snapshotZipLister.Update();
+        _snapshotZipPreview.Update();
+        if (_snapshotZipLoader.Update())
+        {
+            OnSnapshotZipLoaded();
+        }
+        if (_snapshotZipSaver.Update())
+        {
+            OnSnapshotZipSaved();
+        }
 
         // Update camera
         _camera.Update(gameTime, Input.Mouse);
@@ -344,5 +411,113 @@ public class App : GameCore
             ShapeBatch.FillLine(
                 new Vector2(x, 0), new Vector2(x, yGridSize), _partitioningGridPathRadius, _partitioningGridColor);
         }
+    }
+
+    private void LoadSnapshotZip(LoadSnapshotZipCommand command)
+    {
+        if (_snapshotZipLoader.CanLoadNextSnapshot)
+        {
+            if (_snapshotZipLoader.RequestLoading(command.Filepath))
+            {
+                _snapshotIOState.ResetLoadingWorkState(SnapshotIOWorkStatus.Running);
+            }
+        }
+    }
+
+    private void SaveSnapshotZip(SaveSnapshotZipCommand command)
+    {
+        if (_snapshotZipSaver.CanSaveNextSnapshot)
+        {
+            SnapshotModelConverter converter = new();
+            ManifestJson manifest = new()
+            {
+                Version = "1",
+                Name = command.SnapshotName,
+                Description = command.SnapshotDescription,
+                ContainedFilename = new ContainedFilenameJson()
+                {
+                    RuleParameter = command.ContainsRuleParameter ? "RuleParameter.json" : null,
+                    SimulationSetting = command.ContainsSimulationSetting ? "SimulationSetting.json" : null,
+                    ParticleSnapshot = command.ContainsParticleSnapshot ? "ParticleSnapshot.csv" : null
+                }
+            };
+            SnapshotZip snapshot = converter.ToSnapshotZip(_space, manifest);
+
+            // Ensure the snapshot directory exists
+            Directory.CreateDirectory(_appState.AppDataPaths.SnapshotDirectory);
+
+            string filepath = Path.Combine(_appState.AppDataPaths.SnapshotDirectory, manifest.Name + ".zip");
+            if (_snapshotZipSaver.RequestSaving(snapshot, filepath))
+            {
+                _snapshotIOState.ResetSavingWorkState(SnapshotIOWorkStatus.Running);
+            }
+        }
+    }
+
+    private void OnSnapshotZipLoaded()
+    {
+        if (!_snapshotZipLoader.TryConsumeResult(out var result))
+        {
+            return;
+        }
+
+        if (!result.IsSuccess)
+        {
+            _snapshotIOState.LoadingWorkStatus = SnapshotIOWorkStatus.Failed;
+            _snapshotIOState.LoadingError = result.Error;
+            _snapshotIOState.ValidationErrors = null;
+            return;
+        }
+        _snapshotIOState.LoadingError = null;
+
+        SnapshotZip snapshotZip = result.Value!;
+        SnapshotValidator validator = new();
+        SnapshotModelConverter converter = new();
+
+        /*
+         * Assign fixed value bounds to AttractionFactors and DensityWeights rule tables.
+         * Their value bounds are not allowed to be modified by user.
+         */
+        snapshotZip.RuleParameter?.AttractionFactors.LowerBound = -1.0f;
+        snapshotZip.RuleParameter?.AttractionFactors.UpperBound = 1.0f;
+        snapshotZip.RuleParameter?.DensityWeights.LowerBound = 0.0f;
+        snapshotZip.RuleParameter?.DensityWeights.UpperBound = 1.0f;
+
+        // Validate SnapshotZip
+        SnapshotValidationResult vdResult = validator.Validate(snapshotZip);
+        if (!vdResult.IsValid)
+        {
+            _snapshotIOState.LoadingWorkStatus = SnapshotIOWorkStatus.Failed;
+            _snapshotIOState.ValidationErrors = vdResult.Errors;
+            return;
+        }
+        else
+        {
+            _snapshotIOState.LoadingWorkStatus = SnapshotIOWorkStatus.Succeeded;
+            _snapshotIOState.ValidationErrors = null;
+        }
+
+        // Apply to simulation
+        SimSnapshot simSnapshot = converter.ToSimSnapshot(snapshotZip);
+        _space.ApplySnapshot(simSnapshot);
+        _particleTypeNumberChangedFlag = true;  // !TODO: 可能需要重新設計檢查 MouseToolInvoker.TargetParticleType 的邏輯。 
+    }
+
+    private void OnSnapshotZipSaved()
+    {
+        if (!_snapshotZipSaver.TryConsumeResult(out var result))
+        {
+            return;
+        }
+
+        if (!result.IsSuccess)
+        {
+            _snapshotIOState.SavingWorkStatus = SnapshotIOWorkStatus.Failed;
+            _snapshotIOState.SavingError = result.Error;
+            return;
+        }
+
+        _snapshotIOState.SavingWorkStatus = SnapshotIOWorkStatus.Succeeded;
+        _snapshotIOState.SavingError = null;
     }
 }

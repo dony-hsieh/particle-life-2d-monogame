@@ -14,6 +14,8 @@ public class ControlWindowView : IGuiView
     private readonly MaxRadiusTableView _maxRadiusTableView;
     private readonly DensityWeightTableView _densityWeightTableView;
     private readonly MouseToolView _mouseToolView;
+    private readonly SnapshotZipLoaderView _snapshotZipLoaderView;
+    private readonly SnapshotZipSaverView _snapshotZipSaverView;
 
     private bool _fpsOverlayVisible;
     private bool _spaceBorderVisible;
@@ -33,7 +35,8 @@ public class ControlWindowView : IGuiView
                              MinRadiusTableView minRadiusTableView,
                              MaxRadiusTableView maxRadiusTableView,
                              DensityWeightTableView densityWeightTableView,
-                             MouseToolView mouseToolView)
+                             MouseToolView mouseToolView,
+                             SnapshotZipIOViewFactory snapshotZipIOViewFactory)
     {
         _presenter = presenter;
         _simulationSettingView = simulationSettingView;
@@ -43,6 +46,8 @@ public class ControlWindowView : IGuiView
         _maxRadiusTableView = maxRadiusTableView;
         _densityWeightTableView = densityWeightTableView;
         _mouseToolView = mouseToolView;
+        _snapshotZipLoaderView = snapshotZipIOViewFactory.CreateLoader("Load Snapshot##SnapshotZipLoader");
+        _snapshotZipSaverView = snapshotZipIOViewFactory.CreateSaver("Save Snapshot##SnapshotZipSaver");
 
         _attractionFactorTableView.SliderLabel = "Attraction Factor";
         _minRadiusTableView.SliderLabel = "Min. Interaction Radius";
@@ -62,6 +67,20 @@ public class ControlWindowView : IGuiView
         // Area of menu bar
         if (ImGui.BeginMenuBar())
         {
+            if (ImGui.BeginMenu("File"))
+            {
+                if (ImGui.MenuItem("Load Snapshot"))
+                {
+                    _snapshotZipLoaderView.RequestOpen();
+                }
+                if (ImGui.MenuItem("Save Snapshot"))
+                {
+                    _snapshotZipSaverView.RequestOpen();
+                }
+                ImGui.EndMenu();
+            }
+
+
             // Exit button
             NumVector2 buttonSize = new(45, 0);
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - buttonSize.X);
@@ -73,6 +92,10 @@ public class ControlWindowView : IGuiView
 
             ImGui.EndMenuBar();
         }
+
+        // SnapshotZip IO views
+        _snapshotZipLoaderView.Render();
+        _snapshotZipSaverView.Render();
 
         // Display settings
         if (ImGui.CollapsingHeader("Display Settings"))
