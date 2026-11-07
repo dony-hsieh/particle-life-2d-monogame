@@ -11,7 +11,6 @@ public class ParticleSettingPresenter
 {
     private readonly ISpaceState _space;
     private readonly ICommandSender _spaceCommandSender;
-    private readonly ICommandSender _appCommandSender;
 
     public int MaxParticleTypeNumber => 16;
     public int ParticleTypeNumber => _space.ParticleTypes.Count;
@@ -19,12 +18,10 @@ public class ParticleSettingPresenter
 
     public ParticleSettingPresenter(
         ISpaceState space,
-        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
-        [FromKeyedServices(CommandHandlerServiceKey.App)] ICommandSender appCommandSender)
+        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender)
     {
         _space = space;
         _spaceCommandSender = spaceCommandSender;
-        _appCommandSender = appCommandSender;
     }
 
     public void ChangeParticleNumber(int number)
@@ -59,7 +56,6 @@ public class ParticleSettingPresenter
     public void RemoveParticleType()
     {
         _spaceCommandSender.Send(new RemoveParticleTypeCommand());
-        _appCommandSender.Send(new ParticleTypeNumberChangedCommand());
     }
 
     public void GetParticleTypeColors(ref NumVector4[] container)

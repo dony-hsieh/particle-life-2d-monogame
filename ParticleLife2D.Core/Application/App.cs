@@ -55,9 +55,6 @@ public class App : GameCore
     // Gui objects
     private ControlWindowView _controlWindowView;
 
-    // Command flags
-    private bool _particleTypeNumberChangedFlag = false;
-
     public App() : base("Particle Life")
     {
         
@@ -197,9 +194,6 @@ public class App : GameCore
                 _camera.PanningSmoothness = command.PanningSmoothness;
             });
 
-        _commandHandler.AddCommandAction<ParticleTypeNumberChangedCommand>(
-            command => _particleTypeNumberChangedFlag = true);
-
         _commandHandler.AddCommandAction<LoadSnapshotZipCommand>(LoadSnapshotZip);
 
         _commandHandler.AddCommandAction<SaveSnapshotZipCommand>(SaveSnapshotZip);
@@ -321,21 +315,6 @@ public class App : GameCore
 
         // Update simulation
         _space.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
-
-        // Fix the TargetParticleType of mouse tool when the number of particle types were changed
-        if (_particleTypeNumberChangedFlag)
-        {
-            int maxParticleTypeId = _space.ParticleTypes.Count - 1;
-            if (_mouseToolInvoker.TargetParticleType > maxParticleTypeId)
-            {
-                _mouseToolInvoker.TargetParticleType = maxParticleTypeId;
-            }
-            if (_mouseToolInvoker.ParticleTypeBrushTool.FilterParticleType > maxParticleTypeId)
-            {
-                _mouseToolInvoker.ParticleTypeBrushTool.FilterParticleType = maxParticleTypeId;
-            }
-            _particleTypeNumberChangedFlag = false;
-        }
 
         base.Update(gameTime);
     }
@@ -499,8 +478,7 @@ public class App : GameCore
 
         // Apply to simulation
         SimSnapshot simSnapshot = converter.ToSimSnapshot(snapshotZip);
-        _space.ApplySnapshot(simSnapshot);
-        _particleTypeNumberChangedFlag = true;  // !TODO: 可能需要重新設計檢查 MouseToolInvoker.TargetParticleType 的邏輯。 
+        _space.ApplySnapshot(simSnapshot); 
     }
 
     private void OnSnapshotZipSaved()

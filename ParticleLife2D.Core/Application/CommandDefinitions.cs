@@ -18,9 +18,6 @@ public sealed record ChangeCameraSettingsCommand(
     float ZoomSmoothness,
     float PanningSmoothness) : ICommand;
 
-// Mouse tool
-public sealed record ParticleTypeNumberChangedCommand : ICommand;
-
 // File IO
 public sealed record SaveSnapshotZipCommand(
     string SnapshotName,

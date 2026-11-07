@@ -80,6 +80,17 @@ public class MouseToolInvoker
 
         if (_isToolApplicable && mouse.IsButtonPressing(MouseButton.Right))
         {
+            // Check if target particle type property is valid or out of range
+            int maxParticleTypeId = _space.ParticleTypes.Count - 1;
+            if (_targetParticleType > maxParticleTypeId)
+            {
+                _targetParticleType = maxParticleTypeId;
+            }
+            if (ParticleTypeBrushTool.FilterParticleType > maxParticleTypeId)
+            {
+                ParticleTypeBrushTool.FilterParticleType = maxParticleTypeId;
+            }
+
             _activeTool?.Apply(_effectRadius, _targetParticleType);
         }
     }

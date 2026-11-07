@@ -320,12 +320,12 @@ public class Space : ISpaceState
     private void UpdateAttractorPhysics()
     {
         // Query cells with circle range
-        bool sucess = _uniformGrid.GetCellsWithCircleRange(
+        bool success = _uniformGrid.GetCellsWithCircleRange(
             _particleAttractor.Position.X,
             _particleAttractor.Position.Y,
             _particleAttractor.MaxInteractionRadius,
             _extendedNeighboringCells);
-        if (!sucess) { return; }
+        if (!success) { return; }
 
         // Validation
         // When targetParticleType is -1, all types of particles are the target
