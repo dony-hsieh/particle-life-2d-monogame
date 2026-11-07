@@ -87,6 +87,24 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         }
     }
 
+    public void Fill(float[,] values)
+    {
+        if (values.GetLength(0) != _fieldCount || values.GetLength(1) != _fieldCount)
+        {
+            throw new ArgumentException(
+                "Both row and column length of values should be equal to FieldCount.",
+                nameof(values));
+        }
+
+        for (int row = 0; row < _fieldCount; row++)
+        {
+            for (int col = 0; col < _fieldCount; col++)
+            {
+                _values[row, col] = Math.Clamp(values[row, col], _lowerBound, _upperBound);
+            }
+        }
+    }
+
     public void SetValueBounds(float lowerBound, float upperBound)
     {
         if (lowerBound > upperBound)
@@ -165,17 +183,15 @@ public class RuleTableFloat : IReadOnlyRuleTableFloat
         return sum;
     }
 
-    public float[][] GetValueArray()
+    public float[,] GetValueMatrix()
     {
-        float[][] copyValues = new float[_fieldCount][];
+        float[,] copyValues = new float[_fieldCount, _fieldCount];
 
         for (int row = 0; row < _fieldCount; row++)
         {
-            copyValues[row] = new float[_fieldCount];
-
             for (int col = 0; col < _fieldCount; col++)
             {
-                copyValues[row][col] = _values[row, col];
+                copyValues[row, col] = _values[row, col];
             }
         }
 

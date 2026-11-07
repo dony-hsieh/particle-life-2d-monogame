@@ -110,6 +110,52 @@ public class Space : ISpaceState
         ConfigureCommandActions();
     }
 
+    public void ApplySnapshot(SimSnapshot snapshot)
+    {
+        bool particleTypeCollectionChanged = false;
+
+        if (snapshot.ContainsSimulationSetting
+            && snapshot.SimulationSetting is SimulationSetting simulationSetting)
+        {
+            _wrappedBoundary = simulationSetting.WrappedBoundary;
+            _timeStepFactor = simulationSetting.TimeStepFactor;
+            _repulsionFactor = simulationSetting.RepulsionFactor;
+            _velocityDecayRatio = simulationSetting.VelocityDecayRatio;
+        }
+
+        if (snapshot.ContainsRuleParameter
+            && snapshot.RuleParameter is RuleParameter ruleParameter)
+        {
+            _particleTypes = ruleParameter.ParticleTypes;
+            _attractionFactors = ruleParameter.AttractionFactors;
+            _minInteractionRadii = ruleParameter.MinInteractionRadii;
+            _maxInteractionRadii = ruleParameter.MaxInteractionRadii;
+            _densityWeights = ruleParameter.DensityWeights;
+            _minDensityThreshold = ruleParameter.MinDensityThreshold;
+            _maxDensityThreshold = ruleParameter.MaxDensityThreshold;
+
+            particleTypeCollectionChanged = true;
+        }
+
+        if (snapshot.ContainsParticleSnapshot
+            && snapshot.Particles is List<Particle> particles)
+        {
+            _particles = particles;
+        }
+
+        // Must check type id of every particle if _particleTypes is changed
+        if (particleTypeCollectionChanged)
+        {
+            foreach (Particle p in _particles)
+            {
+                if (p.TypeId < 0 || p.TypeId >= _particleTypes.Count)
+                {
+                    p.TypeId = Random.Shared.Next(_particleTypes.Count);
+                }
+            }
+        }
+    }
+
     public void Update(float dt)
     {
         // Handle commands that were dispatched from last frame
