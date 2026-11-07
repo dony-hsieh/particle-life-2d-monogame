@@ -6,10 +6,26 @@ namespace ParticleLife2D.Core.Application.Gui.Views;
 
 public class MouseToolView : IGuiView
 {
+    private readonly struct MouseToolInfo(MouseToolType type, string name)
+    {
+        public MouseToolType Type { get; } = type;
+        public string Name { get; } = name;
+    }
+
     private readonly MouseToolPresenter _presenter;
     private readonly ParticleTypePopupPickerView _targetParticleTypePickerView;
     private readonly ParticleTypePopupPickerView _filterParticleTypePickerView;
 
+    private readonly MouseToolInfo[] _mouseToolInfos = [
+        new MouseToolInfo(MouseToolType.None, "None"),
+        new MouseToolInfo(MouseToolType.ParticleAttractor, "Particle Attractor"),
+        new MouseToolInfo(MouseToolType.ParticleRepeller, "Particle Repeller"),
+        new MouseToolInfo(MouseToolType.ParticleTypeBrush, "Particle Type Brush"),
+        new MouseToolInfo(MouseToolType.ParticleBrush, "Particle Brush"),
+        new MouseToolInfo(MouseToolType.ParticleEraser, "Particle Eraser")
+    ];
+
+    private int _selectedToolNameIndex;
     private MouseToolType _activeToolType;
     private float _effectRadius;
 
@@ -27,6 +43,7 @@ public class MouseToolView : IGuiView
         _filterParticleTypePickerView = particleTypePopupPickerViewFactory.Create(
             "FilterParticleTypePicker", "Filter Particle Type", false);
 
+        _selectedToolNameIndex = 0;
         _activeToolType = MouseToolType.None;
     }
 
@@ -35,30 +52,35 @@ public class MouseToolView : IGuiView
         GetCurrentStates();
 
         // Mouse tool radio buttons
-        if (ImGui.RadioButton("Disabled", _activeToolType == MouseToolType.None))
+        if (ImGui.BeginCombo("Active Tool", _mouseToolInfos[_selectedToolNameIndex].Name))
         {
-            _presenter.ChangeActiveTool(MouseToolType.None);
+            bool isSelected;
+            for (int i = 0; i < _mouseToolInfos.Length; i++)
+            {
+                isSelected = _selectedToolNameIndex == i;
+
+                if (ImGui.Selectable(_mouseToolInfos[i].Name, isSelected))
+                {
+                    _selectedToolNameIndex = i;
+                    _presenter.ChangeActiveTool(_mouseToolInfos[i].Type);
+                }
+
+                if (isSelected)
+                {
+                    ImGui.SetItemDefaultFocus();
+                }
+            }
+
+            ImGui.EndCombo();
         }
-        if (ImGui.RadioButton("Particle Attractor", _activeToolType == MouseToolType.ParticleAttractor))
+
+        ImGui.BeginDisabled(_selectedToolNameIndex == 0);
+        if (ImGui.Button("Deactivate"))
         {
-            _presenter.ChangeActiveTool(MouseToolType.ParticleAttractor);
+            _selectedToolNameIndex = 0;
+            _presenter.ChangeActiveTool(_mouseToolInfos[0].Type);
         }
-        if (ImGui.RadioButton("Particle Repeller", _activeToolType == MouseToolType.ParticleRepeller))
-        {
-            _presenter.ChangeActiveTool(MouseToolType.ParticleRepeller);
-        }
-        if (ImGui.RadioButton("Particle Type Brush", _activeToolType == MouseToolType.ParticleTypeBrush))
-        {
-            _presenter.ChangeActiveTool(MouseToolType.ParticleTypeBrush);
-        }
-        if (ImGui.RadioButton("Particle Brush", _activeToolType == MouseToolType.ParticleBrush))
-        {
-            _presenter.ChangeActiveTool(MouseToolType.ParticleBrush);
-        }
-        if (ImGui.RadioButton("Particle Eraser", _activeToolType == MouseToolType.ParticleEraser))
-        {
-            _presenter.ChangeActiveTool(MouseToolType.ParticleEraser);
-        }
+        ImGui.EndDisabled();
         ImGui.Spacing();
 
         ImGui.SeparatorText("Tool Settings");
@@ -94,6 +116,10 @@ public class MouseToolView : IGuiView
             {
                 _presenter.EffectRadius = _effectRadius;
             }
+        }
+        else
+        {
+            ImGui.TextDisabled("None");
         }
 
         // Separate settings
