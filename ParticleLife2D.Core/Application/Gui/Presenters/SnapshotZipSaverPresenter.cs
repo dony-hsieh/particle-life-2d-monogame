@@ -11,33 +11,36 @@ public class SnapshotZipSaverPresenter
 {
     private readonly GraphicsDevice _graphicsDevice;
     private readonly ICommandSender _appCommandSender;
-    private readonly IAppState _appState;
+    private readonly IAppDataPaths _appDataPaths;
+    private readonly ISnapshotIOState _snapshotIOState;
 
     public char[] InvalidFileNameChars { get; }
 
     public int WindowWidth => _graphicsDevice.Viewport.Width;
     public int WindowHeight => _graphicsDevice.Viewport.Height;
 
-    public string SnapshotDirectoryPath => _appState.AppDataPaths.SnapshotDirectory;
+    public string SnapshotDirectoryPath => _appDataPaths.SnapshotDirectory;
 
-    public SnapshotIOWorkStatus SavingWorkStatus => _appState.SnapshotIOState.SavingWorkStatus;
+    public SnapshotIOWorkStatus SavingWorkStatus => _snapshotIOState.SavingWorkStatus;
     public bool IsSavingWorkCompleted
         => SavingWorkStatus == SnapshotIOWorkStatus.Succeeded || SavingWorkStatus == SnapshotIOWorkStatus.Failed;
 
     public SnapshotZipSaverPresenter(GraphicsDevice graphicsDevice,
                                      ICommandSender appCommandSender,
-                                     IAppState appState)
+                                     IAppDataPaths appDataPaths,
+                                     ISnapshotIOState snapshotIOState)
     {
         _graphicsDevice = graphicsDevice;
         _appCommandSender = appCommandSender;
-        _appState = appState;
+        _appDataPaths = appDataPaths;
+        _snapshotIOState = snapshotIOState;
 
         InvalidFileNameChars = Path.GetInvalidFileNameChars();
     }
 
     public ErrorRenderingInfo? GetSavingErrorInfo()
     {
-        if (_appState.SnapshotIOState.SavingError is not FileIOError savingError)
+        if (_snapshotIOState.SavingError is not FileIOError savingError)
         {
             return null;
         }

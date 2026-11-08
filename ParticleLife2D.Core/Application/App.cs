@@ -24,6 +24,7 @@ namespace ParticleLife2D.Core.Application;
 
 public class App : GameCore
 {
+    private AppDataPaths AppDataPaths { get; set; }
     private IServiceProvider _serviceProvider;
 
     // Drawing parameters
@@ -62,13 +63,17 @@ public class App : GameCore
 
     private void ConfigureServices(IServiceCollection services)
     {
+        // AppDataPaths
+        services.AddSingleton<IAppDataPaths>(AppDataPaths);
+
+        // GraphicsDevice
+        services.AddSingleton(GraphicsDevice);
+
         // Memory cache (Singleton)
         services.AddMemoryCache(options =>
         {
             options.SizeLimit = 64;
         });
-
-        services.AddSingleton(GraphicsDevice);
 
         // App command handler
         services.AddKeyedSingleton<CommandHandler>(CommandHandlerServiceKey.App);
@@ -88,21 +93,20 @@ public class App : GameCore
             CommandHandlerServiceKey.Space,
             (provider, key) => provider.GetRequiredKeyedService<CommandHandler>(key));
 
-        // TODO : Space 的 options 資料可以封裝到管理模擬參數或設定的類別中，並將該類別註冊為單例服務
-        services.AddSingleton(
-            provider =>
+        // Space
+        services.AddSingleton(provider =>
+        {
+            var options = new SpaceOptions()
             {
-                var options = new SpaceOptions()
-                {
-                    Width = 1920,
-                    Height = 1920,
-                    ParticleTypeNumber = 7,
-                    ParticleNumber = 8000,
-                    FixedSimulationTimeStep = 1.0f / 60.0f
-                };
-                var commandHandler = provider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerServiceKey.Space);
-                return new Space(options, commandHandler);
-            });
+                Width = 1920,
+                Height = 1920,
+                ParticleTypeNumber = 7,
+                ParticleNumber = 8000,
+                FixedSimulationTimeStep = 1.0f / 60.0f
+            };
+            var commandHandler = provider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerServiceKey.Space);
+            return new Space(options, commandHandler);
+        });
         services.AddSingleton<ISpaceState>(provider => provider.GetRequiredService<Space>());
 
         // FpsOverlay
@@ -114,11 +118,7 @@ public class App : GameCore
             minZoom: 0.1f,
             maxZoom: 10.0f,
             zoomSensitivity: 0.2f));
-
-        // AppState
-        services.AddSingleton<AppState>();
-        services.AddSingleton<IAppState, AppState>(
-            provider => provider.GetRequiredService<AppState>());
+        services.AddSingleton<ICamera2D>(provider => provider.GetRequiredService<Camera2D>());
 
         // World cursor
         services.AddSingleton<WorldCursor>();
@@ -134,6 +134,11 @@ public class App : GameCore
         services.AddSingleton<SnapshotZipLister>();
         services.AddSingleton<SnapshotZipLoader>();
         services.AddSingleton<SnapshotZipSaver>();
+
+        // AppState
+        services.AddSingleton<AppState>();
+        services.AddSingleton<IAppState, AppState>(
+            provider => provider.GetRequiredService<AppState>());
 
         // Snapshot IO state
         services.AddSingleton<SnapshotIOState>();
@@ -199,7 +204,7 @@ public class App : GameCore
         _commandHandler.AddCommandAction<SaveSnapshotZipCommand>(SaveSnapshotZip);
 
         _commandHandler.AddCommandAction<ListSnapshotFileInfosCommand>(
-            command => _snapshotZipLister.RequestListingFiles(_appState.AppDataPaths.SnapshotDirectory));
+            command => _snapshotZipLister.RequestListingFiles(AppDataPaths.SnapshotDirectory));
 
         _commandHandler.AddCommandAction<LoadSnapshotPreviewCommand>(
             command => _snapshotZipPreview.RequestPreview(command.Filepath));
@@ -215,6 +220,11 @@ public class App : GameCore
     {
         base.Initialize();
         /* Main initialization logics */
+
+        // Ensure to initialize AppDataPaths before ServiceProvider built
+        AppDataPaths = new AppDataPaths();
+        Directory.CreateDirectory(AppDataPaths.SnapshotDirectory);
+        Directory.CreateDirectory(AppDataPaths.LogDirectory);
 
         // Initialize service provider
         var services = new ServiceCollection();
@@ -238,12 +248,6 @@ public class App : GameCore
         _commandHandler = _serviceProvider.GetRequiredKeyedService<ICommandHandler>(CommandHandlerServiceKey.App);
         ConfigureCommandActions();
 
-        // Initialize AppState
-        _appState = _serviceProvider.GetRequiredService<AppState>();
-        _appState.FpsOverlayVisible = true;
-        _appState.SpaceBorderVisible = false;
-        _appState.PartitioningGridVisible = false;
-
         // Initialize WorldCursor
         _worldCursor = _serviceProvider.GetRequiredService<WorldCursor>();
 
@@ -255,6 +259,9 @@ public class App : GameCore
         _snapshotZipLister = _serviceProvider.GetRequiredService<SnapshotZipLister>();
         _snapshotZipLoader = _serviceProvider.GetRequiredService<SnapshotZipLoader>();
         _snapshotZipSaver = _serviceProvider.GetRequiredService<SnapshotZipSaver>();
+
+        // Initialize AppState
+        _appState = _serviceProvider.GetRequiredService<AppState>();
 
         // Snapshot IO state
         _snapshotIOState = _serviceProvider.GetRequiredService<SnapshotIOState>();
@@ -423,9 +430,9 @@ public class App : GameCore
             SnapshotZip snapshot = converter.ToSnapshotZip(_space, manifest);
 
             // Ensure the snapshot directory exists
-            Directory.CreateDirectory(_appState.AppDataPaths.SnapshotDirectory);
+            Directory.CreateDirectory(AppDataPaths.SnapshotDirectory);
 
-            string filepath = Path.Combine(_appState.AppDataPaths.SnapshotDirectory, manifest.Name + ".zip");
+            string filepath = Path.Combine(AppDataPaths.SnapshotDirectory, manifest.Name + ".zip");
             if (_snapshotZipSaver.RequestSaving(snapshot, filepath))
             {
                 _snapshotIOState.ResetSavingWorkState(SnapshotIOWorkStatus.Running);

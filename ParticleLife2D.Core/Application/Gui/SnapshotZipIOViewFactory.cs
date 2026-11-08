@@ -10,29 +10,32 @@ public class SnapshotZipIOViewFactory
 {
     private readonly GraphicsDevice _graphicsDevice;
     private readonly ICommandSender _appCommandSender;
-    private readonly IAppState _appState;
+    private readonly IAppDataPaths _appDataPaths;
+    private readonly ISnapshotIOState _snapshotIOState;
 
     public SnapshotZipIOViewFactory(
-        GraphicsDevice graphicsDevice,
         [FromKeyedServices(CommandHandlerServiceKey.App)] ICommandSender appCommandSender,
-        IAppState appState)
+        GraphicsDevice graphicsDevice,
+        IAppDataPaths appDataPaths,
+        ISnapshotIOState snapshotIOState)
     {
         _graphicsDevice = graphicsDevice;
         _appCommandSender = appCommandSender;
-        _appState = appState;
+        _appDataPaths = appDataPaths;
+        _snapshotIOState = snapshotIOState;
     }
 
     public SnapshotZipLoaderView CreateLoader(string popupWindowId)
     {
         return new SnapshotZipLoaderView(
-            new SnapshotZipLoaderPresenter(_graphicsDevice, _appCommandSender, _appState),
+            new SnapshotZipLoaderPresenter(_graphicsDevice, _appCommandSender, _appDataPaths, _snapshotIOState),
             popupWindowId);
     }
 
     public SnapshotZipSaverView CreateSaver(string popupWindowId)
     {
         return new SnapshotZipSaverView(
-            new SnapshotZipSaverPresenter(_graphicsDevice, _appCommandSender, _appState),
+            new SnapshotZipSaverPresenter(_graphicsDevice, _appCommandSender, _appDataPaths, _snapshotIOState),
             popupWindowId);
     }
 }

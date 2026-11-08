@@ -5,7 +5,7 @@ using System;
 
 namespace ParticleLife2D.Core.MonoGameCore;
 
-public class Camera2D
+public class Camera2D : ICamera2D
 {
     private readonly GraphicsDevice _graphicsDevice;
 

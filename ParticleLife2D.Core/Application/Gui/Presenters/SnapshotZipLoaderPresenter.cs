@@ -12,43 +12,46 @@ public class SnapshotZipLoaderPresenter
 {
     private readonly GraphicsDevice _graphicsDevice;
     private readonly ICommandSender _appCommandSender;
-    private readonly IAppState _appState;
+    private readonly IAppDataPaths _appDataPaths;
+    private readonly ISnapshotIOState _snapshotIOState;
 
     public int WindowWidth => _graphicsDevice.Viewport.Width;
     public int WindowHeight => _graphicsDevice.Viewport.Height;
 
-    public string SnapshotDirectoryPath => _appState.AppDataPaths.SnapshotDirectory;
+    public string SnapshotDirectoryPath => _appDataPaths.SnapshotDirectory;
 
-    public IReadOnlyList<SnapshotZipFileInfo> SnapshotFileInfos => _appState.SnapshotIOState.FileInfos;
+    public IReadOnlyList<SnapshotZipFileInfo> SnapshotFileInfos => _snapshotIOState.FileInfos;
 
-    public string SnapshotNamePreview => _appState.SnapshotIOState.Preview?.Name ?? "";
-    public string SnapshotDescriptionPreview => _appState.SnapshotIOState.Preview?.Description ?? "";
+    public string SnapshotNamePreview => _snapshotIOState.Preview?.Name ?? "";
+    public string SnapshotDescriptionPreview => _snapshotIOState.Preview?.Description ?? "";
 
     public bool ContainingRuleParameterPreview
-        => !string.IsNullOrWhiteSpace(_appState.SnapshotIOState.Preview?.ContainedFilename.RuleParameter);
+        => !string.IsNullOrWhiteSpace(_snapshotIOState.Preview?.ContainedFilename.RuleParameter);
     public bool ContainingSimulationSettingPreview
-        => !string.IsNullOrWhiteSpace(_appState.SnapshotIOState.Preview?.ContainedFilename.SimulationSetting);
+        => !string.IsNullOrWhiteSpace(_snapshotIOState.Preview?.ContainedFilename.SimulationSetting);
     public bool ContainingParticleSnapshotPreview
-        => !string.IsNullOrWhiteSpace(_appState.SnapshotIOState.Preview?.ContainedFilename.ParticleSnapshot);
+        => !string.IsNullOrWhiteSpace(_snapshotIOState.Preview?.ContainedFilename.ParticleSnapshot);
 
-    public int ListingWorkUpdatedId => _appState.SnapshotIOState.ListingWorkUpdatedId;
-    public int PreviewWorkUpdatedId => _appState.SnapshotIOState.PreviewWorkUpdatedId;
-    public SnapshotIOWorkStatus LoadingWorkStatus => _appState.SnapshotIOState.LoadingWorkStatus;
+    public int ListingWorkUpdatedId => _snapshotIOState.ListingWorkUpdatedId;
+    public int PreviewWorkUpdatedId => _snapshotIOState.PreviewWorkUpdatedId;
+    public SnapshotIOWorkStatus LoadingWorkStatus => _snapshotIOState.LoadingWorkStatus;
     public bool IsLoadingWorkCompleted
         => LoadingWorkStatus == SnapshotIOWorkStatus.Succeeded || LoadingWorkStatus == SnapshotIOWorkStatus.Failed;
 
     public SnapshotZipLoaderPresenter(GraphicsDevice graphicsDevice,
                                       ICommandSender appCommandSender,
-                                      IAppState appState)
+                                      IAppDataPaths appDataPaths,
+                                      ISnapshotIOState snapshotIOState)
     {
         _graphicsDevice = graphicsDevice;
         _appCommandSender = appCommandSender;
-        _appState = appState;
+        _appDataPaths = appDataPaths;
+        _snapshotIOState = snapshotIOState;
     }
 
     public ErrorRenderingInfo? GetListingErrorInfo()
     {
-        if (_appState.SnapshotIOState.ListingError is not FileIOError listingError)
+        if (_snapshotIOState.ListingError is not FileIOError listingError)
         {
             return null;
         }
@@ -58,7 +61,7 @@ public class SnapshotZipLoaderPresenter
 
     public ErrorRenderingInfo? GetPreviewErrorInfo()
     {
-        if (_appState.SnapshotIOState.PreviewError is not FileIOError previewError)
+        if (_snapshotIOState.PreviewError is not FileIOError previewError)
         {
             return null;
         }
@@ -68,7 +71,7 @@ public class SnapshotZipLoaderPresenter
 
     public ErrorRenderingInfo? GetLoadingErrorInfo()
     {
-        if (_appState.SnapshotIOState.LoadingError is not FileIOError loadingError)
+        if (_snapshotIOState.LoadingError is not FileIOError loadingError)
         {
             return null;
         }
@@ -78,7 +81,7 @@ public class SnapshotZipLoaderPresenter
 
     public ErrorRenderingInfo[]? GetValidationErrorInfos()
     {
-        if (_appState.SnapshotIOState.ValidationErrors is not IReadOnlyList<SnapshotValidationError> validationErrors)
+        if (_snapshotIOState.ValidationErrors is not IReadOnlyList<SnapshotValidationError> validationErrors)
         {
             return null;
         }
