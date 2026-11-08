@@ -10,7 +10,7 @@ public abstract class RuleTablePresenterBase
 {
     protected ISpaceState Space { get; }
     protected ICommandSender SpaceCommandSender { get; }
-    protected ColorScaleMapping ColorScaleMapping { get; }
+    protected ColorMap ColorMap { get; }
     protected Func<ISpaceState, IReadOnlyRuleTableFloat> RuleTableSelector { get; }
     protected IReadOnlyRuleTableFloat RuleTable => RuleTableSelector.Invoke(Space);
 
@@ -25,12 +25,12 @@ public abstract class RuleTablePresenterBase
 
     protected RuleTablePresenterBase(ISpaceState space,
                                      ICommandSender spaceCommandSender,
-                                     ColorScaleMapping colorScaleMapping,
+                                     ColorMap colorMap,
                                      Func<ISpaceState, IReadOnlyRuleTableFloat> ruleTableSelector)
     {
         Space = space;
         SpaceCommandSender = spaceCommandSender;
-        ColorScaleMapping = colorScaleMapping;
+        ColorMap = colorMap;
         RuleTableSelector = ruleTableSelector;
     }
 
@@ -47,9 +47,9 @@ public abstract class RuleTablePresenterBase
         }
     }
 
-    public virtual uint GetNormalizedColorScale(int rowIndex, int colIndex)
+    public virtual uint GetMappedColor(int rowIndex, int colIndex)
     {
-        return ColorScaleMapping.GetColorAbgr(RuleTable.GetNormalizedValue(rowIndex, colIndex));
+        return ColorMap.GetColorAbgr(RuleTable.GetNormalizedValue(rowIndex, colIndex));
     }
 
     public virtual float GetRuleValue(int rowIndex, int colIndex)

@@ -105,7 +105,7 @@ public abstract class RuleTableViewBase : IGuiView
                 drawList.AddRectFilled(
                     topLeft,
                     bottomRight,
-                    _presenter.GetNormalizedColorScale(row, col));
+                    _presenter.GetMappedColor(row, col));
 
                 // Check hovering of value rect
                 if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))

@@ -140,7 +140,7 @@ public class App : GameCore
         services.AddSingleton<ISnapshotIOState, SnapshotIOState>(
             provider => provider.GetRequiredService<SnapshotIOState>());
 
-        services.AddTransient<ColorScaleMappingFactory>();
+        // Gui misc.
         services.AddTransient<ParticleTypePopupPickerViewFactory>();
         services.AddTransient<SnapshotZipIOViewFactory>();
 

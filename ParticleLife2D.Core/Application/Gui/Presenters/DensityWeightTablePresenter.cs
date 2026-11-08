@@ -14,12 +14,11 @@ public class DensityWeightTablePresenter : RuleTablePresenterBase
 
     public DensityWeightTablePresenter(
         ISpaceState space,
-        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
-        ColorScaleMappingFactory colorScaleMappingFactory)
+        [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender)
     : base(
         space,
         spaceCommandSender,
-        colorScaleMappingFactory.Create([new Color(0, 200, 200), new Color(200 ,0, 200)], 31),
+        new ColorMap(31, [new Color(0, 200, 200), new Color(200 ,0, 200)]),
         space => space.DensityWeights)
     {
         _space = space;

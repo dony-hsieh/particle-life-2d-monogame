@@ -4,41 +4,34 @@ using System;
 
 namespace ParticleLife2D.Core.Application.Gui;
 
-public struct OklabColor
+public class ColorMap
 {
-    public float L;
-    public float A;
-    public float B;
-
-    public OklabColor(float l, float a, float b)
+    private readonly struct OklabColor(float l, float a, float b)
     {
-        L = l;
-        A = a;
-        B = b;
+        public float L { get; } = l;
+        public float A { get; } = a;
+        public float B { get; } = b;
     }
-}
 
-public class ColorScaleMapping
-{
     private OklabColor[] _oklabColorStops;
     private Color[] _colorScales;
 
-    public ColorScaleMapping(Color[] colorStopArray, int scaleNumber)
+    public ColorMap(int scaleNumber, Color[] colorStops)
     {
-        if (colorStopArray.Length < 2)
-        {
-            throw new ArgumentException("The number of color stops must be at least 2.", nameof(colorStopArray));
-        }
-        if (scaleNumber < colorStopArray.Length)
+        if (scaleNumber < colorStops.Length)
         {
             throw new ArgumentException(
                 "The scaleNumber cannot be less than the length of colorStopArray.", nameof(scaleNumber));
         }
+        if (colorStops.Length < 2)
+        {
+            throw new ArgumentException("The number of color stops must be at least 2.", nameof(colorStops));
+        }
 
-        _oklabColorStops = new OklabColor[colorStopArray.Length];
+        _oklabColorStops = new OklabColor[colorStops.Length];
         _colorScales = new Color[scaleNumber];
 
-        CreateOklabColorStops(colorStopArray);
+        CreateOklabColorStops(colorStops);
         CreateColorScales();
     }
 
