@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -136,7 +135,6 @@ public class TaskWrapper<TResult>
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(ex);
                 _result = default;
                 _exception = ex;
             }

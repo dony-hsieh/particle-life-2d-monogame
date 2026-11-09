@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using ParticleLife2D.Core.FileIO.FileModels;
 using ParticleLife2D.Core.FileIO.Results;
 using System;
@@ -27,6 +28,7 @@ public class SnapshotZipPreview
 
     private readonly SnapshotZipFileTool _snapshotZipFileTool;
     private readonly IMemoryCache _memoryCache;
+    private readonly ILogger<SnapshotZipPreview> _logger;
     private readonly HashSet<FileIOErrorCode> _negativeCachingErrors;
 
     private TaskWrapper<RequestItem> _previewTaskWrapper;
@@ -44,10 +46,13 @@ public class SnapshotZipPreview
     /// </summary>
     public int LatestUpdatedId { get; private set; }
 
-    public SnapshotZipPreview(SnapshotZipFileTool snapshotZipFileTool, IMemoryCache memoryCache)
+    public SnapshotZipPreview(SnapshotZipFileTool snapshotZipFileTool,
+                              IMemoryCache memoryCache,
+                              ILogger<SnapshotZipPreview> logger)
     {
         _snapshotZipFileTool = snapshotZipFileTool;
         _memoryCache = memoryCache;
+        _logger = logger;
 
         _negativeCachingErrors = [
             FileIOErrorCode.CsvError,
@@ -185,6 +190,7 @@ public class SnapshotZipPreview
             }
             else if (_previewTaskWrapper.IsTaskFaulted && _handlingRequestId == _latestRequestId)
             {
+                _logger.LogError(_previewTaskWrapper.Exception, "An asynchronous preview work was faulted.");
                 LatestUpdatedId = _handlingRequestId;
                 _preview = null;
                 _error = new FileIOError(

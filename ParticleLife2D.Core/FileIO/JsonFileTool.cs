@@ -1,6 +1,6 @@
-﻿using ParticleLife2D.Core.FileIO.Results;
+﻿using Microsoft.Extensions.Logging;
+using ParticleLife2D.Core.FileIO.Results;
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -22,6 +22,13 @@ public class JsonFileTool
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
     };
 
+    private readonly ILogger<JsonFileTool> _logger;
+
+    public JsonFileTool(ILogger<JsonFileTool> logger)
+    {
+        _logger = logger;
+    }
+
     public async Task<FileIOResult<T?>> LoadAsync<T>(string filepath) where T : class
     {
         try
@@ -31,13 +38,12 @@ public class JsonFileTool
         }
         catch (FileNotFoundException ex)
         {
-            Debug.WriteLine(ex);
             return FileIOResult<T?>.Failure(new FileIOError(
                 FileIOErrorCode.FileNotFoundError, ex.Message, filepath: filepath));
         }
         catch (JsonException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to read JSON file ({Filepath}).", filepath);
             return FileIOResult<T?>.Failure(new FileIOJsonError(
                 ex.Message,
                 filepath: filepath,
@@ -46,19 +52,19 @@ public class JsonFileTool
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult<T?>.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message, filepath: filepath));
         }
         catch (UnauthorizedAccessException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Reading JSON file ({Filepath}) was denied.", filepath);
             return FileIOResult<T?>.Failure(new FileIOError(
                 FileIOErrorCode.UnauthorizedAccessError, ex.Message, filepath: filepath));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while reading JSON file ({Filepath}).", filepath);
             return FileIOResult<T?>.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: filepath));
         }
@@ -72,7 +78,7 @@ public class JsonFileTool
         }
         catch (JsonException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to read JSON file stream.");
             return FileIOResult<T?>.Failure(new FileIOJsonError(
                 ex.Message,
                 lineNumber: ex.LineNumber,
@@ -81,13 +87,13 @@ public class JsonFileTool
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult<T?>.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while reading JSON file stream.");
             return FileIOResult<T?>.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message));
         }
@@ -103,19 +109,19 @@ public class JsonFileTool
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message, filepath: filepath));
         }
         catch (UnauthorizedAccessException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Writing JSON file ({Filepath}) was denied.", filepath);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.UnauthorizedAccessError, ex.Message, filepath: filepath));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while writing JSON file ({Filepath}).", filepath);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: filepath));
         }
@@ -130,13 +136,13 @@ public class JsonFileTool
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while writing JSON file stream.");
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message));
         }

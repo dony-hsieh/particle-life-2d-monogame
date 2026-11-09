@@ -1,8 +1,8 @@
-﻿using ParticleLife2D.Core.FileIO.FileModels;
+﻿using Microsoft.Extensions.Logging;
+using ParticleLife2D.Core.FileIO.FileModels;
 using ParticleLife2D.Core.FileIO.Results;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Threading.Tasks;
@@ -15,11 +15,13 @@ public class SnapshotZipFileTool
 
     private readonly JsonFileTool _jsonFileTool;
     private readonly CsvFileTool _csvFileTool;
+    private readonly ILogger<SnapshotZipFileTool> _logger;
 
-    public SnapshotZipFileTool(JsonFileTool jsonFileTool, CsvFileTool csvFileTool)
+    public SnapshotZipFileTool(JsonFileTool jsonFileTool, CsvFileTool csvFileTool, ILogger<SnapshotZipFileTool> logger)
     {
         _jsonFileTool = jsonFileTool;
         _csvFileTool = csvFileTool;
+        _logger = logger;
     }
 
     public async Task<FileIOResult<ManifestJson?>> ExtractManifestAsync(string zipFilepath)
@@ -49,31 +51,30 @@ public class SnapshotZipFileTool
         }
         catch (FileNotFoundException ex)
         {
-            Debug.WriteLine(ex);
             return FileIOResult<ManifestJson?>.Failure(new FileIOError(
                 FileIOErrorCode.FileNotFoundError, ex.Message, filepath: zipFilepath));
         }
         catch (InvalidDataException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to read ZIP file stream from ({Filepath}).", zipFilepath);
             return FileIOResult<ManifestJson?>.Failure(new FileIOError(
                 FileIOErrorCode.ZipError, ex.Message, filepath: zipFilepath));
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult<ManifestJson?>.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message, filepath: zipFilepath));
         }
         catch (UnauthorizedAccessException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Reading ZIP file ({Filepath}) was denied.", zipFilepath);
             return FileIOResult<ManifestJson?>.Failure(new FileIOError(
                 FileIOErrorCode.UnauthorizedAccessError, ex.Message, filepath: zipFilepath));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred whild reading ZIP file ({Filepath}).", zipFilepath);
             return FileIOResult<ManifestJson?>.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: zipFilepath));
         }
@@ -192,31 +193,30 @@ public class SnapshotZipFileTool
         }
         catch (FileNotFoundException ex)
         {
-            Debug.WriteLine(ex);
             return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
                 FileIOErrorCode.FileNotFoundError, ex.Message, filepath: filepath));
         }
         catch (InvalidDataException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to read ZIP file stream from ({Filepath}).", filepath);
             return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
                 FileIOErrorCode.ZipError, ex.Message, filepath: filepath));
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message, filepath: filepath));
         }
         catch (UnauthorizedAccessException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Reading ZIP file ({Filepath}) was denied.", filepath);
             return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
                 FileIOErrorCode.UnauthorizedAccessError, ex.Message, filepath: filepath));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred whild reading ZIP file ({Filepath}).", filepath);
             return FileIOResult<SnapshotZip?>.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: filepath));
         }
@@ -300,45 +300,44 @@ public class SnapshotZipFileTool
             }
 
             // Move the file from temp path to target path if writeSuccessfully. Otherwise delete it.
-            FileInfo fileInfo = new(tempFilepath);
+            FileInfo tempFile = new(tempFilepath);
 
             if (!writeSuccessfully)
             {
-                fileInfo.Delete();
+                tempFile.Delete();
                 return FileIOResult.Failure(
                     error ?? new FileIOError(FileIOErrorCode.GenericError, "Failed to save the snapshot.", filepath: filepath));
             }
 
-            fileInfo.MoveTo(filepath, true);
+            tempFile.MoveTo(filepath, true);
             return FileIOResult.Success();
         }
         catch (FileNotFoundException ex)
         {
-            Debug.WriteLine(ex);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.FileNotFoundError, ex.Message, filepath: filepath));
         }
         catch (InvalidDataException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to write ZIP file stream to ({Filepath}).", filepath);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.ZipError, ex.Message, filepath: filepath));
         }
         catch (NotSupportedException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Attempted an unsupported operation.");
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.NotSupportedError, ex.Message, filepath: filepath));
         }
         catch (UnauthorizedAccessException ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Writing ZIP file ({Filepath}) was denied.", filepath);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.UnauthorizedAccessError, ex.Message, filepath: filepath));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred whild writing ZIP file ({Filepath}).", filepath);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: filepath));
         }

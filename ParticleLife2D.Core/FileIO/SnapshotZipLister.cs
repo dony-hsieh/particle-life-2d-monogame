@@ -1,8 +1,8 @@
-﻿using ParticleLife2D.Core.FileIO.FileModels;
+﻿using Microsoft.Extensions.Logging;
+using ParticleLife2D.Core.FileIO.FileModels;
 using ParticleLife2D.Core.FileIO.Results;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 
 namespace ParticleLife2D.Core.FileIO;
@@ -16,6 +16,8 @@ public class SnapshotZipLister
         public List<SnapshotZipFileInfo>? FileInfos { get; set; }
         public FileIOError? Error { get; set; }
     }
+
+    private readonly ILogger<SnapshotZipLister> _logger;
 
     private TaskWrapper<RequestItem> _listingTaskWrapper;
     private List<SnapshotZipFileInfo> _fileInfos;
@@ -32,8 +34,10 @@ public class SnapshotZipLister
     /// </summary>
     public int LatestUpdatedId { get; private set; }
 
-    public SnapshotZipLister()
+    public SnapshotZipLister(ILogger<SnapshotZipLister> logger)
     {
+        _logger = logger;
+
         _listingTaskWrapper = new TaskWrapper<RequestItem>();
         _fileInfos = [];
         _error = null;
@@ -98,7 +102,7 @@ public class SnapshotZipLister
                 }
                 catch (DirectoryNotFoundException ex)
                 {
-                    Debug.WriteLine(ex);
+                    _logger.LogError(ex, "Unable to list files from ({DirectoryPath}).", request.RequestDirectoryPath);
                     request.FileInfos = null;
                     request.Error = new FileIOError(
                         FileIOErrorCode.DirectoryNotFoundError,
@@ -108,7 +112,10 @@ public class SnapshotZipLister
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine(ex);
+                    _logger.LogError(
+                        ex,
+                        "Unexpected error occurred while listing files from ({DirectoryPath}).",
+                        request.RequestDirectoryPath);
                     request.FileInfos = null;
                     request.Error = new FileIOError(FileIOErrorCode.GenericError, ex.Message);
                     return request;
@@ -136,6 +143,7 @@ public class SnapshotZipLister
             }
             else if (_listingTaskWrapper.IsTaskFaulted && _handlingRequestId == _latestRequestId)
             {
+                _logger.LogError(_listingTaskWrapper.Exception, "An asynchronous listing work was faulted.");
                 LatestUpdatedId = _handlingRequestId;
                 _fileInfos = [];
                 _error = new FileIOError(

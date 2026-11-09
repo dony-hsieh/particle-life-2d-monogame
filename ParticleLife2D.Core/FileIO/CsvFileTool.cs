@@ -1,8 +1,8 @@
 ﻿using CsvHelper;
+using Microsoft.Extensions.Logging;
 using ParticleLife2D.Core.FileIO.Results;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -37,6 +37,13 @@ public class CsvFileTool
         Separator = ','
     };
 
+    private readonly ILogger<CsvFileTool> _logger;
+
+    public CsvFileTool(ILogger<CsvFileTool> logger)
+    {
+        _logger = logger;
+    }
+
     public async Task<FileIOResult<List<T>?>> LoadAsync<T>(string filepath) where T : class
     {
         // Sets a callback to get raw record string which is from CsvRecordError
@@ -58,31 +65,23 @@ public class CsvFileTool
         }
         catch (FileNotFoundException ex)
         {
-            Debug.WriteLine(ex);
             return FileIOResult<List<T>?>.Failure(new FileIOError(
                 FileIOErrorCode.FileNotFoundError, ex.Message, filepath: filepath));
         }
         catch (DirectoryNotFoundException ex)
         {
-            Debug.WriteLine(ex);
             return FileIOResult<List<T>?>.Failure(new FileIOError(
                 FileIOErrorCode.DirectoryNotFoundError, ex.Message, filepath: filepath));
         }
         catch (CsvFormatException ex)
         {
-            Debug.WriteLine(ex);
-
-            if (ex.InnerException is not null)
-            {
-                Debug.WriteLine(ex.InnerException);
-            }
-
+            _logger.LogError(ex, "Failed to read CSV file ({Filepath}).", filepath);
             return FileIOResult<List<T>?>.Failure(FileIOCsvError.Create(
                 ex, ex.Message, filepath: filepath, rawRecord: rawRecord));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while reading CSV file ({Filepath}).", filepath);
             return FileIOResult<List<T>?>.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: filepath));
         }
@@ -109,18 +108,12 @@ public class CsvFileTool
         }
         catch (CsvFormatException ex)
         {
-            Debug.WriteLine(ex);
-
-            if (ex.InnerException is not null)
-            {
-                Debug.WriteLine(ex.InnerException);
-            }
-
+            _logger.LogError(ex, "Failed to read CSV file stream.");
             return FileIOResult<List<T>?>.Failure(FileIOCsvError.Create(ex, ex.Message, rawRecord: rawRecord));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while reading CSV file stream.");
             return FileIOResult<List<T>?>.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message));
         }
@@ -137,18 +130,12 @@ public class CsvFileTool
         }
         catch (CsvFormatException ex)
         {
-            Debug.WriteLine(ex);
-
-            if (ex.InnerException is not null)
-            {
-                Debug.WriteLine(ex.InnerException);
-            }
-
+            _logger.LogError(ex, "Failed to write CSV file ({Filepath}).", filepath);
             return FileIOResult.Failure(FileIOCsvError.Create(ex, ex.Message, filepath: filepath));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while writing CSV file ({Filepath}).", filepath);
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message, filepath: filepath));
         }
@@ -165,18 +152,12 @@ public class CsvFileTool
         }
         catch (CsvFormatException ex)
         {
-            Debug.WriteLine(ex);
-
-            if (ex.InnerException is not null)
-            {
-                Debug.WriteLine(ex.InnerException);
-            }
-
+            _logger.LogError(ex, "Failed to write CSV file stream.");
             return FileIOResult.Failure(FileIOCsvError.Create(ex, ex.Message));
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Unexpected error occurred while writing CSV file stream.");
             return FileIOResult.Failure(new FileIOError(
                 FileIOErrorCode.GenericError, ex.Message));
         }

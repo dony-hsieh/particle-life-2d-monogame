@@ -25,7 +25,7 @@ public class MouseToolView : IGuiView
         new MouseToolInfo(MouseToolType.ParticleEraser, "Particle Eraser")
     ];
 
-    private int _selectedToolNameIndex;
+    private int _selectedToolInfoIndex;
     private MouseToolType _activeToolType;
     private float _effectRadius;
 
@@ -43,7 +43,7 @@ public class MouseToolView : IGuiView
         _filterParticleTypePickerView = particleTypePopupPickerViewFactory.Create(
             "FilterParticleTypePicker", "Filter Particle Type", false);
 
-        _selectedToolNameIndex = 0;
+        _selectedToolInfoIndex = 0;
         _activeToolType = MouseToolType.None;
     }
 
@@ -52,16 +52,16 @@ public class MouseToolView : IGuiView
         GetCurrentStates();
 
         // Mouse tool radio buttons
-        if (ImGui.BeginCombo("Active Tool", _mouseToolInfos[_selectedToolNameIndex].Name))
+        if (ImGui.BeginCombo("Active Tool", _mouseToolInfos[_selectedToolInfoIndex].Name))
         {
             bool isSelected;
             for (int i = 0; i < _mouseToolInfos.Length; i++)
             {
-                isSelected = _selectedToolNameIndex == i;
+                isSelected = _selectedToolInfoIndex == i;
 
                 if (ImGui.Selectable(_mouseToolInfos[i].Name, isSelected))
                 {
-                    _selectedToolNameIndex = i;
+                    _selectedToolInfoIndex = i;
                     _presenter.ChangeActiveTool(_mouseToolInfos[i].Type);
                 }
 
@@ -74,10 +74,10 @@ public class MouseToolView : IGuiView
             ImGui.EndCombo();
         }
 
-        ImGui.BeginDisabled(_selectedToolNameIndex == 0);
+        ImGui.BeginDisabled(_selectedToolInfoIndex == 0);
         if (ImGui.Button("Deactivate"))
         {
-            _selectedToolNameIndex = 0;
+            _selectedToolInfoIndex = 0;
             _presenter.ChangeActiveTool(_mouseToolInfos[0].Type);
         }
         ImGui.EndDisabled();

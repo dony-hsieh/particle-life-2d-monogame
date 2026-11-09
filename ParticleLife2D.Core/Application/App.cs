@@ -1,6 +1,7 @@
 ﻿using Apos.Shapes;
 using Hexa.NET.ImGui;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ParticleLife2D.Core.Application.Gui;
@@ -16,6 +17,7 @@ using ParticleLife2D.Core.MonoGameCore.Gui;
 using ParticleLife2D.Core.MouseTools;
 using ParticleLife2D.Core.Simulation;
 using ParticleLife2D.Core.Simulation.Types;
+using Serilog;
 using System;
 using System.IO;
 using NumVector2 = System.Numerics.Vector2;
@@ -26,6 +28,7 @@ public class App : GameCore
 {
     private AppDataPaths AppDataPaths { get; set; }
     private IServiceProvider _serviceProvider;
+    private ILogger<App> _logger;
 
     // Drawing parameters
     private readonly float _particleDrawRadius = 2.5f;
@@ -170,6 +173,22 @@ public class App : GameCore
         services.AddTransient<MouseToolView>();
     }
 
+    private void ConfigureLogger(IServiceCollection services)
+    {
+        string template = "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz}] [{Level:u3}] {Message:lj}{NewLine}{Exception}";
+
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .WriteTo.File(
+                path: Path.Combine(AppDataPaths.LogDirectory, "log-.txt"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 30,
+                outputTemplate: template)
+            .CreateLogger();
+
+        services.AddLogging(builder => builder.AddSerilog(dispose: true));
+    }
+
     private void ConfigureCommandActions()
     {
         _commandHandler.AddCommandAction<ExitApplicationCommand>(
@@ -229,7 +248,15 @@ public class App : GameCore
         // Initialize service provider
         var services = new ServiceCollection();
         ConfigureServices(services);
+        ConfigureLogger(services);
         _serviceProvider = services.BuildServiceProvider();
+
+        _logger = _serviceProvider.GetRequiredService<ILogger<App>>();
+
+        AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+        {
+            _logger.LogError((Exception)e.ExceptionObject, "An unhandled exception was caught.");
+        };
 
         // Initialize simulation
         _space = _serviceProvider.GetRequiredService<Space>();

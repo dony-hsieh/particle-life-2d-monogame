@@ -1,4 +1,5 @@
-﻿using ParticleLife2D.Core.FileIO.FileModels;
+﻿using Microsoft.Extensions.Logging;
+using ParticleLife2D.Core.FileIO.FileModels;
 using ParticleLife2D.Core.FileIO.Results;
 using System.Diagnostics.CodeAnalysis;
 
@@ -7,15 +8,18 @@ namespace ParticleLife2D.Core.FileIO;
 public class SnapshotZipLoader
 {
     private readonly SnapshotZipFileTool _snapshotZipFileTool;
+    private readonly ILogger<SnapshotZipLoader> _logger;
 
     private TaskWrapper<FileIOResult<SnapshotZip?>> _loadingTaskWrapper;
     private FileIOResult<SnapshotZip?>? _pendingResult;
 
     public bool CanLoadNextSnapshot => _pendingResult is null && _loadingTaskWrapper.IsNextTaskAvailable;
 
-    public SnapshotZipLoader(SnapshotZipFileTool snapshotZipFileTool)
+    public SnapshotZipLoader(SnapshotZipFileTool snapshotZipFileTool, ILogger<SnapshotZipLoader> logger)
     {
         _snapshotZipFileTool = snapshotZipFileTool;
+        _logger = logger;
+
         _loadingTaskWrapper = new TaskWrapper<FileIOResult<SnapshotZip?>>();
         _pendingResult = null;
     }
@@ -66,6 +70,7 @@ public class SnapshotZipLoader
             }
             else if (_loadingTaskWrapper.IsTaskFaulted)
             {
+                _logger.LogError(_loadingTaskWrapper.Exception, "An asynchronous loading work was faulted.");
                 _pendingResult = FileIOResult<SnapshotZip?>.Failure(new FileIOError(
                     FileIOErrorCode.AsyncTaskFaulted,
                     $"The loading work is faulted:\n{_loadingTaskWrapper.Exception?.Message ?? "<no message>"}"));
