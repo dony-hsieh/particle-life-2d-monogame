@@ -237,7 +237,12 @@ public class App : GameCore
 
     protected override void Initialize()
     {
+        /*
+         * This method (GameCore.Initialize()) must be called first,
+         * because there are properties in superclass which must be initialized beforehand.
+         */
         base.Initialize();
+
         /* Main initialization logics */
 
         // Ensure to initialize AppDataPaths before ServiceProvider built

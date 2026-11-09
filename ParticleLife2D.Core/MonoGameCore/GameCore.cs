@@ -60,8 +60,6 @@ public class GameCore : Game
 
     protected override void Initialize()
     {
-        base.Initialize();
-
         // Initialize GraphicsDevice first
         GraphicsDevice = base.GraphicsDevice;
 
@@ -69,14 +67,15 @@ public class GameCore : Game
         ShapeBatch = new ShapeBatch(GraphicsDevice);
         Input = new InputManager();
         GuiRenderer = new GuiRenderer(this, GraphicsDevice, Input);
+
+        // Game.Initialize() method will also call Game.LoadContent() method
+        base.Initialize();
     }
 
     protected override void UnloadContent()
     {
-        base.UnloadContent();
-
-        Content.Unload();
         GuiRenderer?.Dispose();
+        Content.Unload();
     }
 
     protected override void Update(GameTime gameTime)
