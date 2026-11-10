@@ -39,9 +39,9 @@ public class Builder : ContentBuilder
         // Include all assets
         contentCollection.Include<WildcardRule>("*");
 
-        // Exclude .ttf and .otf font files
-        contentCollection.Exclude<WildcardRule>("Fonts/*.ttf");
-        contentCollection.Exclude<WildcardRule>("Fonts/*.otf");
+        // Copy these fonts to output directory so that they can be loaded by ImGui
+        contentCollection.IncludeCopy<WildcardRule>("Fonts/chiron-hei-hk-2.609/*");
+        contentCollection.IncludeCopy<WildcardRule>("Fonts/monaspace-static-v1.400/*");
 
         return contentCollection;
     }

@@ -309,6 +309,28 @@ public class App : GameCore
         base.LoadContent();
 
         _guiRegular = Content.Load<SpriteFont>("Fonts/GuiRegular");
+
+        // Load fonts to ImGui
+        unsafe
+        {
+            ImGuiIOPtr io = ImGui.GetIO();
+
+            // The glyphs of merged font will be looked up in the order that being loaded.
+            ImFontConfigPtr fontConfig = ImGui.ImFontConfig();
+            fontConfig.MergeMode = true;
+
+            io.Fonts.AddFontFromFileTTF(
+                "Content/Fonts/monaspace-static-v1.400/MonaspaceNeon-Regular.otf",
+                16.0f);
+
+            io.Fonts.AddFontFromFileTTF(
+                "Content/Fonts/chiron-hei-hk-2.609/ChironHeiHK-R.ttf",
+                21.0f,
+                fontConfig);
+
+            // Must free the ImFontConfig object
+            fontConfig.Destroy();
+        }
     }
 
     protected override void UnloadContent()
