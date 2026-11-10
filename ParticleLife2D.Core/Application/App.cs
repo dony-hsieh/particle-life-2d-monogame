@@ -38,7 +38,7 @@ public class App : GameCore
     private readonly Color _partitioningGridColor = new(71, 198, 7, 100);
 
     // Resources
-    private SpriteFont _defaultFont;
+    private SpriteFont _guiRegular;
 
     // Simulation objects
     private Space _space;
@@ -308,7 +308,7 @@ public class App : GameCore
     {
         base.LoadContent();
 
-        _defaultFont = Content.Load<SpriteFont>("Fonts/DefaultFont");
+        _guiRegular = Content.Load<SpriteFont>("Fonts/GuiRegular");
     }
 
     protected override void UnloadContent()
@@ -384,7 +384,7 @@ public class App : GameCore
         SpriteBatch.Begin();
         if (_appState.FpsOverlayVisible)
         {
-            _fpsOverlay.Draw(SpriteBatch, _defaultFont);
+            _fpsOverlay.Draw(SpriteBatch, _guiRegular);
         }
         SpriteBatch.End();
 

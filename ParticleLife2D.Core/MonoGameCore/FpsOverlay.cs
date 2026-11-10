@@ -17,7 +17,7 @@ public class FpsOverlay
     public FpsOverlay(double updateInterval = 1)
     {
         _fpsCounter = new FpsCounter(updateInterval);
-        _renderingText = new StringBuilder($"FPS : 999");
+        _renderingText = new StringBuilder($"FPS:999");
     }
 
     public void Update(GameTime gameTime)
@@ -25,7 +25,7 @@ public class FpsOverlay
         if (_fpsCounter.Update(gameTime))
         {
             _renderingText.Clear();
-            _renderingText.Append($"FPS : {Math.Min((int)_fpsCounter.Fps, 999)}");
+            _renderingText.Append($"FPS:{Math.Min((int)_fpsCounter.Fps, 999)}");
         }
     }
 
