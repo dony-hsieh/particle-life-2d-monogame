@@ -1,6 +1,7 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.ErrorRendering;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using ParticleLife2D.Core.Extensions;
 using System.IO;
 using NumVector2 = System.Numerics.Vector2;
 
@@ -146,28 +147,11 @@ public class SnapshotZipSaverView : IGuiView
         NumVector2 nameInputBoxBottomRight = new(
             nameInputBoxTopLeft.X + ImGui.CalcItemWidth(),
             ImGui.GetItemRectMax().Y);
-        ImGui.Spacing();
-
-        // Input snapshot description
-        ImGui.InputTextMultiline("Snapshot Description", ref _snapshotDescriptionBuf, 1024);
-        ImGui.Dummy(widgetSpacing);
-
-        // Options of contained saving files
-        ImGui.Text("Select contained files:");
-        ImGui.Indent();
-        ImGui.Checkbox("Rule Parameter", ref _containsRuleParameter);
-        ImGui.Checkbox("Simulation Setting", ref _containsSimulationSetting);
-        ImGui.Checkbox("Particle Snapshot", ref _containsParticleSnapshot);
-        ImGui.Unindent();
-
-        ImGui.PopStyleVar();
-
-        ImGui.Dummy(widgetSpacing);
 
         bool isSnapshotNameValid = !string.IsNullOrWhiteSpace(_snapshotNameBuf)
             && _presenter.ValidateSnapshotName(_snapshotNameBuf);
 
-        // Display validation rect tip around snapshot name input box
+        // Display warning rect and message if the snapshot name is invalid
         if (_snapshotNameBuf.Length > 0 && !isSnapshotNameValid)
         {
             ImDrawListPtr drawList = ImGui.GetWindowDrawList();
@@ -176,7 +160,48 @@ public class SnapshotZipSaverView : IGuiView
                 nameInputBoxBottomRight,
                 0xFF0000FF,
                 style.FrameRounding);
+
+            ImGui.PushStyleColor(ImGuiCol.Text, 0xFF0000FF);
+            ImGui.Text("(Invalid snapshot name.)");
+            ImGui.PopStyleColor();
         }
+
+        ImGui.Spacing();
+
+        // Input snapshot description
+        ImGui.InputTextMultiline("Snapshot Description", ref _snapshotDescriptionBuf, 1024);
+        ImGui.Dummy(widgetSpacing);
+
+        // Options of contained saving files
+        ImGui.Text("Select contained files:");
+        ImGui.Spacing();
+        ImGui.Indent();
+        ImGui.Checkbox("Rule Parameter", ref _containsRuleParameter);
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
+        ImGui.Checkbox("Simulation Setting", ref _containsSimulationSetting);
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
+        ImGui.Checkbox("Particle Snapshot", ref _containsParticleSnapshot);
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
+        ImGui.Unindent();
+
+        ImGui.PopStyleVar();
+
+        bool containsAnyExportingFile = _containsRuleParameter
+            || _containsSimulationSetting
+            || _containsParticleSnapshot;
+
+        // Displays warning message if user does not select any exporting file
+        if (!containsAnyExportingFile)
+        {
+            ImGui.Spacing();
+            ImGui.PushStyleColor(ImGuiCol.Text, 0xFF0000FF);
+            ImGui.Indent();
+            ImGui.Text("(Must select at least 1 contained file.)");
+            ImGui.Unindent();
+            ImGui.PopStyleColor();
+        }
+
+        ImGui.Dummy(widgetSpacing);
 
         // Display the saving path
         _savingFilepath = isSnapshotNameValid
@@ -190,7 +215,7 @@ public class SnapshotZipSaverView : IGuiView
 
         // Save button
         NumVector2 btnSize = new((ImGui.GetContentRegionAvail().X - style.ItemSpacing.X) * 0.5f, 0);
-        ImGui.BeginDisabled(!isSnapshotNameValid || _savingWorkRequested);
+        ImGui.BeginDisabled(!isSnapshotNameValid || !containsAnyExportingFile || _savingWorkRequested);
         if (ImGui.Button("Save", btnSize))
         {
             /*
@@ -206,6 +231,7 @@ public class SnapshotZipSaverView : IGuiView
                 _containsSimulationSetting,
                 _containsParticleSnapshot);
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
 
         // Cancel button
@@ -214,6 +240,7 @@ public class SnapshotZipSaverView : IGuiView
         {
             ClosePopupWindow();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         ImGui.Spacing();
         ImGui.SeparatorText("Errors");

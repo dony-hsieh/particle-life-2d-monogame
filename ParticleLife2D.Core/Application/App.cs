@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using ParticleLife2D.Core.Application.Gui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using ParticleLife2D.Core.Application.Gui.Views;
@@ -464,6 +465,7 @@ public class App : GameCore
         // Draw gui
         GuiRenderer.BeforeLayout(gameTime);
         _controlWindowView.Render();
+        UpdateMouseCursor();
         GuiRenderer.AfterLayout();
 
         base.Draw(gameTime);
@@ -502,6 +504,31 @@ public class App : GameCore
             ShapeBatch.FillLine(
                 new Vector2(x, 0), new Vector2(x, yGridSize), _partitioningGridPathRadius, _partitioningGridColor);
         }
+    }
+
+    /// <summary>
+    /// This method can only be invoked between <c>GuiRenderer.BeforeLayout()</c> and
+    /// <c>GuiRenderer.AfterLayout()</c> methods.
+    /// </summary>
+    private void UpdateMouseCursor()
+    {
+        MouseCursor cursor = ImGui.GetMouseCursor() switch
+        {
+            ImGuiMouseCursor.Arrow => MouseCursor.Arrow,
+            ImGuiMouseCursor.TextInput => MouseCursor.IBeam,
+            ImGuiMouseCursor.ResizeAll => MouseCursor.SizeAll,
+            ImGuiMouseCursor.ResizeNs => MouseCursor.SizeNS,
+            ImGuiMouseCursor.ResizeEw => MouseCursor.SizeWE,
+            ImGuiMouseCursor.ResizeNesw => MouseCursor.SizeNESW,
+            ImGuiMouseCursor.ResizeNwse => MouseCursor.SizeNWSE,
+            ImGuiMouseCursor.Hand => MouseCursor.Hand,
+            ImGuiMouseCursor.Wait => MouseCursor.Wait,
+            ImGuiMouseCursor.Progress => MouseCursor.WaitArrow,
+            ImGuiMouseCursor.NotAllowed => MouseCursor.No,
+            _ => MouseCursor.Arrow
+        };
+
+        Mouse.SetCursor(cursor);
     }
 
     private void LoadSnapshotZip(LoadSnapshotZipCommand command)

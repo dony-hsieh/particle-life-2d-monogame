@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using ParticleLife2D.Core.Extensions;
 using ParticleLife2D.Core.MouseTools;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -80,6 +81,7 @@ public class MouseToolView : IGuiView
             _selectedToolInfoIndex = 0;
             _presenter.ChangeActiveTool(_mouseToolInfos[0].Type);
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
         ImGui.Spacing();
 
@@ -92,6 +94,7 @@ public class MouseToolView : IGuiView
             {
                 _presenter.ParticleTypeBrushTool.UseFilter = _useTypeFilter;
             }
+            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
             if (_useTypeFilter)
             {
@@ -116,6 +119,7 @@ public class MouseToolView : IGuiView
             {
                 _presenter.EffectRadius = _effectRadius;
             }
+            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         }
         else
         {
@@ -129,6 +133,7 @@ public class MouseToolView : IGuiView
             {
                 _presenter.ParticleAttractorTool.AttractionForce = _attractionForce;
             }
+            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         }
         if (_activeToolType == MouseToolType.ParticleRepeller)
         {
@@ -136,6 +141,7 @@ public class MouseToolView : IGuiView
             {
                 _presenter.ParticleRepellerTool.RepellingForce = _repellingForce;
             }
+            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         }
         if (_activeToolType == MouseToolType.ParticleBrush)
         {
@@ -143,6 +149,7 @@ public class MouseToolView : IGuiView
             {
                 _presenter.ParticleBrushTool.ParticleNumber = _particleDrawingNumber;
             }
+            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         }
 
         return false;

@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using ParticleLife2D.Core.Extensions;
 using System;
 using NumVector2 = System.Numerics.Vector2;
 using NumVector4 = System.Numerics.Vector4;
@@ -72,6 +73,7 @@ public class ParticleTypePopupPickerView : IGuiView
         {
             ImGui.OpenPopup(PopupWindowId);
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         // Draw background color of trigger button
         if (ImGui.IsItemActive())
@@ -191,6 +193,7 @@ public class ParticleTypePopupPickerView : IGuiView
                         HoveredHighlightBorderThickness);
 
                     ImGui.SetTooltip($"Type_{particleTypeId + 1}");
+                    ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
                     if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
                     {
@@ -228,6 +231,7 @@ public class ParticleTypePopupPickerView : IGuiView
             // Draw highlight rect
             drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, HoveredHighlightBorderThickness);
             ImGui.SetTooltip("Random");
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
             if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
             {

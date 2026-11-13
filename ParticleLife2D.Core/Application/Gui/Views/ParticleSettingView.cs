@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using ParticleLife2D.Core.Extensions;
 using NumVector2 = System.Numerics.Vector2;
 using NumVector4 = System.Numerics.Vector4;
 
@@ -30,6 +31,7 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.RandomizeParticles();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Spacing();
 
         // Option of the number of particles
@@ -50,11 +52,13 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.IncreaseParticleNumber();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.SameLine();
         if (ImGui.Button($"-250##RemoveParticles", amountBtnSize))
         {
             _presenter.DecreaseParticleNumber();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Spacing();
 
         // Option of the number of types
@@ -70,6 +74,7 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.AddParticleType();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
         ImGui.SameLine();
         ImGui.BeginDisabled(_particleTypeNumber <= 1);
@@ -77,6 +82,7 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.RemoveParticleType();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
         ImGui.Spacing();
 
@@ -87,6 +93,7 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.RandomizeParticleTypeColors();
         }
+        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Spacing();
         // Particle type color editor
         for (int i = 0; i < _particleTypeColors.Length; i++)
