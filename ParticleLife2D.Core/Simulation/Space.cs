@@ -217,9 +217,11 @@ public class Space : ISpaceState
 
         if (_pendingParticleErasorActiveFlag)
         {
-            // 當條件 (currentSimulationSteps > 0) 滿足時代表 UniformGrid.Partition() 方法一定有被呼叫，
-            // 因此當模擬處於完全暫停狀態時需要確保 UniformGrid.Partition() 方法有被調用，
-            // 才不會導致從 UniformGrid 到 Particle List 的查找功能失效。
+            /*
+             * 當條件 (currentSimulationSteps > 0) 滿足時代表 UniformGrid.Partition() 方法一定有被呼叫，
+             * 因此當模擬處於完全暫停狀態時需要確保 UniformGrid.Partition() 方法有被調用，
+             * 才不會導致從 UniformGrid 到 Particle List 的查找功能失效。
+             */
             if (currentSimulationSteps <= 0)
             {
                 _uniformGrid.Partition(_particles);
@@ -396,7 +398,7 @@ public class Space : ISpaceState
             posY = p.Position.Y + p.Velocity.Y * dt;
 
             // Check bounds
-            /**
+            /*
              * UniformGrid 的左邊界、頂邊界的可檢索條件是「大於等於 0」，右邊界、底邊界的可檢索條件是「小於 Width 或 Height」，
              * 因此在 _wrappedBoundary 為 false 的狀態下必須避免粒子的位置座標值等於 Width 或 Height，
              * 否則該粒子會被 UniformGrid 排除。
@@ -457,6 +459,9 @@ public class Space : ISpaceState
 
         _commandHandler.AddCommandAction<ChangeRuleValueCommand>(
             command => ((RuleTableFloat)command.RuleTable)[command.RowIndex, command.ColIndex] = command.RuleValue);
+
+        _commandHandler.AddCommandAction<ChangeAllRuleValueCommand>(
+            command => ((RuleTableFloat)command.RuleTable).Fill(command.RuleValue));
 
         _commandHandler.AddCommandAction<RandomizeParticleTypeColorsCommand>(
             command => _particleTypeGenerator.RandomizeColors(_particleTypes));

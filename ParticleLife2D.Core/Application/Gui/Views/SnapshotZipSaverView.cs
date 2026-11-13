@@ -133,11 +133,12 @@ public class SnapshotZipSaverView : IGuiView
 
     private void RenderPopupWindow()
     {
+        ImGuiStylePtr style = ImGui.GetStyle();
         NumVector2 widgetSpacing = new(0, 20);
 
         ImGui.Spacing();
 
-        ImGui.PushStyleVarX(ImGuiStyleVar.ItemInnerSpacing, 2 * ImGui.GetStyle().ItemInnerSpacing.X);
+        ImGui.PushStyleVarX(ImGuiStyleVar.ItemInnerSpacing, 2 * style.ItemInnerSpacing.X);
 
         // Input snapshot name
         ImGui.InputText("Snapshot Name", ref _snapshotNameBuf, 128);
@@ -173,7 +174,8 @@ public class SnapshotZipSaverView : IGuiView
             drawList.AddRect(
                 nameInputBoxTopLeft,
                 nameInputBoxBottomRight,
-                0xFF0000FF);
+                0xFF0000FF,
+                style.FrameRounding);
         }
 
         // Display the saving path
@@ -187,7 +189,7 @@ public class SnapshotZipSaverView : IGuiView
         ImGui.Spacing();
 
         // Save button
-        NumVector2 btnSize = new((ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X) * 0.5f, 0);
+        NumVector2 btnSize = new((ImGui.GetContentRegionAvail().X - style.ItemSpacing.X) * 0.5f, 0);
         ImGui.BeginDisabled(!isSnapshotNameValid || _savingWorkRequested);
         if (ImGui.Button("Save", btnSize))
         {

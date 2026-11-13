@@ -53,10 +53,11 @@ public class ParticleTypePopupPickerView : IGuiView
     /// </returns>
     public bool Render()
     {
+        ImGuiStylePtr style = ImGui.GetStyle();
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
         float frameHeight = ImGui.GetFrameHeight();
-        float itemSpacing = ImGui.GetStyle().ItemSpacing.X;
+        float itemSpacing = style.ItemSpacing.X;
 
         // Trigger button params
         string displayText = (_selectedParticleType != -1) ? $"Type_{_selectedParticleType + 1}" : "Random";
@@ -64,7 +65,7 @@ public class ParticleTypePopupPickerView : IGuiView
         NumVector2 triggerBtnSize = new(
             2 * TriggerButtonPadding + frameHeight + itemSpacing + displayTextSize.X,
             frameHeight + 2 * TriggerButtonPadding);
-        NumVector4 triggerBtnBgColor = ImGui.GetStyle().Colors[(int)ImGuiCol.Button];
+        NumVector4 triggerBtnBgColor = style.Colors[(int)ImGuiCol.Button];
 
         // Trigger button
         if (ImGui.InvisibleButton($"##TriggerBtn_{PopupWindowId}", triggerBtnSize))
@@ -75,29 +76,38 @@ public class ParticleTypePopupPickerView : IGuiView
         // Draw background color of trigger button
         if (ImGui.IsItemActive())
         {
-            triggerBtnBgColor = ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonActive];
+            triggerBtnBgColor = style.Colors[(int)ImGuiCol.ButtonActive];
         }
         else if (ImGui.IsItemHovered())
         {
-            triggerBtnBgColor = ImGui.GetStyle().Colors[(int)ImGuiCol.ButtonHovered];
+            triggerBtnBgColor = style.Colors[(int)ImGuiCol.ButtonHovered];
         }
-        drawList.AddRectFilled(layoutCursor, layoutCursor + triggerBtnSize, ImGui.ColorConvertFloat4ToU32(triggerBtnBgColor));
+        drawList.AddRectFilled(
+            layoutCursor,
+            layoutCursor + triggerBtnSize,
+            ImGui.ColorConvertFloat4ToU32(triggerBtnBgColor),
+            style.FrameRounding);
 
-        // Draw selected type rect inside the trigger button
-        NumVector2 rectTopLeft = new(layoutCursor.X + TriggerButtonPadding, layoutCursor.Y + 0.5f * (triggerBtnSize.Y - frameHeight));
-        NumVector2 rectBottomRight = new(rectTopLeft.X + frameHeight, rectTopLeft.Y + frameHeight);
+        // Draw color rect inside the trigger button
+        NumVector2 colorRectTopLeft = new(
+            layoutCursor.X + TriggerButtonPadding,
+            layoutCursor.Y + 0.5f * (triggerBtnSize.Y - frameHeight));
+        NumVector2 colorRectBottomRight = new(
+            colorRectTopLeft.X + frameHeight,
+            colorRectTopLeft.Y + frameHeight);
         if (_selectedParticleType != -1)
         {
             drawList.AddRectFilled(
-                rectTopLeft,
-                rectBottomRight,
-                _presenter.GetParticleTypeColorUint(_selectedParticleType));
+                colorRectTopLeft,
+                colorRectBottomRight,
+                _presenter.GetParticleTypeColorUint(_selectedParticleType),
+                style.FrameRounding);
         }
         else
         {
             drawList.AddRectFilledMultiColor(
-                rectTopLeft,
-                rectBottomRight,
+                colorRectTopLeft,
+                colorRectBottomRight,
                 0xFF0000FF,
                 0xFF00FF00,
                 0xFFFF0000,
@@ -106,21 +116,22 @@ public class ParticleTypePopupPickerView : IGuiView
 
         // Draw display text
         NumVector2 displayTextPos = new(
-            rectBottomRight.X + itemSpacing,
+            colorRectBottomRight.X + itemSpacing,
             layoutCursor.Y + 0.5f * (triggerBtnSize.Y - displayTextSize.Y));
         drawList.AddText(
             displayTextPos,
-            ImGui.ColorConvertFloat4ToU32(ImGui.GetStyle().Colors[(int)ImGuiCol.Text]),
+            ImGui.ColorConvertFloat4ToU32(style.Colors[(int)ImGuiCol.Text]),
             displayText);
 
         // Draw label text
         drawList.AddText(
             new NumVector2(layoutCursor.X + triggerBtnSize.X + itemSpacing, displayTextPos.Y),
-            ImGui.ColorConvertFloat4ToU32(ImGui.GetStyle().Colors[(int)ImGuiCol.Text]),
+            ImGui.ColorConvertFloat4ToU32(style.Colors[(int)ImGuiCol.Text]),
             TriggerButtonLabel);
 
         // Draw popup window
-        ImGui.SetNextWindowSize(new NumVector2(10 * frameHeight, 14 * frameHeight));
+        ImGui.SetNextWindowSize(new NumVector2(10 * frameHeight, 14 * frameHeight), ImGuiCond.Appearing);
+        ImGui.SetNextWindowPos(new NumVector2(layoutCursor.X, layoutCursor.Y + triggerBtnSize.Y), ImGuiCond.Appearing);
         if (ImGui.BeginPopup(PopupWindowId))
         {
             _selectedTypeChanged = RenderPopupWindow();
@@ -132,6 +143,8 @@ public class ParticleTypePopupPickerView : IGuiView
 
     private bool RenderPopupWindow()
     {
+        ImGuiStylePtr style = ImGui.GetStyle();
+
         bool selectedTypeChanged = false;
 
         // Title
@@ -163,12 +176,20 @@ public class ParticleTypePopupPickerView : IGuiView
                     topLeft,
                     bottomRight,
                     (particleTypeId < _presenter.ParticleTypeNumber)
-                    ? _presenter.GetParticleTypeColorUint(particleTypeId) : 0xFF000000);
+                        ? _presenter.GetParticleTypeColorUint(particleTypeId)
+                        : 0xFF000000,
+                    style.FrameRounding);
 
                 if (particleTypeId < _presenter.ParticleTypeNumber && ImGui.IsMouseHoveringRect(topLeft, bottomRight))
                 {
                     // Draw highlight rect
-                    drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, HoveredHighlightBorderThickness);
+                    drawList.AddRect(
+                        topLeft,
+                        bottomRight,
+                        0xFFFFFFFF,
+                        style.FrameRounding,
+                        HoveredHighlightBorderThickness);
+
                     ImGui.SetTooltip($"Type_{particleTypeId + 1}");
 
                     if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
@@ -216,14 +237,21 @@ public class ParticleTypePopupPickerView : IGuiView
         }
 
         // Highlight selected particle type
+        float rectRounding = 0.0f;
         if (_selectedParticleType != -1)
         {
             rectX = layoutCursor.X + _selectedCol * (rectSize + TableGridGapSize);
             rectY = layoutCursor.Y + _selectedRow * (rectSize + TableGridGapSize);
             topLeft = new NumVector2(rectX, rectY);
             bottomRight = new NumVector2(rectX + rectSize, rectY + rectSize);
+            rectRounding = style.FrameRounding;
         }
-        drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, SelectedHighlightBorderThickness);
+        drawList.AddRect(
+            topLeft,
+            bottomRight,
+            0xFFFFFFFF,
+            rectRounding,
+            SelectedHighlightBorderThickness);
 
         ImGui.Dummy(new NumVector2(tableAreaSize, tableAreaSize + rectSize + TableGridGapSize));
 

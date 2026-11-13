@@ -7,10 +7,8 @@ namespace ParticleLife2D.Core.Application.Gui.Presenters;
 
 public class DensityWeightTablePresenter : RuleTablePresenterBase
 {
-    private readonly ISpaceState _space;
-
-    public float MinDensityThreshold => _space.MinDensityThreshold;
-    public float MaxDensityThreshold => _space.MaxDensityThreshold;
+    public float MinDensityThreshold => Space.MinDensityThreshold;
+    public float MaxDensityThreshold => Space.MaxDensityThreshold;
 
     public DensityWeightTablePresenter(
         ISpaceState space,
@@ -21,7 +19,7 @@ public class DensityWeightTablePresenter : RuleTablePresenterBase
         new ColorMap(31, [new Color(0, 200, 200), new Color(200 ,0, 200)]),
         space => space.DensityWeights)
     {
-        _space = space;
+        
     }
 
     public void ResetDensityWeights()

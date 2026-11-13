@@ -1,6 +1,7 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using NumVector2 = System.Numerics.Vector2;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
 
@@ -26,19 +27,27 @@ public class SimulationSettingView : IGuiView
         GetCurrentStates();
 
         bool settingChanged = false;
-        NumVector2 controlButtonSize = new(80, 0);
+        NumVector2 framePadding = ImGui.GetStyle().FramePadding;
+        NumVector2 ctrlBtnTextSize = ImGui.CalcTextSize($"Pause{(char)Icon.Pause}");
+        NumVector2 ctrlBtnSize = new(
+            ctrlBtnTextSize.X + 4 * framePadding.X,
+            2 * ctrlBtnTextSize.Y + 4 * framePadding.Y);
 
         // Play & pause button
-        if (ImGui.Button(_simulationPlaying ? "Pause ||" : "Play >", controlButtonSize))
+        if (ImGui.Button(_simulationPlaying ? $"Pause{(char)Icon.Pause}" : $"Play{(char)Icon.PlayArrow}", ctrlBtnSize))
         {
             _simulationPlaying = !_simulationPlaying;
             settingChanged = true;
+        }
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         }
 
         // Step button
         ImGui.SameLine();
         ImGui.BeginDisabled(_simulationPlaying);
-        if (ImGui.Button("Step >|", controlButtonSize))
+        if (ImGui.Button($"Step{(char)Icon.SkipNext}", ctrlBtnSize))
         {
             _presenter.RequestManualSimulationSteps(_manualSimulationSteps);
         }

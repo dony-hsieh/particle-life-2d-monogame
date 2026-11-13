@@ -5,7 +5,7 @@ namespace ParticleLife2D.Core.Application.Gui.Views;
 
 public class DensityWeightTableView : RuleTableViewBase
 {
-    private new readonly DensityWeightTablePresenter _presenter;
+    private readonly DensityWeightTablePresenter _presenter;
 
     private float _minDensityThreshold;
     private float _maxDensityThreshold;

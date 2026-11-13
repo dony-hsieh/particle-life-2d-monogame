@@ -8,11 +8,12 @@ namespace ParticleLife2D.Core.Application.Gui.Presenters;
 
 public abstract class RuleTablePresenterBase
 {
+    private readonly Func<ISpaceState, IReadOnlyRuleTableFloat> _ruleTableSelector;
+
     protected ISpaceState Space { get; }
     protected ICommandSender SpaceCommandSender { get; }
     protected ColorMap ColorMap { get; }
-    protected Func<ISpaceState, IReadOnlyRuleTableFloat> RuleTableSelector { get; }
-    protected IReadOnlyRuleTableFloat RuleTable => RuleTableSelector.Invoke(Space);
+    protected IReadOnlyRuleTableFloat RuleTable => _ruleTableSelector.Invoke(Space);
 
     public int ParticleTypeNumber => Space.ParticleTypes.Count;
     public int FieldCount => RuleTable.FieldCount;
@@ -31,7 +32,7 @@ public abstract class RuleTablePresenterBase
         Space = space;
         SpaceCommandSender = spaceCommandSender;
         ColorMap = colorMap;
-        RuleTableSelector = ruleTableSelector;
+        _ruleTableSelector = ruleTableSelector;
     }
 
     public virtual void GetParticleTypeColors(ref uint[] container)
@@ -63,6 +64,13 @@ public abstract class RuleTablePresenterBase
             RuleTable: RuleTable,
             RowIndex: rowIndex,
             ColIndex: colIndex,
+            RuleValue: ruleValue));
+    }
+
+    public virtual void ChangeAllRuleValue(float ruleValue)
+    {
+        SpaceCommandSender.Send(new ChangeAllRuleValueCommand(
+            RuleTable: RuleTable,
             RuleValue: ruleValue));
     }
 

@@ -23,11 +23,6 @@ public class Camera2D : ICamera2D
         get => _zoomSensitivity;
         set => _zoomSensitivity = Math.Clamp(value, 0.0f, 1.0f);
     }
-    public float TargetZoom
-    {
-        get => _targetZoom;
-        set => _targetZoom = Math.Clamp(value, _minZoom, _maxZoom);
-    }
     public float ZoomSmoothness
     {
         get => _zoomSmoothness;
@@ -38,17 +33,23 @@ public class Camera2D : ICamera2D
         get => _panningSmoothness;
         set => _panningSmoothness = Math.Clamp(value, 0.0f, 1.0f);
     }
+    public float TargetZoom
+    {
+        get => _targetZoom;
+        set => _targetZoom = Math.Clamp(value, _minZoom, _maxZoom);
+    }
+    public float CurrentZoom => _zoom;
     public Vector2 TargetPosition { get; set; }
+    public Vector2 CurrentPosition => _position;
     public float MinZoom => _minZoom;
     public float MaxZoom => _maxZoom;
-    public Vector2 CurrentPosition => _position;
-    public float CurrentZoom => _zoom;
 
     public Camera2D(GraphicsDevice graphicsDevice, float minZoom, float maxZoom, float zoomSensitivity)
     {
         if (minZoom > maxZoom)
         {
-            throw new ArgumentException("The minZoom cannot be greater than the maxZoom.");
+            throw new ArgumentException(
+                "Minimum zoom cannot be greater than maximum zoom.", nameof(minZoom));
         }
 
         _graphicsDevice = graphicsDevice;
@@ -118,7 +119,8 @@ public class Camera2D : ICamera2D
     {
         if (minZoom > maxZoom)
         {
-            throw new ArgumentException("The minZoom cannot be greater than the maxZoom.");
+            throw new ArgumentException(
+                "Minimum zoom cannot be greater than maximum zoom.", nameof(minZoom));
         }
 
         _minZoom = minZoom;
@@ -142,15 +144,18 @@ public class Camera2D : ICamera2D
         float screenCenterX = _graphicsDevice.Viewport.Width * 0.5f;
         float screenCenterY = _graphicsDevice.Viewport.Height * 0.5f;
 
-        // 1. 將世界坐標系以向量 <Camera2D.Position.X, Camera2D.Position.Y> 平移，
-        //    相當於將 Camera2D 的世界座標系位置對齊螢幕坐標系的原點。
-        // 2. 套用縮放矩陣。
-        // 3. 將螢幕坐標系往螢幕中心平移，相當於將螢幕坐標系的原點對齊螢幕中心，
-        //    視覺上看起來會是整個世界坐標系以視窗為中心縮放。
-        // ---------------------------------------------------------------------
-        // 這個變換矩陣的核心是把世界座標系轉換成螢幕座標系，可以以下公式概括:
-        //  ScreenPos = (WorldPos - CameraPos) * ZoomFactor + ScreenCenterPos
-        // ---------------------------------------------------------------------
+        /*
+         * ---------------------------------------------------------------------
+         * 這個變換矩陣的概念是把世界座標系轉換成螢幕座標系，可以用下公式概括:
+         *  ScreenPos = (WorldPos - CameraPos) * ZoomFactor + ScreenCenterPos
+         * ---------------------------------------------------------------------
+         * 
+         * 1. 將世界坐標系以向量 <Camera2D.Position.X, Camera2D.Position.Y> 平移，
+         *    相當於將 Camera2D 的世界座標系位置對齊螢幕坐標系的原點。
+         * 2. 套用縮放矩陣。
+         * 3. 將螢幕坐標系往螢幕中心平移，相當於將螢幕坐標系的原點對齊螢幕中心，
+         *    視覺上看起來會是整個世界坐標系以視窗的中心為原點縮放。
+         */
         return Matrix.CreateTranslation(new Vector3(-_position.X, -_position.Y, 0))
             * Matrix.CreateScale(new Vector3(_zoom, _zoom, 1))
             * Matrix.CreateTranslation(new Vector3(screenCenterX, screenCenterY, 0));
@@ -173,8 +178,10 @@ public class Camera2D : ICamera2D
 
     private static float ComputeLerpAmount(float smoothness, float dt)
     {
-        // 計算 exponent 的公式是一個將 [0, 1] 映射到 [-60, -2] 的線性函數
-        // 自己實測平滑效果比較舒服的指數是 -10，換算成 smoothness 大約是 0.8621
+        /*
+         * - 計算 exponent 的公式是一個將 [0, 1] 映射到 [-60, -2] 的線性函數。
+         * - 我自己測試平滑效果比較舒服的指數是 -10，換算成 smoothness 值大約是 0.8621。
+         */
         double exponent = Math.Clamp(smoothness, 0.0f, 1.0f) * (-2 - (-60)) + (-60);
         return 1.0f - (float)Math.Exp(dt * exponent);
     }

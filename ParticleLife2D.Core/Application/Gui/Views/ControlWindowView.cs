@@ -14,19 +14,17 @@ public class ControlWindowView : IGuiView
     private readonly MaxRadiusTableView _maxRadiusTableView;
     private readonly DensityWeightTableView _densityWeightTableView;
     private readonly MouseToolView _mouseToolView;
+    private readonly CameraSettingView _cameraSettingView;
     private readonly SnapshotZipLoaderView _snapshotZipLoaderView;
     private readonly SnapshotZipSaverView _snapshotZipSaverView;
 
     private bool _fpsOverlayVisible;
     private bool _spaceBorderVisible;
     private bool _partitioningGridVisible;
-    private float _cameraZoomSensitivity;
-    private float _cameraZoomSmoothness;
-    private float _cameraPanningSmoothness;
 
     public string WindowTitle { get; set; } = "Control Panel";
-    public NumVector2 WindowPosition { get; set; } = new NumVector2(400, 800);
-    public NumVector2 WindowSize { get; set; } = new NumVector2(10, 40);
+    public NumVector2 WindowPosition { get; set; } = new NumVector2(0);
+    public NumVector2 WindowSize { get; set; } = new NumVector2(300);
 
     public ControlWindowView(ControlWindowPresenter presenter,
                              SimulationSettingView simulationSettingView,
@@ -36,6 +34,7 @@ public class ControlWindowView : IGuiView
                              MaxRadiusTableView maxRadiusTableView,
                              DensityWeightTableView densityWeightTableView,
                              MouseToolView mouseToolView,
+                             CameraSettingView cameraSettingView,
                              SnapshotZipIOViewFactory snapshotZipIOViewFactory)
     {
         _presenter = presenter;
@@ -46,6 +45,7 @@ public class ControlWindowView : IGuiView
         _maxRadiusTableView = maxRadiusTableView;
         _densityWeightTableView = densityWeightTableView;
         _mouseToolView = mouseToolView;
+        _cameraSettingView = cameraSettingView;
         _snapshotZipLoaderView = snapshotZipIOViewFactory.CreateLoader("Load Snapshot##SnapshotZipLoader");
         _snapshotZipSaverView = snapshotZipIOViewFactory.CreateSaver("Save Snapshot##SnapshotZipSaver");
 
@@ -57,14 +57,23 @@ public class ControlWindowView : IGuiView
 
     public bool Render()
     {
+        // SnapshotZip IO modal views
+        _snapshotZipLoaderView.Render();
+        _snapshotZipSaverView.Render();
+
         GetCurrentStates();
 
-        ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Always);
-        ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Always);
+        ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Once);
+        ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Once);
+        ImGui.SetNextWindowSizeConstraints(new NumVector2(300), new NumVector2(ImGui.GETFLTMAX()));
 
-        ImGui.Begin(WindowTitle, ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.MenuBar);
+        ImGuiWindowFlags windowFlags = ImGuiWindowFlags.MenuBar
+            | ImGuiWindowFlags.HorizontalScrollbar
+            | ImGuiWindowFlags.NoResize
+            | ImGuiWindowFlags.NoMove;
+        ImGui.Begin(WindowTitle, windowFlags);
 
-        // Area of menu bar
+        // Menu bar
         if (ImGui.BeginMenuBar())
         {
             if (ImGui.BeginMenu("File"))
@@ -77,69 +86,35 @@ public class ControlWindowView : IGuiView
                 {
                     _snapshotZipSaverView.RequestOpen();
                 }
+                ImGui.Separator();
+                if (ImGui.MenuItem("Exit"))
+                {
+                    _presenter.RequestExitingApplication();
+                }
+
                 ImGui.EndMenu();
             }
 
-
-            // Exit button
-            NumVector2 buttonSize = new(45, 0);
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - buttonSize.X);
-            if (ImGui.Button("Exit", buttonSize))
+            if (ImGui.BeginMenu("View"))
             {
-                _presenter.RequestExitingApplication();
+                if (ImGui.MenuItem("Show FPS", _fpsOverlayVisible))
+                {
+                    _presenter.ChangeFpsOverlayVisible(!_fpsOverlayVisible);
+                }
+                if (ImGui.MenuItem("Show Wrold Border", _spaceBorderVisible))
+                {
+                    _presenter.ChangeSpaceBorderVisible(!_spaceBorderVisible);
+                }
+                if (ImGui.MenuItem("Show Partitioning Grid", _partitioningGridVisible))
+                {
+                    _presenter.ChangePartitioningGridVisible(!_partitioningGridVisible);
+                }
+
+                ImGui.EndMenu();
             }
-            ImGui.SetItemTooltip("Exit");
 
             ImGui.EndMenuBar();
         }
-
-        // SnapshotZip IO views
-        _snapshotZipLoaderView.Render();
-        _snapshotZipSaverView.Render();
-
-        // Display settings
-        if (ImGui.CollapsingHeader("Display Settings"))
-        {
-            ImGui.Spacing();
-
-            // Option of visibility of FPS overlay
-            if (ImGui.Checkbox("Show FPS", ref _fpsOverlayVisible))
-            {
-                _presenter.ChangeFpsOverlayVisible(_fpsOverlayVisible);
-            }
-            // Option of visibility of wrold border
-            if (ImGui.Checkbox("Show Wrold Border", ref _spaceBorderVisible))
-            {
-                _presenter.ChangeSpaceBorderVisible(_spaceBorderVisible);
-            }
-            // Option of visibility of partitioning grid
-            if (ImGui.Checkbox("Show Partitioning Grid", ref _partitioningGridVisible))
-            {
-                _presenter.ChangePartitioningGridVisible(_partitioningGridVisible);
-            }
-            ImGui.Spacing();
-
-            ImGui.SeparatorText("Camera");
-
-            // Reset camera viewport
-            if (ImGui.Button("Reset Camera View"))
-            {
-                _presenter.ResetCameraViewport();
-            }
-
-            // Camera zoom sensitivity, zoom smoothness, and panning smoothness
-            bool cmrChanged = ImGui.SliderFloat(
-                "Zoom Sensitivity", ref _cameraZoomSensitivity, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp);
-            cmrChanged = ImGui.SliderFloat(
-                "Zoom Smoothness", ref _cameraZoomSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp) || cmrChanged;
-            cmrChanged = ImGui.SliderFloat(
-                "Panning Smoothness", ref _cameraPanningSmoothness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp) || cmrChanged;
-            if (cmrChanged)
-            {
-                _presenter.ChangeCameraSettings(_cameraZoomSensitivity, _cameraZoomSmoothness, _cameraPanningSmoothness);
-            }
-        }
-        ImGui.Spacing();
 
         // Simulation settings
         if (ImGui.CollapsingHeader("Simulation Settings", ImGuiTreeNodeFlags.DefaultOpen))
@@ -194,10 +169,19 @@ public class ControlWindowView : IGuiView
         }
         ImGui.Spacing();
 
+        // Rule table settings (Density weight)
         if (ImGui.CollapsingHeader("Density Regulation Settings"))
         {
             ImGui.Spacing();
             _densityWeightTableView.Render();
+        }
+        ImGui.Spacing();
+
+        // Camera settings
+        if (ImGui.CollapsingHeader("Camera Settings"))
+        {
+            ImGui.Spacing();
+            _cameraSettingView.Render();
         }
         ImGui.Spacing();
 
@@ -211,8 +195,5 @@ public class ControlWindowView : IGuiView
         _fpsOverlayVisible = _presenter.FpsOverlayVisible;
         _spaceBorderVisible = _presenter.SpaceBorderVisible;
         _partitioningGridVisible = _presenter.PartitioningGridVisible;
-        _cameraZoomSensitivity = _presenter.CameraZoomSensitivity;
-        _cameraZoomSmoothness = _presenter.CameraZoomSmoothness;
-        _cameraPanningSmoothness = _presenter.CameraPanningSmoothness;
     }
 }

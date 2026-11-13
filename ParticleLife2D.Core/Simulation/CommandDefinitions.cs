@@ -33,6 +33,9 @@ public sealed record ChangeRuleValueCommand(
     int RowIndex,
     int ColIndex,
     float RuleValue) : ICommand;
+public sealed record ChangeAllRuleValueCommand(
+    IReadOnlyRuleTableFloat RuleTable,
+    float RuleValue) : ICommand;
 public sealed record ChangeRuleValueBoundsCommand(
     IReadOnlyRuleTableFloat RuleTable,
     float LowerBound,

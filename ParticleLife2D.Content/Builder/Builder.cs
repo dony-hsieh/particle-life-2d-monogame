@@ -42,6 +42,7 @@ public class Builder : ContentBuilder
         // Copy these fonts to output directory so that they can be loaded by ImGui
         contentCollection.IncludeCopy<WildcardRule>("Fonts/chiron-hei-hk-2.609/*");
         contentCollection.IncludeCopy<WildcardRule>("Fonts/monaspace-static-v1.400/*");
+        contentCollection.IncludeCopy<WildcardRule>("Fonts/material-design-icons/*");
 
         return contentCollection;
     }

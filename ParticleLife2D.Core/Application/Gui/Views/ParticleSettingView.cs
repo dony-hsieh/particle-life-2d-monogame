@@ -23,14 +23,22 @@ public class ParticleSettingView : IGuiView
     {
         GetCurrentStates();
 
-        NumVector2 buttonSize = new(45, ImGui.GetFrameHeight());
+        NumVector2 amountBtnSize = ImGui.CalcTextSize("+-000") + 2 * ImGui.GetStyle().FramePadding;
+
+        // Randomize particles button
+        if (ImGui.Button("Randomize Particles"))
+        {
+            _presenter.RandomizeParticles();
+        }
+        ImGui.Spacing();
 
         // Option of the number of particles
-        ImGuiInputTextFlags flags = ImGuiInputTextFlags.CharsDecimal
-            | ImGuiInputTextFlags.CharsNoBlank
-            | ImGuiInputTextFlags.NoUndoRedo;
         ImGui.Text("Number of Particles");
-        ImGui.InputInt("##ParticleNumber", ref _particleNumber, 0, flags);
+        ImGui.InputInt(
+            "##ParticleNumber",
+            ref _particleNumber,
+            0,
+            ImGuiInputTextFlags.CharsDecimal | ImGuiInputTextFlags.CharsNoBlank | ImGuiInputTextFlags.NoUndoRedo);
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
             // Send change to presenter when the edits of InputInt are complete
@@ -38,12 +46,12 @@ public class ParticleSettingView : IGuiView
             _presenter.ChangeParticleNumber(_particleNumber);
         }
         ImGui.SameLine();
-        if (ImGui.Button($"+250##AddParticles", buttonSize))
+        if (ImGui.Button($"+250##AddParticles", amountBtnSize))
         {
             _presenter.IncreaseParticleNumber();
         }
         ImGui.SameLine();
-        if (ImGui.Button($"-250##RemoveParticles", buttonSize))
+        if (ImGui.Button($"-250##RemoveParticles", amountBtnSize))
         {
             _presenter.DecreaseParticleNumber();
         }
@@ -51,28 +59,25 @@ public class ParticleSettingView : IGuiView
 
         // Option of the number of types
         ImGui.Text("Number of Types");
-        ImGui.InputInt("##TypeNumber", ref _particleTypeNumber, 0, ImGuiInputTextFlags.ReadOnly);
+        ImGui.InputInt(
+            "##TypeNumber",
+            ref _particleTypeNumber,
+            0,
+            ImGuiInputTextFlags.ReadOnly | ImGuiInputTextFlags.NoUndoRedo);
         ImGui.SameLine();
         ImGui.BeginDisabled(_particleTypeNumber >= _presenter.MaxParticleTypeNumber);
-        if (ImGui.Button("+1##AddType", buttonSize))
+        if (ImGui.Button("+1##AddType", amountBtnSize))
         {
             _presenter.AddParticleType();
         }
         ImGui.EndDisabled();
         ImGui.SameLine();
         ImGui.BeginDisabled(_particleTypeNumber <= 1);
-        if (ImGui.Button("-1##RemoveType", buttonSize))
+        if (ImGui.Button("-1##RemoveType", amountBtnSize))
         {
             _presenter.RemoveParticleType();
         }
         ImGui.EndDisabled();
-        ImGui.Spacing();
-
-        // Randomize positions button
-        if (ImGui.Button("Randomize Particles"))
-        {
-            _presenter.RandomizeParticles();
-        }
         ImGui.Spacing();
 
         ImGui.SeparatorText("Type Color");
@@ -82,6 +87,7 @@ public class ParticleSettingView : IGuiView
         {
             _presenter.RandomizeParticleTypeColors();
         }
+        ImGui.Spacing();
         // Particle type color editor
         for (int i = 0; i < _particleTypeColors.Length; i++)
         {

@@ -6,18 +6,18 @@ namespace ParticleLife2D.Core.Application.Gui.Views;
 
 public abstract class RuleTableViewBase : IGuiView
 {
-    protected static readonly float TableGridGapSize = 5.0f;
-    protected static readonly float HoveredHighlightBorderThickness = 2.0f;
-    protected static readonly float SelectedHighlightBorderThickness = 3.0f;
+    private static readonly float TableGridGapSize = 5.0f;
+    private static readonly float HoveredHighlightBorderThickness = 2.0f;
+    private static readonly float SelectedHighlightBorderThickness = 3.0f;
 
-    protected readonly RuleTablePresenterBase _presenter;
+    private readonly RuleTablePresenterBase _presenter;
 
-    protected int _selectedRow;
-    protected int _selectedColumn;
-    protected float _selectedRuleValue;
-    protected uint[] _particleTypeColors;
-    protected float _upperBound;
-    protected float _lowerBound;
+    private int _selectedRow;
+    private int _selectedColumn;
+    private float _selectedRuleValue;
+    private uint[] _particleTypeColors;
+    private float _upperBound;
+    private float _lowerBound;
 
     public string SliderLabel { get; set; } = "";
 
@@ -36,12 +36,13 @@ public abstract class RuleTableViewBase : IGuiView
         CheckSelectedIndices();
         GetCurrentStates();
 
+        ImGuiStylePtr style = ImGui.GetStyle();
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
         NumVector2 tableSize = new(ImGui.CalcItemWidth());
         int fieldCount = _presenter.FieldCount;
         float rectSize = (tableSize.X - fieldCount * TableGridGapSize) / (fieldCount + 1);
-        float fieldCircleRadius = rectSize * 0.5f * 0.9f;
+        float fieldCircleRadius = rectSize * 0.5f * 0.8f;
 
         int row, col;
         float rectX, rectY;
@@ -90,7 +91,6 @@ public abstract class RuleTableViewBase : IGuiView
         }
 
         // Value rects of RuleTable
-        bool isValueRectHovered = false;
         int hoveredRow = -1;
         int hoveredCol = -1;
         for (row = 0; row < fieldCount; row++)
@@ -105,7 +105,8 @@ public abstract class RuleTableViewBase : IGuiView
                 drawList.AddRectFilled(
                     topLeft,
                     bottomRight,
-                    _presenter.GetMappedColor(row, col));
+                    _presenter.GetMappedColor(row, col),
+                    style.FrameRounding);
 
                 // Check hovering of value rect
                 if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
@@ -128,15 +129,40 @@ public abstract class RuleTableViewBase : IGuiView
                         0xFFFFFFFF,
                         HoveredHighlightBorderThickness);
 
-                    // Draw highlight rect
-                    drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, HoveredHighlightBorderThickness);
+                    // Draw highlight rect (Only unselected rect)
+                    if (row != _selectedRow || col != _selectedColumn)
+                    {
+                        drawList.AddRect(
+                            topLeft,
+                            bottomRight,
+                            0xFFFFFFFF,
+                            style.FrameRounding,
+                            HoveredHighlightBorderThickness);
+                    }
+
                     // The tip of value
                     ImGui.SetTooltip($"{row + 1} -> {col + 1}\n{_presenter.GetRuleValue(row, col):F3}");
 
-                    isValueRectHovered = true;
                     hoveredRow = row;
                     hoveredCol = col;
                 }
+            }
+        }
+
+        // Clicking logic of value rect
+        if (hoveredRow != -1 && hoveredCol != -1 && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        {
+            if (_selectedRow != hoveredRow || _selectedColumn != hoveredCol)
+            {
+                _selectedRow = hoveredRow;
+                _selectedColumn = hoveredCol;
+                _selectedRuleValue = _presenter.GetRuleValue(_selectedRow, _selectedColumn);
+            }
+            else
+            {
+                // Unselect the selected rect if it is clicked again
+                _selectedRow = -1;
+                _selectedColumn = -1;
             }
         }
 
@@ -147,15 +173,12 @@ public abstract class RuleTableViewBase : IGuiView
             rectY = layoutCursor.Y + (_selectedRow + 1) * (rectSize + TableGridGapSize);
             topLeft = new NumVector2(rectX, rectY);
             bottomRight = new NumVector2(rectX + rectSize, rectY + rectSize);
-            drawList.AddRect(topLeft, bottomRight, 0xFFFFFFFF, 0.0f, SelectedHighlightBorderThickness);
-        }
-
-        // Clicking logic of value rect
-        if (isValueRectHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left) && hoveredRow != -1 && hoveredCol != -1)
-        {
-            _selectedRow = hoveredRow;
-            _selectedColumn = hoveredCol;
-            _selectedRuleValue = _presenter.GetRuleValue(_selectedRow, _selectedColumn);
+            drawList.AddRect(
+                topLeft,
+                bottomRight,
+                0xFFFFFFFF,
+                style.FrameRounding,
+                SelectedHighlightBorderThickness);
         }
 
         // Move layout cursor by the size of component manually
@@ -165,22 +188,31 @@ public abstract class RuleTableViewBase : IGuiView
         // Rule value slider
         ImGui.Text(SliderLabel);
         ImGui.BeginDisabled(_selectedRow == -1 || _selectedColumn == -1);
-        bool isSliderChanged = ImGui.SliderFloat(
+        bool isRuleValueChanged = ImGui.SliderFloat(
             $"({_selectedRow + 1} -> {_selectedColumn + 1})##RuleValueSlider",
             ref _selectedRuleValue,
             _presenter.LowerBound,
             _presenter.UpperBound,
             "%.3f",
             ImGuiSliderFlags.AlwaysClamp);
-        if (isSliderChanged)
+        if (isRuleValueChanged)
         {
             _presenter.ChangeRuleValue(_selectedRow, _selectedColumn, _selectedRuleValue);
         }
         ImGui.EndDisabled();
         ImGui.Spacing();
 
+        // Apply-to-all button
+        ImGui.BeginDisabled(_selectedRow == -1 || _selectedColumn == -1);
+        if (ImGui.Button("Apply To All"))
+        {
+            _presenter.ChangeAllRuleValue(_selectedRuleValue);
+        }
+        ImGui.EndDisabled();
+        ImGui.Spacing();
+
         // Randomizing button
-        if (ImGui.Button("Randomize Rule Values"))
+        if (ImGui.Button("Randomize Rule Table"))
         {
             _presenter.RandomizeRuleTable();
         }
@@ -190,21 +222,21 @@ public abstract class RuleTableViewBase : IGuiView
         {
             ImGui.Spacing();
             ImGui.SeparatorText("Rule Value Bounds");
-            bool bdChanged = ImGui.SliderFloat(
+            bool isValueBoundsChanged = ImGui.SliderFloat(
                 "Lower Bound",
                 ref _lowerBound,
                 vMin: _presenter.MinLowerBound,
                 vMax: _upperBound,
                 format: "%.3f",
                 flags: ImGuiSliderFlags.AlwaysClamp);
-            bdChanged = ImGui.SliderFloat(
+            isValueBoundsChanged = ImGui.SliderFloat(
                 "Upper Bound",
                 ref _upperBound,
                 vMin: _lowerBound,
                 vMax: _presenter.MaxUpperBound,
                 format: "%.3f",
-                flags: ImGuiSliderFlags.AlwaysClamp) || bdChanged;
-            if (bdChanged)
+                flags: ImGuiSliderFlags.AlwaysClamp) || isValueBoundsChanged;
+            if (isValueBoundsChanged)
             {
                 _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);
             }

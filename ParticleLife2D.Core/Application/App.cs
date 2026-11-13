@@ -161,6 +161,7 @@ public class App : GameCore
         services.AddTransient<MaxRadiusTablePresenter>();
         services.AddTransient<DensityWeightTablePresenter>();
         services.AddTransient<MouseToolPresenter>();
+        services.AddTransient<CameraSettingPresenter>();
 
         // Gui views
         services.AddTransient<ControlWindowView>();
@@ -171,6 +172,7 @@ public class App : GameCore
         services.AddTransient<MaxRadiusTableView>();
         services.AddTransient<DensityWeightTableView>();
         services.AddTransient<MouseToolView>();
+        services.AddTransient<CameraSettingView>();
     }
 
     private void ConfigureLogger(IServiceCollection services)
@@ -235,6 +237,38 @@ public class App : GameCore
             command => _snapshotIOState.ResetSavingWorkState());
     }
 
+    private void ConfigureImGui()
+    {
+        ImGuiIOPtr io = ImGui.GetIO();
+        ImGuiStylePtr style = ImGui.GetStyle();
+
+        // Enable keyboard navigation
+        io.ConfigFlags |= ImGuiConfigFlags.NavEnableKeyboard;
+
+        // Global styles
+        style.WindowTitleAlign = new NumVector2(0.5f, 0.5f);
+        style.FrameRounding = 5.0f;
+        style.GrabRounding = 5.0f;
+        style.ScrollbarSize = 18.0f;
+
+        style.Colors[(int)ImGuiCol.FrameBg] = ImGui.ColorConvertU32ToFloat4(0x8A615435);
+        style.Colors[(int)ImGuiCol.FrameBgHovered] = ImGui.ColorConvertU32ToFloat4(0x66615435);
+        style.Colors[(int)ImGuiCol.FrameBgActive] = ImGui.ColorConvertU32ToFloat4(0xAB615435);
+        style.Colors[(int)ImGuiCol.Header] = ImGui.ColorConvertU32ToFloat4(0x503A7BE6);
+        style.Colors[(int)ImGuiCol.HeaderHovered] = ImGui.ColorConvertU32ToFloat4(0xCC2B5AAB);
+        style.Colors[(int)ImGuiCol.HeaderActive] = ImGui.ColorConvertU32ToFloat4(0xFF2B5AAB);
+        style.Colors[(int)ImGuiCol.TitleBg] = ImGui.ColorConvertU32ToFloat4(0xFF52472D);
+        style.Colors[(int)ImGuiCol.TitleBgActive] = ImGui.ColorConvertU32ToFloat4(0xFF2B5AAB);
+        style.Colors[(int)ImGuiCol.Button] = ImGui.ColorConvertU32ToFloat4(0x6618E600);
+        style.Colors[(int)ImGuiCol.ButtonHovered] = ImGui.ColorConvertU32ToFloat4(0xFF0D8700);
+        style.Colors[(int)ImGuiCol.ButtonActive] = ImGui.ColorConvertU32ToFloat4(0xFF6A874D);
+        style.Colors[(int)ImGuiCol.SliderGrab] = ImGui.ColorConvertU32ToFloat4(0xFF126408);
+        style.Colors[(int)ImGuiCol.SliderGrabActive] = ImGui.ColorConvertU32ToFloat4(0xFF6A874D);
+        style.Colors[(int)ImGuiCol.Tab] = ImGui.ColorConvertU32ToFloat4(0xDC52472D);
+        style.Colors[(int)ImGuiCol.TabHovered] = ImGui.ColorConvertU32ToFloat4(0xCCD29400);
+        style.Colors[(int)ImGuiCol.TabSelected] = ImGui.ColorConvertU32ToFloat4(0xDC52472D);
+    }
+
     protected override void Initialize()
     {
         /*
@@ -256,12 +290,14 @@ public class App : GameCore
         ConfigureLogger(services);
         _serviceProvider = services.BuildServiceProvider();
 
+        // Set global unhandled exception logging
         _logger = _serviceProvider.GetRequiredService<ILogger<App>>();
-
         AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
         {
             _logger.LogError((Exception)e.ExceptionObject, "An unhandled exception was caught.");
         };
+
+        ConfigureImGui();
 
         // Initialize simulation
         _space = _serviceProvider.GetRequiredService<Space>();
@@ -300,7 +336,7 @@ public class App : GameCore
 
         // Initialize control window
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
-        _controlWindowView.WindowSize = new NumVector2(500, GraphicsDevice.Viewport.Height - 5);
+        _controlWindowView.WindowSize = new NumVector2(500, GraphicsDevice.Viewport.Height);
         _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
     }
 
@@ -316,20 +352,35 @@ public class App : GameCore
             ImGuiIOPtr io = ImGui.GetIO();
 
             // The glyphs of merged font will be looked up in the order that being loaded.
-            ImFontConfigPtr fontConfig = ImGui.ImFontConfig();
-            fontConfig.MergeMode = true;
+            ImFontConfigPtr cjkFontConfig = ImGui.ImFontConfig();
+            cjkFontConfig.MergeMode = true;
+            cjkFontConfig.PixelSnapH = true;
 
+            ImFontConfigPtr iconFontConfig = ImGui.ImFontConfig();
+            iconFontConfig.MergeMode = true;
+            iconFontConfig.PixelSnapH = true;
+            iconFontConfig.GlyphOffset = new NumVector2(0, 4);
+
+            // Main font
             io.Fonts.AddFontFromFileTTF(
-                "Content/Fonts/monaspace-static-v1.400/MonaspaceNeon-Regular.otf",
+                Path.Combine(Content.RootDirectory, "Fonts/monaspace-static-v1.400/MonaspaceNeon-Regular.otf"),
                 16.0f);
-
+            
+            // CJK font
             io.Fonts.AddFontFromFileTTF(
-                "Content/Fonts/chiron-hei-hk-2.609/ChironHeiHK-R.ttf",
-                21.0f,
-                fontConfig);
+                Path.Combine(Content.RootDirectory, "Fonts/chiron-hei-hk-2.609/ChironHeiHK-R.ttf"),
+                22.0f,
+                cjkFontConfig);
+
+            // Icon font
+            io.Fonts.AddFontFromFileTTF(
+                Path.Combine(Content.RootDirectory, "Fonts/material-design-icons/MaterialSymbolsSharp_static.ttf"),
+                24.0f,
+                iconFontConfig);
 
             // Must free the ImFontConfig object
-            fontConfig.Destroy();
+            cjkFontConfig.Destroy();
+            iconFontConfig.Destroy();
         }
     }
 
