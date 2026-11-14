@@ -1,6 +1,5 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using ParticleLife2D.Core.Extensions;
 using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 
@@ -40,7 +39,6 @@ public class SimulationSettingView : IGuiView
             _simulationPlaying = !_simulationPlaying;
             settingChanged = true;
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         // Step button
         ImGui.SameLine();
@@ -49,31 +47,25 @@ public class SimulationSettingView : IGuiView
         {
             _presenter.RequestManualSimulationSteps(_manualSimulationSteps);
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Spacing();
         // Option of the speed of manual simulation step
         ImGui.SliderInt("Manual Step Speed", ref _manualSimulationSteps, 1, 5, "%dx", ImGuiSliderFlags.NoInput);
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
 
         // Option of time step factor
         settingChanged = ImGui.SliderFloat("Time Step", ref _timeStepFactor, 0.0f, 60.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
             || settingChanged;
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         // Option of repulsion factor
         settingChanged = ImGui.SliderFloat("Repulsion", ref _repulsionFactor, 0.0f, 10.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
             || settingChanged;
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         // Option of friction factor
         settingChanged = ImGui.SliderFloat("Velocity Decay", ref _velocityDecayRatio, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags.AlwaysClamp)
             || settingChanged;
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         // Option of wrapped boundary
         settingChanged = ImGui.Checkbox("Wrapped Boundary", ref _wrappedBoundary) || settingChanged;
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         if (settingChanged)
         {

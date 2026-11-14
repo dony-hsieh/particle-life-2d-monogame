@@ -1,6 +1,5 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using ParticleLife2D.Core.Extensions;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -143,7 +142,6 @@ public abstract class RuleTableViewBase : IGuiView
 
                     // The tip of value
                     ImGui.SetTooltip($"{row + 1} -> {col + 1}\n{_presenter.GetRuleValue(row, col):F3}");
-                    ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
                     hoveredRow = row;
                     hoveredCol = col;
@@ -197,7 +195,6 @@ public abstract class RuleTableViewBase : IGuiView
             _presenter.UpperBound,
             "%.3f",
             ImGuiSliderFlags.AlwaysClamp);
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         if (isRuleValueChanged)
         {
             _presenter.ChangeRuleValue(_selectedRow, _selectedColumn, _selectedRuleValue);
@@ -211,7 +208,6 @@ public abstract class RuleTableViewBase : IGuiView
         {
             _presenter.ChangeAllRuleValue(_selectedRuleValue);
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
         ImGui.Spacing();
 
@@ -220,7 +216,6 @@ public abstract class RuleTableViewBase : IGuiView
         {
             _presenter.RandomizeRuleTable();
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         // Settings of value bounds of rule table
         if (_presenter.CanValueBoundsBeModified)
@@ -234,7 +229,6 @@ public abstract class RuleTableViewBase : IGuiView
                 vMax: _upperBound,
                 format: "%.3f",
                 flags: ImGuiSliderFlags.AlwaysClamp);
-            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
             isValueBoundsChanged = ImGui.SliderFloat(
                 "Upper Bound",
                 ref _upperBound,
@@ -242,7 +236,6 @@ public abstract class RuleTableViewBase : IGuiView
                 vMax: _presenter.MaxUpperBound,
                 format: "%.3f",
                 flags: ImGuiSliderFlags.AlwaysClamp) || isValueBoundsChanged;
-            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
             if (isValueBoundsChanged)
             {
                 _presenter.ChangeRuleValueBounds(_lowerBound, _upperBound);

@@ -1,7 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.ErrorRendering;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using ParticleLife2D.Core.Extensions;
 using ParticleLife2D.Core.FileIO.FileModels;
 using System.Collections.Generic;
 using NumVector2 = System.Numerics.Vector2;
@@ -206,7 +205,6 @@ public class SnapshotZipLoaderView : IGuiView
         {
             Refresh();
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.BeginDisabled(_selectedIndex == -1 || _loadingWorkRequested);
         if (ImGui.Button("Load", groupButtonSize))  // Load button
         {
@@ -218,13 +216,11 @@ public class SnapshotZipLoaderView : IGuiView
             _loadingWorkStatus = SnapshotIOWorkStatus.Running;
             _presenter.RequestLoadingSnapshot(_selectedIndex);
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
         if (ImGui.Button("Cancel", groupButtonSize))  // Cancel button
         {
             ClosePopupWindow();
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndGroup();
 
         ImGui.Spacing();
@@ -337,13 +333,11 @@ public class SnapshotZipLoaderView : IGuiView
             {
                 openFlag = TreeNodeOpenFlag.ExtendAll;
             }
-            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
             ImGui.SameLine();
             if (ImGui.Button("Fold All"))
             {
                 openFlag = TreeNodeOpenFlag.FoldAll;
             }
-            ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
             _errorRenderer.RenderCollection("Validation Errors", _validationErrorInfos, openFlag);
             ImGui.Spacing();

@@ -1,6 +1,5 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using ParticleLife2D.Core.Extensions;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
 
@@ -26,7 +25,6 @@ public class DensityWeightTableView : RuleTableViewBase
         {
             _presenter.ResetDensityWeights();
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Spacing();
 
         ImGui.SeparatorText("Density Thresholds");
@@ -39,7 +37,6 @@ public class DensityWeightTableView : RuleTableViewBase
             vMax: _maxDensityThreshold,
             format: "%.3f",
             flags: ImGuiSliderFlags.AlwaysClamp);
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         thChanged = ImGui.SliderFloat(
             "Max. Density TH.",
             ref _maxDensityThreshold,
@@ -47,7 +44,6 @@ public class DensityWeightTableView : RuleTableViewBase
             vMax: 300.0f,
             format: "%.3f",
             flags: ImGuiSliderFlags.AlwaysClamp) || thChanged;
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         if (thChanged)
         {
             _presenter.ChangeDensityThresholds(_minDensityThreshold, _maxDensityThreshold);

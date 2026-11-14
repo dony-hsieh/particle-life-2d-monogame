@@ -1,7 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.ErrorRendering;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using ParticleLife2D.Core.Extensions;
 using System.IO;
 using NumVector2 = System.Numerics.Vector2;
 
@@ -177,11 +176,8 @@ public class SnapshotZipSaverView : IGuiView
         ImGui.Spacing();
         ImGui.Indent();
         ImGui.Checkbox("Rule Parameter", ref _containsRuleParameter);
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Checkbox("Simulation Setting", ref _containsSimulationSetting);
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Checkbox("Particle Snapshot", ref _containsParticleSnapshot);
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.Unindent();
 
         ImGui.PopStyleVar();
@@ -231,7 +227,6 @@ public class SnapshotZipSaverView : IGuiView
                 _containsSimulationSetting,
                 _containsParticleSnapshot);
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
         ImGui.EndDisabled();
 
         // Cancel button
@@ -240,7 +235,6 @@ public class SnapshotZipSaverView : IGuiView
         {
             ClosePopupWindow();
         }
-        ImGui.SetMouseCursorWhenItemHovered(ImGuiMouseCursor.Hand);
 
         ImGui.Spacing();
         ImGui.SeparatorText("Errors");
