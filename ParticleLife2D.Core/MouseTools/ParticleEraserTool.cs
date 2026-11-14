@@ -7,18 +7,18 @@ namespace ParticleLife2D.Core.MouseTools;
 public class ParticleEraserTool : IMouseTool
 {
     private readonly ICommandSender _spaceCommandSender;
-    private readonly WorldCursor _cursor;
+    private readonly IWorldCursor _worldCursor;
 
-    public ParticleEraserTool(ICommandSender spaceCommandSender, WorldCursor cursor)
+    public ParticleEraserTool(ICommandSender spaceCommandSender, IWorldCursor worldCursor)
     {
         _spaceCommandSender = spaceCommandSender;
-        _cursor = cursor;
+        _worldCursor = worldCursor;
     }
 
     public void Apply(float effectRadius, int targetParticleType)
     {
         _spaceCommandSender.Send(new ApplyParticleEraserCommand(
-            Position: _cursor.Position,
+            Position: _worldCursor.Position,
             EffectRadius: effectRadius,
             TargetParticleType: targetParticleType));
     }

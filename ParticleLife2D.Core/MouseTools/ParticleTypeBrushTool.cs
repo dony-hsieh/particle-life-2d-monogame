@@ -19,7 +19,7 @@ namespace ParticleLife2D.Core.MouseTools;
 public class ParticleTypeBrushTool : IMouseTool
 {
     private readonly ICommandSender _spaceCommandSender;
-    private readonly WorldCursor _cursor;
+    private readonly IWorldCursor _worldCursor;
 
     private int _filterParticleType;
 
@@ -30,10 +30,10 @@ public class ParticleTypeBrushTool : IMouseTool
         set => _filterParticleType = Math.Max(value, 0);
     }
 
-    public ParticleTypeBrushTool(ICommandSender spaceCommandSender, WorldCursor cursor)
+    public ParticleTypeBrushTool(ICommandSender spaceCommandSender, IWorldCursor worldCursor)
     {
         _spaceCommandSender = spaceCommandSender;
-        _cursor = cursor;
+        _worldCursor = worldCursor;
 
         UseFilter = false;
         FilterParticleType = 0;
@@ -44,7 +44,7 @@ public class ParticleTypeBrushTool : IMouseTool
         if (UseFilter && _filterParticleType == targetParticleType) { return; }
 
         _spaceCommandSender.Send(new ApplyParticleTypeBrushCommand(
-            Position: _cursor.Position,
+            Position: _worldCursor.Position,
             EffectRadius: effectRadius,
             UseFilter: UseFilter,
             TargetParticleType: targetParticleType,

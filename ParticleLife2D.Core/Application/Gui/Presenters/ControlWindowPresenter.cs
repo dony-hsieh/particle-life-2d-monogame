@@ -8,7 +8,6 @@ public class ControlWindowPresenter
     private readonly ICommandSender _appCommandSender;
     private readonly IAppState _appState;
 
-    public bool FpsOverlayVisible => _appState.FpsOverlayVisible;
     public bool SpaceBorderVisible => _appState.SpaceBorderVisible;
     public bool PartitioningGridVisible => _appState.PartitioningGridVisible;
 
@@ -22,11 +21,6 @@ public class ControlWindowPresenter
     public void RequestExitingApplication()
     {
         _appCommandSender.Send(new ExitApplicationCommand());
-    }
-
-    public void ChangeFpsOverlayVisible(bool visible)
-    {
-        _appCommandSender.Send(new ChangeFpsOverlayVisibleCommand(visible));
     }
 
     public void ChangeSpaceBorderVisible(bool visible)

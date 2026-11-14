@@ -8,7 +8,7 @@ namespace ParticleLife2D.Core.MouseTools;
 public class ParticleAttractorTool : IMouseTool
 {
     private readonly ICommandSender _spaceCommandSender;
-    private readonly WorldCursor _cursor;
+    private readonly IWorldCursor _worldCursor;
 
     private float _attractionForce;
 
@@ -18,10 +18,10 @@ public class ParticleAttractorTool : IMouseTool
         set => _attractionForce = Math.Max(value, 0.0f);
     }
 
-    public ParticleAttractorTool(ICommandSender spaceCommandSender, WorldCursor cursor, float attractionForce)
+    public ParticleAttractorTool(ICommandSender spaceCommandSender, IWorldCursor worldCursor, float attractionForce)
     {
         _spaceCommandSender = spaceCommandSender;
-        _cursor = cursor;
+        _worldCursor = worldCursor;
 
         AttractionForce = attractionForce;
     }
@@ -29,7 +29,7 @@ public class ParticleAttractorTool : IMouseTool
     public void Apply(float effectRadius, int targetParticleType)
     {
         _spaceCommandSender.Send(new ApplyParticleAttractorCommand(
-            Position: _cursor.Position,
+            Position: _worldCursor.Position,
             EffectRadius: effectRadius,
             AttractionFactor: _attractionForce,
             TargetParticleType: targetParticleType));

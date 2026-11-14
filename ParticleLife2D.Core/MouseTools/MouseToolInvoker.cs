@@ -10,7 +10,7 @@ namespace ParticleLife2D.Core.MouseTools;
 public class MouseToolInvoker
 {
     private readonly ISpaceState _space;
-    private readonly WorldCursor _cursor;
+    private readonly IWorldCursor _worldCursor;
 
     private bool _isToolApplicable;
     private float _effectRadius;
@@ -21,6 +21,13 @@ public class MouseToolInvoker
     public MouseToolType ActiveToolType => _activeToolType;
     public bool IsToolApplicable => _isToolApplicable;
     public bool IsToolActive => _activeToolType != MouseToolType.None;
+
+    public ParticleAttractorTool ParticleAttractorTool { get; private set; }
+    public ParticleRepellerTool ParticleRepellerTool { get; private set; }
+    public ParticleTypeBrushTool ParticleTypeBrushTool { get; private set; }
+    public ParticleBrushTool ParticleBrushTool { get; private set; }
+    public ParticleEraserTool ParticleEraserTool { get; private set; }
+
     public float EffectRadius
     {
         get => _effectRadius;
@@ -32,24 +39,18 @@ public class MouseToolInvoker
         set => _targetParticleType = Math.Clamp(value, -1, _space.ParticleTypes.Count - 1);
     }
 
-    public ParticleAttractorTool ParticleAttractorTool { get; private set; }
-    public ParticleRepellerTool ParticleRepellerTool { get; private set; }
-    public ParticleTypeBrushTool ParticleTypeBrushTool { get; private set; }
-    public ParticleBrushTool ParticleBrushTool { get; private set; }
-    public ParticleEraserTool ParticleEraserTool { get; private set; }
-
     public MouseToolInvoker([FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandSender spaceCommandSender,
-                            WorldCursor cursor,
+                            IWorldCursor worldCursor,
                             ISpaceState space)
     {
         _space = space;
-        _cursor = cursor;
+        _worldCursor = worldCursor;
 
-        ParticleAttractorTool = new ParticleAttractorTool(spaceCommandSender, cursor, 8.0f);
-        ParticleRepellerTool = new ParticleRepellerTool(spaceCommandSender, cursor, 8.0f);
-        ParticleTypeBrushTool = new ParticleTypeBrushTool(spaceCommandSender, cursor);
-        ParticleBrushTool = new ParticleBrushTool(spaceCommandSender, cursor, 8);
-        ParticleEraserTool = new ParticleEraserTool(spaceCommandSender, cursor);
+        ParticleAttractorTool = new ParticleAttractorTool(spaceCommandSender, worldCursor, 8.0f);
+        ParticleRepellerTool = new ParticleRepellerTool(spaceCommandSender, worldCursor, 8.0f);
+        ParticleTypeBrushTool = new ParticleTypeBrushTool(spaceCommandSender, worldCursor);
+        ParticleBrushTool = new ParticleBrushTool(spaceCommandSender, worldCursor, 8);
+        ParticleEraserTool = new ParticleEraserTool(spaceCommandSender, worldCursor);
 
         EffectRadius = 120.0f;
         TargetParticleType = -1;
@@ -97,9 +98,9 @@ public class MouseToolInvoker
 
     private bool IsCursorOutOfSpace()
     {
-        return _cursor.Position.X < 0
-            || _cursor.Position.X > _space.Width
-            || _cursor.Position.Y < 0
-            || _cursor.Position.Y > _space.Height;
+        return _worldCursor.Position.X < 0
+            || _worldCursor.Position.X > _space.Width
+            || _worldCursor.Position.Y < 0
+            || _worldCursor.Position.Y > _space.Height;
     }
 }

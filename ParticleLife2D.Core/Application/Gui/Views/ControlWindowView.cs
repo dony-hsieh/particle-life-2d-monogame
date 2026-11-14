@@ -15,10 +15,10 @@ public class ControlWindowView : IGuiView
     private readonly DensityWeightTableView _densityWeightTableView;
     private readonly MouseToolView _mouseToolView;
     private readonly CameraSettingView _cameraSettingView;
+    private readonly InfoOverlayView _infoOverlayView;
     private readonly SnapshotZipLoaderView _snapshotZipLoaderView;
     private readonly SnapshotZipSaverView _snapshotZipSaverView;
 
-    private bool _fpsOverlayVisible;
     private bool _spaceBorderVisible;
     private bool _partitioningGridVisible;
 
@@ -35,6 +35,7 @@ public class ControlWindowView : IGuiView
                              DensityWeightTableView densityWeightTableView,
                              MouseToolView mouseToolView,
                              CameraSettingView cameraSettingView,
+                             InfoOverlayView infoOverlayView,
                              SnapshotZipIOViewFactory snapshotZipIOViewFactory)
     {
         _presenter = presenter;
@@ -46,6 +47,7 @@ public class ControlWindowView : IGuiView
         _densityWeightTableView = densityWeightTableView;
         _mouseToolView = mouseToolView;
         _cameraSettingView = cameraSettingView;
+        _infoOverlayView = infoOverlayView;
         _snapshotZipLoaderView = snapshotZipIOViewFactory.CreateLoader("Load Snapshot##SnapshotZipLoader");
         _snapshotZipSaverView = snapshotZipIOViewFactory.CreateSaver("Save Snapshot##SnapshotZipSaver");
 
@@ -53,6 +55,8 @@ public class ControlWindowView : IGuiView
         _minRadiusTableView.SliderLabel = "Min. Interaction Radius";
         _maxRadiusTableView.SliderLabel = "Max. Interaction Radius";
         _densityWeightTableView.SliderLabel = "Density Weight";
+
+        _infoOverlayView.OverlayWindowId = "InfoOverlayWindow";
     }
 
     public bool Render()
@@ -60,6 +64,9 @@ public class ControlWindowView : IGuiView
         // SnapshotZip IO modal views
         _snapshotZipLoaderView.Render();
         _snapshotZipSaverView.Render();
+
+        // Render info overlay window
+        _infoOverlayView.RenderOverlayWindow();
 
         GetCurrentStates();
 
@@ -97,10 +104,6 @@ public class ControlWindowView : IGuiView
 
             if (ImGui.BeginMenu("View"))
             {
-                if (ImGui.MenuItem("Show FPS", _fpsOverlayVisible))
-                {
-                    _presenter.ChangeFpsOverlayVisible(!_fpsOverlayVisible);
-                }
                 if (ImGui.MenuItem("Show Wrold Border", _spaceBorderVisible))
                 {
                     _presenter.ChangeSpaceBorderVisible(!_spaceBorderVisible);
@@ -185,6 +188,14 @@ public class ControlWindowView : IGuiView
         }
         ImGui.Spacing();
 
+        // Info overlay settings
+        if (ImGui.CollapsingHeader("Info Overlay Settings"))
+        {
+            ImGui.Spacing();
+            _infoOverlayView.Render();
+        }
+        ImGui.Spacing();
+
         ImGui.End();
 
         return false;
@@ -192,7 +203,6 @@ public class ControlWindowView : IGuiView
 
     private void GetCurrentStates()
     {
-        _fpsOverlayVisible = _presenter.FpsOverlayVisible;
         _spaceBorderVisible = _presenter.SpaceBorderVisible;
         _partitioningGridVisible = _presenter.PartitioningGridVisible;
     }

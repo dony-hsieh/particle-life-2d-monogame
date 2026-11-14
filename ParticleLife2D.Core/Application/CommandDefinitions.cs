@@ -8,9 +8,6 @@ public sealed record ExitApplicationCommand : ICommand;
 public sealed record ChangeSpaceBorderVisibleCommand(bool Visible) : ICommand;
 public sealed record ChangePartitioningGridVisibleCommand(bool Visible) : ICommand;
 
-// FpsOverlay
-public sealed record ChangeFpsOverlayVisibleCommand(bool Visible) : ICommand;
-
 // Camera
 public sealed record ResetCameraViewportCommand : ICommand;
 public sealed record ChangeCameraSettingsCommand(

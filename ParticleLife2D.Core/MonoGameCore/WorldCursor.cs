@@ -4,16 +4,16 @@ using ParticleLife2D.Core.MonoGameCore.Input;
 
 namespace ParticleLife2D.Core.MonoGameCore;
 
-public class WorldCursor
+public class WorldCursor : IWorldCursor
 {
     private readonly GraphicsDevice _graphicsDevice;
-    private readonly Camera2D _camera;
+    private readonly ICamera2D _camera;
 
     private Vector2 _position;
 
     public Vector2 Position => _position;
 
-    public WorldCursor(GraphicsDevice graphicsDevice, Camera2D camera)
+    public WorldCursor(GraphicsDevice graphicsDevice, ICamera2D camera)
     {
         _graphicsDevice = graphicsDevice;
         _camera = camera;

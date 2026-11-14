@@ -38,16 +38,13 @@ public class App : GameCore
     private readonly Color _spaceBorderColor = new(71, 198, 7, 200);
     private readonly Color _partitioningGridColor = new(71, 198, 7, 100);
 
-    // Resources
-    private SpriteFont _guiRegular;
-
     // Simulation objects
     private Space _space;
 
     // Core objects
     private ICommandHandler _commandHandler;
     private AppState _appState;
-    private FpsOverlay _fpsOverlay;
+    private FpsCounter _fpsCounter;
     private Camera2D _camera;
     private WorldCursor _worldCursor;
     private MouseToolInvoker _mouseToolInvoker;
@@ -113,8 +110,10 @@ public class App : GameCore
         });
         services.AddSingleton<ISpaceState>(provider => provider.GetRequiredService<Space>());
 
-        // FpsOverlay
-        services.AddSingleton<FpsOverlay>();
+        // FpsCounter
+        services.AddSingleton(provider => new FpsCounter(1));
+        services.AddSingleton<IFpsCounter, FpsCounter>(
+            provider => provider.GetRequiredService<FpsCounter>());
 
         // Camera2D
         services.AddSingleton(provider => new Camera2D(
@@ -126,6 +125,8 @@ public class App : GameCore
 
         // World cursor
         services.AddSingleton<WorldCursor>();
+        services.AddSingleton<IWorldCursor, WorldCursor>(
+            provider => provider.GetRequiredService<WorldCursor>());
 
         // Mouse tool invoker
         services.AddSingleton<MouseToolInvoker>();
@@ -163,6 +164,7 @@ public class App : GameCore
         services.AddTransient<DensityWeightTablePresenter>();
         services.AddTransient<MouseToolPresenter>();
         services.AddTransient<CameraSettingPresenter>();
+        services.AddTransient<InfoOverlayPresenter>();
 
         // Gui views
         services.AddTransient<ControlWindowView>();
@@ -174,6 +176,7 @@ public class App : GameCore
         services.AddTransient<DensityWeightTableView>();
         services.AddTransient<MouseToolView>();
         services.AddTransient<CameraSettingView>();
+        services.AddTransient<InfoOverlayView>();
     }
 
     private void ConfigureLogger(IServiceCollection services)
@@ -196,9 +199,6 @@ public class App : GameCore
     {
         _commandHandler.AddCommandAction<ExitApplicationCommand>(
             command => Exit());
-
-        _commandHandler.AddCommandAction<ChangeFpsOverlayVisibleCommand>(
-            command => _appState.FpsOverlayVisible = command.Visible);
 
         _commandHandler.AddCommandAction<ChangeSpaceBorderVisibleCommand>(
             command => _appState.SpaceBorderVisible = command.Visible);
@@ -303,10 +303,8 @@ public class App : GameCore
         // Initialize simulation
         _space = _serviceProvider.GetRequiredService<Space>();
 
-        // Initialize FpsOverlay
-        _fpsOverlay = _serviceProvider.GetRequiredService<FpsOverlay>();
-        _fpsOverlay.Position = new Vector2(0, 0);
-        _fpsOverlay.Color = Color.White;
+        // Initialize FpsCounter
+        _fpsCounter = _serviceProvider.GetRequiredService<FpsCounter>();
 
         // Initialize Camera2D
         _camera = _serviceProvider.GetRequiredService<Camera2D>();
@@ -344,8 +342,6 @@ public class App : GameCore
     protected override void LoadContent()
     {
         base.LoadContent();
-
-        _guiRegular = Content.Load<SpriteFont>("Fonts/GuiRegular");
 
         // Load fonts to ImGui
         unsafe
@@ -424,7 +420,7 @@ public class App : GameCore
         }
 
         // Update fps
-        _fpsOverlay.Update(gameTime);
+        _fpsCounter.Update(gameTime);
 
         // Update simulation
         _space.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
@@ -453,14 +449,6 @@ public class App : GameCore
                 _mouseToolInvoker.IsToolApplicable ? Color.White : Color.Red);
         }
         ShapeBatch.End();
-
-        // Draw fps overlay
-        SpriteBatch.Begin();
-        if (_appState.FpsOverlayVisible)
-        {
-            _fpsOverlay.Draw(SpriteBatch, _guiRegular);
-        }
-        SpriteBatch.End();
 
         // Draw gui
         GuiRenderer.BeforeLayout(gameTime);
