@@ -14,7 +14,7 @@ public class InfoOverlayView : IGuiView
     private bool _resetOverlayPosition;
 
     private bool _showFpsDetails;
-    private bool _showMousePositions;
+    private bool _showMouseDetails;
 
     public string OverlayWindowId { get; set; } = "InfoOverlay";
 
@@ -27,7 +27,7 @@ public class InfoOverlayView : IGuiView
         _resetOverlayPosition = false;
 
         _showFpsDetails = false;
-        _showMousePositions = false;
+        _showMouseDetails = false;
     }
 
     public bool Render()
@@ -39,7 +39,7 @@ public class InfoOverlayView : IGuiView
         ImGui.Checkbox("Show Overlay", ref _isOverlayOpen);
 
         ImGui.BeginDisabled(!_isOverlayOpen);
-        ImGui.Checkbox("Can Move Overlay", ref _isOverlayMovable);
+        ImGui.Checkbox("Movable", ref _isOverlayMovable);
         if (ImGui.Button("Reset Overlay Position"))
         {
             _resetOverlayPosition = true;
@@ -52,7 +52,7 @@ public class InfoOverlayView : IGuiView
 
         ImGui.BeginDisabled(!_isOverlayOpen);
         ImGui.Checkbox("Show FPS Details", ref _showFpsDetails);
-        ImGui.Checkbox("Show Mouse Positions", ref _showMousePositions);
+        ImGui.Checkbox("Show Mouse Details", ref _showMouseDetails);
         ImGui.EndDisabled();
 
         return false;
@@ -84,6 +84,41 @@ public class InfoOverlayView : IGuiView
         ImGui.SetNextWindowBgAlpha(0.3f);
         if (ImGui.Begin(OverlayWindowId, flags))
         {
+            // Context menu
+            if (ImGui.BeginPopupContextWindow())
+            {
+                if (ImGui.MenuItem("Movable", _isOverlayMovable))
+                {
+                    _isOverlayMovable = !_isOverlayMovable;
+                }
+
+                if (ImGui.MenuItem("Reset Position"))
+                {
+                    _resetOverlayPosition = true;
+                }
+
+                ImGui.Separator();
+
+                if (ImGui.MenuItem("Show FPS Details", _showFpsDetails))
+                {
+                    _showFpsDetails = !_showFpsDetails;
+                }
+
+                if (ImGui.MenuItem("Show Mouse Details", _showMouseDetails))
+                {
+                    _showMouseDetails = !_showMouseDetails;
+                }
+
+                ImGui.Separator();
+
+                if (ImGui.MenuItem("Close"))
+                {
+                    _isOverlayOpen = false;
+                }
+
+                ImGui.EndPopup();
+            }
+
             if (_resetOverlayPosition)
             {
                 ImGui.SetWindowPos(NumVector2.Zero);
@@ -101,7 +136,7 @@ public class InfoOverlayView : IGuiView
                     RenderInfoTableRow("Elapsed Time:", $"{_presenter.LastElapsedTime:F3}(s)");
                 }
 
-                if (_showMousePositions)
+                if (_showMouseDetails)
                 {
                     RenderInfoTableEmptyRow();
 

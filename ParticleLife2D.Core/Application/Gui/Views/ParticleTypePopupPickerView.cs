@@ -130,9 +130,10 @@ public class ParticleTypePopupPickerView : IGuiView
             TriggerButtonLabel);
 
         // Draw popup window
-        ImGui.SetNextWindowSize(new NumVector2(10 * frameHeight, 14 * frameHeight), ImGuiCond.Appearing);
-        ImGui.SetNextWindowPos(new NumVector2(layoutCursor.X, layoutCursor.Y + triggerBtnSize.Y), ImGuiCond.Appearing);
-        if (ImGui.BeginPopup(PopupWindowId))
+        ImGui.SetNextWindowPos(
+            new NumVector2(layoutCursor.X, layoutCursor.Y + triggerBtnSize.Y + style.ItemInnerSpacing.Y),
+            ImGuiCond.Appearing);
+        if (ImGui.BeginPopup(PopupWindowId, ImGuiWindowFlags.AlwaysAutoResize))
         {
             _selectedTypeChanged = RenderPopupWindow();
             ImGui.EndPopup();
@@ -143,20 +144,17 @@ public class ParticleTypePopupPickerView : IGuiView
 
     private bool RenderPopupWindow()
     {
-        ImGuiStylePtr style = ImGui.GetStyle();
-
-        bool selectedTypeChanged = false;
-
         // Title
         ImGui.Text(TriggerButtonLabel);
         ImGui.Spacing();
 
+        ImGuiStylePtr style = ImGui.GetStyle();
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
-        float frameHight = ImGui.GetFrameHeight();
 
-        float rectSize = 2 * frameHight;
-        float tableAreaSize = 4 * (rectSize + TableGridGapSize);
+        bool selectedTypeChanged = false;
+        float rectSize = 2 * ImGui.GetFrameHeight();
+        float tableAreaSize = 4 * rectSize + 3 * TableGridGapSize;
         float rectX, rectY;
         int particleTypeId;
         NumVector2 topLeft, bottomRight;
@@ -237,7 +235,7 @@ public class ParticleTypePopupPickerView : IGuiView
         }
 
         // Highlight selected particle type
-        float rectRounding = 0.0f;
+        float rectRounding = 0;
         if (_selectedParticleType != -1)
         {
             rectX = layoutCursor.X + _selectedCol * (rectSize + TableGridGapSize);
