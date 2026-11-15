@@ -3,7 +3,7 @@ using ParticleLife2D.Core.MonoGameCore;
 using ParticleLife2D.Core.Simulation;
 using System;
 
-namespace ParticleLife2D.Core.MouseTools;
+namespace ParticleLife2D.Core.MouseTool.Tools;
 
 /// <summary>
 /// ## 當設置 UseFilter 為 true : <br/>
@@ -16,7 +16,7 @@ namespace ParticleLife2D.Core.MouseTools;
 /// - Filter type 無效。 <br/>
 /// - 設置 Target type : 將範圍內所有粒子變成 Target type (-1 時隨機)。 <br/>
 /// </summary>
-public class ParticleTypeBrushTool : IMouseTool
+public class ParticleTypeBrushTool : IMouseTool, IParticleTypeBrushTool
 {
     private readonly ICommandSender _spaceCommandSender;
     private readonly IWorldCursor _worldCursor;

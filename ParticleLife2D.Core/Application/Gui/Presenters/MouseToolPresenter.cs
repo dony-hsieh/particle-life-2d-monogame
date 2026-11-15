@@ -1,9 +1,13 @@
-﻿using ParticleLife2D.Core.MouseTools;
+﻿using Microsoft.Extensions.DependencyInjection;
+using ParticleLife2D.Core.Command;
+using ParticleLife2D.Core.MouseTool;
+using ParticleLife2D.Core.MouseTool.Tools;
 
 namespace ParticleLife2D.Core.Application.Gui.Presenters;
 
 public class MouseToolPresenter
 {
+    private readonly ICommandSender _appCommandSender;
     private readonly MouseToolInvoker _mouseToolInvoker;
 
     public float EffectRadius
@@ -18,19 +22,22 @@ public class MouseToolPresenter
     }
 
     public MouseToolType ActiveToolType => _mouseToolInvoker.ActiveToolType;
-    public ParticleAttractorTool ParticleAttractorTool => _mouseToolInvoker.ParticleAttractorTool;
-    public ParticleRepellerTool ParticleRepellerTool => _mouseToolInvoker.ParticleRepellerTool;
-    public ParticleTypeBrushTool ParticleTypeBrushTool => _mouseToolInvoker.ParticleTypeBrushTool;
-    public ParticleBrushTool ParticleBrushTool => _mouseToolInvoker.ParticleBrushTool;
-    public ParticleEraserTool ParticleEraserTool => _mouseToolInvoker.ParticleEraserTool;
 
-    public MouseToolPresenter(MouseToolInvoker mouseToolInvoker)
+    public IParticleAttractorTool ParticleAttractorTool => _mouseToolInvoker.ParticleAttractorTool;
+    public IParticleRepellerTool ParticleRepellerTool => _mouseToolInvoker.ParticleRepellerTool;
+    public IParticleTypeBrushTool ParticleTypeBrushTool => _mouseToolInvoker.ParticleTypeBrushTool;
+    public IParticleBrushTool ParticleBrushTool => _mouseToolInvoker.ParticleBrushTool;
+
+    public MouseToolPresenter(
+        [FromKeyedServices(CommandHandlerServiceKey.App)] ICommandSender appCommandSender,
+        MouseToolInvoker mouseToolInvoker)
     {
+        _appCommandSender = appCommandSender;
         _mouseToolInvoker = mouseToolInvoker;
     }
 
     public void ChangeActiveTool(MouseToolType mouseToolType)
     {
-        _mouseToolInvoker.SetActiveTool(mouseToolType);
+        _appCommandSender.Send(new ChangeActiveMouseToolCommand(mouseToolType));
     }
 }

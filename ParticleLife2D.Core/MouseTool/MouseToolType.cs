@@ -1,4 +1,4 @@
-﻿namespace ParticleLife2D.Core.MouseTools;
+﻿namespace ParticleLife2D.Core.MouseTool;
 
 public enum MouseToolType
 {

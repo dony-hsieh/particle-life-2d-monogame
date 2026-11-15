@@ -3,9 +3,9 @@ using ParticleLife2D.Core.MonoGameCore;
 using ParticleLife2D.Core.Simulation;
 using System;
 
-namespace ParticleLife2D.Core.MouseTools;
+namespace ParticleLife2D.Core.MouseTool.Tools;
 
-public class ParticleAttractorTool : IMouseTool
+public class ParticleAttractorTool : IMouseTool, IParticleAttractorTool
 {
     private readonly ICommandSender _spaceCommandSender;
     private readonly IWorldCursor _worldCursor;

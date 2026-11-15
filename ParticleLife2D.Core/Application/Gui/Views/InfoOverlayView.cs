@@ -111,7 +111,7 @@ public class InfoOverlayView : IGuiView
 
                 ImGui.Separator();
 
-                if (ImGui.MenuItem("Close"))
+                if (ImGui.MenuItem("Hide"))
                 {
                     _isOverlayOpen = false;
                 }

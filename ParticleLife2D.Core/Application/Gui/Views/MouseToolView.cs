@@ -1,6 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
-using ParticleLife2D.Core.MouseTools;
+using ParticleLife2D.Core.MouseTool;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
 

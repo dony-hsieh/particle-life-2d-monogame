@@ -1,4 +1,5 @@
 ﻿using ParticleLife2D.Core.Command;
+using ParticleLife2D.Core.MouseTool;
 
 namespace ParticleLife2D.Core.Application;
 
@@ -14,6 +15,9 @@ public sealed record ChangeCameraSettingsCommand(
     float ZoomSensitivity,
     float ZoomSmoothness,
     float PanningSmoothness) : ICommand;
+
+// MouseTool
+public sealed record ChangeActiveMouseToolCommand(MouseToolType MouseToolType) : ICommand;
 
 // File IO
 public sealed record SaveSnapshotZipCommand(

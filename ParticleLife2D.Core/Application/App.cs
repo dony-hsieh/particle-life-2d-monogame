@@ -15,13 +15,14 @@ using ParticleLife2D.Core.FileIO;
 using ParticleLife2D.Core.FileIO.FileModels;
 using ParticleLife2D.Core.MonoGameCore;
 using ParticleLife2D.Core.MonoGameCore.Gui;
-using ParticleLife2D.Core.MouseTools;
+using ParticleLife2D.Core.MouseTool;
 using ParticleLife2D.Core.Simulation;
 using ParticleLife2D.Core.Simulation.Types;
 using Serilog;
 using System;
 using System.IO;
 using NumVector2 = System.Numerics.Vector2;
+using XnaVector2 = Microsoft.Xna.Framework.Vector2;
 
 namespace ParticleLife2D.Core.Application;
 
@@ -130,6 +131,8 @@ public class App : GameCore
 
         // Mouse tool invoker
         services.AddSingleton<MouseToolInvoker>();
+        services.AddSingleton<IMouseToolInvoker, MouseToolInvoker>(
+            provider => provider.GetRequiredService<MouseToolInvoker>());
 
         // File IO
         services.AddTransient<CsvFileTool>();
@@ -209,7 +212,7 @@ public class App : GameCore
         _commandHandler.AddCommandAction<ResetCameraViewportCommand>(
             command =>
             {
-                _camera.SetHardPosition(new Vector2(_space.Width * 0.5f, _space.Height * 0.5f));
+                _camera.SetHardPosition(new XnaVector2(_space.Width * 0.5f, _space.Height * 0.5f));
                 _camera.SetHardZoom(0.45f);
             });
 
@@ -220,6 +223,9 @@ public class App : GameCore
                 _camera.ZoomSmoothness = command.ZoomSmoothness;
                 _camera.PanningSmoothness = command.PanningSmoothness;
             });
+
+        _commandHandler.AddCommandAction<ChangeActiveMouseToolCommand>(
+            command => _mouseToolInvoker.SetActiveTool(command.MouseToolType));
 
         _commandHandler.AddCommandAction<LoadSnapshotZipCommand>(LoadSnapshotZip);
 
@@ -308,7 +314,7 @@ public class App : GameCore
 
         // Initialize Camera2D
         _camera = _serviceProvider.GetRequiredService<Camera2D>();
-        _camera.SetHardPosition(new Vector2(_space.Width * 0.5f, _space.Height * 0.5f));
+        _camera.SetHardPosition(new XnaVector2(_space.Width * 0.5f, _space.Height * 0.5f));
         _camera.SetHardZoom(0.45f);
 
         // Initialize command handler of App
@@ -431,16 +437,32 @@ public class App : GameCore
     protected override void Draw(GameTime gameTime)
     {
         /* Main drawing logics */
+
         GraphicsDevice.Clear(Color.Black);
 
-        // Draw particles
+        // Begin ShapeBatch with camera view
+        // ========================================================================================
         ShapeBatch.Begin(view: _camera.GetTransformMatrix());
-        if (_appState.PartitioningGridVisible) { DrawPartitioningGrid(); }
-        if (_appState.SpaceBorderVisible) { DrawSpaceBorder(); }
+
+        // Draw partitioning grid
+        if (_appState.PartitioningGridVisible)
+        {
+            DrawPartitioningGrid();
+        }
+
+        // Draw space border
+        if (_appState.SpaceBorderVisible)
+        {
+            DrawSpaceBorder();
+        }
+
+        // Draw particles
         foreach (Particle p in _space.Particles)
         {
             ShapeBatch.FillCircle(p.Position, _particleDrawRadius, _space.ParticleTypes[p.TypeId]);
         }
+
+        // Draw mouse tool cursor
         if (_mouseToolInvoker.IsToolActive)
         {
             ShapeBatch.BorderCircle(
@@ -448,7 +470,10 @@ public class App : GameCore
                 _mouseToolInvoker.EffectRadius,
                 _mouseToolInvoker.IsToolApplicable ? Color.White : Color.Red);
         }
+
         ShapeBatch.End();
+        // ========================================================================================
+        // End ShapeBatch with camera view
 
         // Draw gui
         GuiRenderer.BeforeLayout(gameTime);
@@ -465,10 +490,10 @@ public class App : GameCore
 
         // TopLeft -> TopRight -> BottomRight -> BottomLeft -> TopLeft
         ShapeBatch.BeginFillPath(_spaceBorderPathRadius, _spaceBorderColor);
-        ShapeBatch.PathTo(new Vector2(-thickness, -thickness));
-        ShapeBatch.PathTo(new Vector2(_space.Width + thickness, -thickness));
-        ShapeBatch.PathTo(new Vector2(_space.Width + thickness, _space.Height + thickness));
-        ShapeBatch.PathTo(new Vector2(-thickness, _space.Height + thickness));
+        ShapeBatch.PathTo(new XnaVector2(-thickness, -thickness));
+        ShapeBatch.PathTo(new XnaVector2(_space.Width + thickness, -thickness));
+        ShapeBatch.PathTo(new XnaVector2(_space.Width + thickness, _space.Height + thickness));
+        ShapeBatch.PathTo(new XnaVector2(-thickness, _space.Height + thickness));
         ShapeBatch.ClosePath();
     }
 
@@ -483,14 +508,20 @@ public class App : GameCore
         {
             y = row * cellSize;
             ShapeBatch.FillLine(
-                new Vector2(0, y), new Vector2(xGridSize, y), _partitioningGridPathRadius, _partitioningGridColor);
+                new XnaVector2(0, y),
+                new XnaVector2(xGridSize, y),
+                _partitioningGridPathRadius,
+                _partitioningGridColor);
         }
 
         for (int col = 0; col < _space.UniformGrid.XCellCount + 1; col++)
         {
             x = col * cellSize;
             ShapeBatch.FillLine(
-                new Vector2(x, 0), new Vector2(x, yGridSize), _partitioningGridPathRadius, _partitioningGridColor);
+                new XnaVector2(x, 0),
+                new XnaVector2(x, yGridSize),
+                _partitioningGridPathRadius,
+                _partitioningGridColor);
         }
     }
 
