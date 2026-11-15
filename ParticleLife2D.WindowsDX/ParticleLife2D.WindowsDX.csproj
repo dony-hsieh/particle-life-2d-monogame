@@ -22,7 +22,7 @@
         <Content Include="Icon.ico" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6" />
+        <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.6.1" />
     </ItemGroup>
     <ItemGroup>
       <ProjectReference Include="..\ParticleLife2D.Core\ParticleLife2D.Core.csproj" />
