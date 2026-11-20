@@ -58,7 +58,7 @@ public class App : GameCore
     // Gui objects
     private ControlWindowView _controlWindowView;
 
-    public App() : base("Particle Life")
+    public App() : base("Particle Life 2D")
     {
         
     }
@@ -273,7 +273,7 @@ public class App : GameCore
         style.Colors[(int)ImGuiCol.SliderGrabActive] = ImGui.ColorConvertU32ToFloat4(0xFF6A874D);
         style.Colors[(int)ImGuiCol.Tab] = ImGui.ColorConvertU32ToFloat4(0xDC52472D);
         style.Colors[(int)ImGuiCol.TabHovered] = ImGui.ColorConvertU32ToFloat4(0xCCD29400);
-        style.Colors[(int)ImGuiCol.TabSelected] = ImGui.ColorConvertU32ToFloat4(0xDC52472D);
+        style.Colors[(int)ImGuiCol.TabSelected] = ImGui.ColorConvertU32ToFloat4(0xDC786841);
     }
 
     protected override void Initialize()
@@ -358,27 +358,39 @@ public class App : GameCore
             ImFontConfigPtr cjkFontConfig = ImGui.ImFontConfig();
             cjkFontConfig.MergeMode = true;
             cjkFontConfig.PixelSnapH = true;
+            cjkFontConfig.SizePixels = 22.0f;
 
             ImFontConfigPtr iconFontConfig = ImGui.ImFontConfig();
             iconFontConfig.MergeMode = true;
             iconFontConfig.PixelSnapH = true;
+            iconFontConfig.SizePixels = 24.0f;
             iconFontConfig.GlyphOffset = new NumVector2(0, 4);
 
             // Main font
             io.Fonts.AddFontFromFileTTF(
-                Path.Combine(Content.RootDirectory, "Fonts/monaspace-static-v1.400/MonaspaceNeon-Regular.otf"),
-                16.0f);
+                Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSans-Medium.ttf"),
+                21.0f);
             
-            // CJK font
+            // CJK fonts (TC, SC, HK, JP, KR)
             io.Fonts.AddFontFromFileTTF(
-                Path.Combine(Content.RootDirectory, "Fonts/chiron-hei-hk-2.609/ChironHeiHK-R.ttf"),
-                22.0f,
+                Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSansHK-Medium.ttf"),
+                cjkFontConfig);
+            io.Fonts.AddFontFromFileTTF(
+                Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSansJP-Medium.ttf"),
+                cjkFontConfig);
+            io.Fonts.AddFontFromFileTTF(
+                Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSansKR-Medium.ttf"),
+                cjkFontConfig);
+            io.Fonts.AddFontFromFileTTF(
+                Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSansSC-Medium.ttf"),
+                cjkFontConfig);
+            io.Fonts.AddFontFromFileTTF(
+                Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSansTC-Medium.ttf"),
                 cjkFontConfig);
 
             // Icon font
             io.Fonts.AddFontFromFileTTF(
-                Path.Combine(Content.RootDirectory, "Fonts/material-design-icons/MaterialSymbolsSharp_static.ttf"),
-                24.0f,
+                Path.Combine(Content.RootDirectory, "Fonts/MaterialSymbols/MaterialSymbolsSharp_static.ttf"),
                 iconFontConfig);
 
             // Must free the ImFontConfig object
