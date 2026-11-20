@@ -1,7 +1,9 @@
 ﻿## Font Attribution
 
-This project uses customized icon font files derived from **Material Symbols (Copyright 2026 Google LLC)**.
+This project uses customized icon font files derived from **Material Symbols**.
 
-- **Source:** [Google Material Design Icons](https://github.com/google/material-design-icons)
-- **License:** Apache License, Version 2.0
-- **Modifications:** The font files have been subset and converted into static font format using [FontTools](https://github.com/fonttools/fonttools) to include only the required glyphs for this project.
+- **Modifications**: The font files have been subset and converted into static font format using
+[FontTools](https://github.com/fonttools/fonttools) to include only the required glyphs for this project.
+- **Source**: [Google Material Design Icons](https://github.com/google/material-design-icons)
+- **Copyright**: Copyright 2026 Google LLC. All Rights Reserved.
+- **License**: [Apache-2.0](LICENSE.txt)
