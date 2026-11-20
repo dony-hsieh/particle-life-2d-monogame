@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using ParticleLife2D.Core.MonoGameCore.Gui;
 using ParticleLife2D.Core.MonoGameCore.Input;
 using System;
+using System.IO;
 
 namespace ParticleLife2D.Core.MonoGameCore;
 
@@ -47,7 +48,7 @@ public class GameCore : Game
 
         // Configure ContentManager
         Content = base.Content;
-        Content.RootDirectory = "Content";
+        Content.RootDirectory = Path.Combine(AppContext.BaseDirectory, "Content");
 
         // Set to variable step time
         IsFixedTimeStep = false;
