@@ -140,12 +140,9 @@ public class SnapshotZipLoaderView : IGuiView
 
         GetCurrentStates();
 
-        NumVector2 windowSize = new(
-            _presenter.WindowWidth * 0.4625f,
-            _presenter.WindowHeight * 0.5481f);
-        NumVector2 windowPosition = new(
-            (_presenter.WindowWidth - windowSize.X) * 0.5f,
-            (_presenter.WindowHeight - windowSize.Y) * 0.5f);
+        NumVector2 viewport = ImGui.GetMainViewport().WorkSize;
+        NumVector2 windowSize = new(viewport.X * 0.4625f, viewport.Y * 0.5481f);
+        NumVector2 windowPosition = new(0.5f * (viewport.X - windowSize.X), 0.5f * (viewport.Y - windowSize.Y));
         ImGui.SetNextWindowSize(windowSize, ImGuiCond.Appearing);
         ImGui.SetNextWindowPos(windowPosition, ImGuiCond.Appearing);
         ImGui.SetNextWindowSizeConstraints(new NumVector2(300), new NumVector2(ImGui.GETFLTMAX()));

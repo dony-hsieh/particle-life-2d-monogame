@@ -1,5 +1,4 @@
-﻿using Microsoft.Xna.Framework.Graphics;
-using ParticleLife2D.Core.Application.Gui.ErrorRendering;
+﻿using ParticleLife2D.Core.Application.Gui.ErrorRendering;
 using ParticleLife2D.Core.Command;
 using ParticleLife2D.Core.FileIO.Results;
 using System;
@@ -9,15 +8,11 @@ namespace ParticleLife2D.Core.Application.Gui.Presenters;
 
 public class SnapshotZipSaverPresenter
 {
-    private readonly GraphicsDevice _graphicsDevice;
     private readonly ICommandSender _appCommandSender;
     private readonly IAppDataPaths _appDataPaths;
     private readonly ISnapshotIOState _snapshotIOState;
 
     public char[] InvalidFileNameChars { get; }
-
-    public int WindowWidth => _graphicsDevice.Viewport.Width;
-    public int WindowHeight => _graphicsDevice.Viewport.Height;
 
     public string SnapshotDirectoryPath => _appDataPaths.SnapshotDirectory;
 
@@ -25,12 +20,10 @@ public class SnapshotZipSaverPresenter
     public bool IsSavingWorkCompleted
         => SavingWorkStatus == SnapshotIOWorkStatus.Succeeded || SavingWorkStatus == SnapshotIOWorkStatus.Failed;
 
-    public SnapshotZipSaverPresenter(GraphicsDevice graphicsDevice,
-                                     ICommandSender appCommandSender,
+    public SnapshotZipSaverPresenter(ICommandSender appCommandSender,
                                      IAppDataPaths appDataPaths,
                                      ISnapshotIOState snapshotIOState)
     {
-        _graphicsDevice = graphicsDevice;
         _appCommandSender = appCommandSender;
         _appDataPaths = appDataPaths;
         _snapshotIOState = snapshotIOState;
