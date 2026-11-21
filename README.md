@@ -100,4 +100,8 @@ You can follow the steps to build and run this application from source.
 
 Copyright (C) 2026 Dony Hsieh
 
-This project is licensed under the Apache License, Version 2.0 . See the [LICENSE](LICENSE.txt) file for more details.
+**Particle Life 2D (MonoGame)** is licensed under the Apache License, Version 2.0 .
+See the [LICENSE](LICENSE.txt) file for more details.
+
+This project uses third-party components, including code and fonts.
+For further information, please refer to the [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md) file.
