@@ -60,7 +60,7 @@ public class App : GameCore
 
     public App() : base("Particle Life 2D")
     {
-        
+
     }
 
     private void ConfigureServices(IServiceCollection services)
@@ -180,6 +180,7 @@ public class App : GameCore
         services.AddTransient<MouseToolView>();
         services.AddTransient<CameraSettingView>();
         services.AddTransient<InfoOverlayView>();
+        services.AddTransient<AboutView>();
     }
 
     private void ConfigureLogger(IServiceCollection services)
@@ -370,7 +371,7 @@ public class App : GameCore
             io.Fonts.AddFontFromFileTTF(
                 Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSans-Medium.ttf"),
                 21.0f);
-            
+
             // CJK fonts (TC, SC, HK, JP, KR)
             io.Fonts.AddFontFromFileTTF(
                 Path.Combine(Content.RootDirectory, "Fonts/NotoSans/NotoSansHK-Medium.ttf"),

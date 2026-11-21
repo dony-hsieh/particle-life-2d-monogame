@@ -3,7 +3,7 @@ using NumVector4 = System.Numerics.Vector4;
 
 namespace ParticleLife2D.Core.Extensions;
 
-public static class MonoGameColorExtensions
+public static class XnaColorExtensions
 {
     extension (Color color)
     {

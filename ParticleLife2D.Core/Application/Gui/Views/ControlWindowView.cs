@@ -16,6 +16,7 @@ public class ControlWindowView : IGuiView
     private readonly MouseToolView _mouseToolView;
     private readonly CameraSettingView _cameraSettingView;
     private readonly InfoOverlayView _infoOverlayView;
+    private readonly AboutView _aboutView;
     private readonly SnapshotZipLoaderView _snapshotZipLoaderView;
     private readonly SnapshotZipSaverView _snapshotZipSaverView;
 
@@ -36,6 +37,7 @@ public class ControlWindowView : IGuiView
                              MouseToolView mouseToolView,
                              CameraSettingView cameraSettingView,
                              InfoOverlayView infoOverlayView,
+                             AboutView aboutView,
                              SnapshotZipIOViewFactory snapshotZipIOViewFactory)
     {
         _presenter = presenter;
@@ -48,6 +50,7 @@ public class ControlWindowView : IGuiView
         _mouseToolView = mouseToolView;
         _cameraSettingView = cameraSettingView;
         _infoOverlayView = infoOverlayView;
+        _aboutView = aboutView;
         _snapshotZipLoaderView = snapshotZipIOViewFactory.CreateLoader("Load Snapshot##SnapshotZipLoader");
         _snapshotZipSaverView = snapshotZipIOViewFactory.CreateSaver("Save Snapshot##SnapshotZipSaver");
 
@@ -67,6 +70,9 @@ public class ControlWindowView : IGuiView
 
         // Render info overlay window
         _infoOverlayView.RenderOverlayWindow();
+
+        // Render about view
+        _aboutView.Render();
 
         GetCurrentStates();
 
@@ -111,6 +117,16 @@ public class ControlWindowView : IGuiView
                 if (ImGui.MenuItem("Show Partitioning Grid", _partitioningGridVisible))
                 {
                     _presenter.ChangePartitioningGridVisible(!_partitioningGridVisible);
+                }
+
+                ImGui.EndMenu();
+            }
+
+            if (ImGui.BeginMenu("Help"))
+            {
+                if (ImGui.MenuItem("About"))
+                {
+                    _aboutView.Open();
                 }
 
                 ImGui.EndMenu();
