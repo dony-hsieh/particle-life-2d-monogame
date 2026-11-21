@@ -3,7 +3,7 @@
 Portions of this file are derived from the examples of Hexa.NET.ImGui
 (https://github.com/HexaEngine/Hexa.NET.ImGui/tree/main/Examples/ExampleMonoGame).
 
-Modifications have been made for ParticleLife2D.
+Modifications have been made for Particle Life 2D (MonoGame).
 
 Copyright (c) 2022 Juna Meinhold
 Source: https://github.com/HexaEngine/Hexa.NET.ImGui

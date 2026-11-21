@@ -48,7 +48,7 @@ You can follow the steps to build and run this application from source.
 
 1. **Prerequisites**
 
-	- .NET SDK 10.0+
+	- .NET SDK 10.0
 	- Git
 
 2. **Clone this repository**
