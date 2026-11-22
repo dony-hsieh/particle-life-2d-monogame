@@ -198,12 +198,14 @@ public class SnapshotZipLoaderView : IGuiView
         NumVector2 groupButtonSize = new(-1, 0);
         ImGui.SameLine();
         ImGui.BeginGroup();
-        if (ImGui.Button("Refresh", groupButtonSize))  // Refresh button
+        // Refresh button
+        if (ImGui.Button("Refresh", groupButtonSize))
         {
             Refresh();
         }
+        // Load button
         ImGui.BeginDisabled(_selectedIndex == -1 || _loadingWorkRequested);
-        if (ImGui.Button("Load", groupButtonSize))  // Load button
+        if (ImGui.Button("Load", groupButtonSize))
         {
             /*
              * The loading work is actually activated on the next rendering.
@@ -214,10 +216,26 @@ public class SnapshotZipLoaderView : IGuiView
             _presenter.RequestLoadingSnapshot(_selectedIndex);
         }
         ImGui.EndDisabled();
-        if (ImGui.Button("Cancel", groupButtonSize))  // Cancel button
+        // Cancel button
+        if (ImGui.Button("Cancel", groupButtonSize))
         {
             ClosePopupWindow();
         }
+        // Show error tip 
+        ImGui.PushStyleColor(ImGuiCol.Text, 0xFF0000FF);
+        if (_listingErrorInfo is not null)
+        {
+            ImGui.TextWrapped("(Failed to list snapshots.)");
+        }
+        if (_previewErrorInfo is not null)
+        {
+            ImGui.TextWrapped("(Cannot preview this snapshot.)");
+        }
+        if (_loadingErrorInfo is not null || _validationErrorInfos is not null)
+        {
+            ImGui.TextWrapped("(Load snapshot failed.)");
+        }
+        ImGui.PopStyleColor();
         ImGui.EndGroup();
 
         ImGui.Spacing();

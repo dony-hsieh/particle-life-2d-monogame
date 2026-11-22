@@ -169,13 +169,13 @@ public class SnapshotZipSaverView : IGuiView
         ImGui.Dummy(widgetSpacing);
 
         // Options of contained saving files
-        ImGui.Text("Select contained files:");
-        ImGui.Spacing();
-        ImGui.Indent();
+        ImGui.BeginGroup();
         ImGui.Checkbox("Rule Parameter", ref _containsRuleParameter);
         ImGui.Checkbox("Simulation Setting", ref _containsSimulationSetting);
         ImGui.Checkbox("Particle Snapshot", ref _containsParticleSnapshot);
-        ImGui.Unindent();
+        ImGui.EndGroup();
+        ImGui.SameLine(style.WindowPadding.X + ImGui.CalcItemWidth() + style.ItemSpacing.X);
+        ImGui.Text("Contained Files");
 
         ImGui.PopStyleVar();
 
@@ -186,11 +186,8 @@ public class SnapshotZipSaverView : IGuiView
         // Displays warning message if user does not select any exporting file
         if (!containsAnyExportingFile)
         {
-            ImGui.Spacing();
             ImGui.PushStyleColor(ImGuiCol.Text, 0xFF0000FF);
-            ImGui.Indent();
             ImGui.Text("(Must select at least 1 contained file.)");
-            ImGui.Unindent();
             ImGui.PopStyleColor();
         }
 
@@ -231,6 +228,14 @@ public class SnapshotZipSaverView : IGuiView
         if (ImGui.Button("Cancel", btnSize))
         {
             ClosePopupWindow();
+        }
+
+        // Show error tip
+        if (_savingErrorInfo is not null)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Text, 0xFF0000FF);
+            ImGui.TextWrapped("(Save snapshot failed.)");
+            ImGui.PopStyleColor();
         }
 
         ImGui.Spacing();
