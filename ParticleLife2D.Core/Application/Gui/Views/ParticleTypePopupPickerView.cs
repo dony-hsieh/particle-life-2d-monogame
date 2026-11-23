@@ -60,7 +60,7 @@ public class ParticleTypePopupPickerView : IGuiView
         float itemSpacing = style.ItemSpacing.X;
 
         // Trigger button params
-        string displayText = (_selectedParticleType != -1) ? $"Type_{_selectedParticleType + 1}" : "Random";
+        string displayText = (_selectedParticleType != -1) ? $"Type {_selectedParticleType + 1}" : "Random";
         NumVector2 displayTextSize = ImGui.CalcTextSize(displayText);
         NumVector2 triggerBtnSize = new(
             2 * TriggerButtonPadding + frameHeight + itemSpacing + displayTextSize.X,
@@ -153,7 +153,7 @@ public class ParticleTypePopupPickerView : IGuiView
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
 
         bool selectedTypeChanged = false;
-        float rectSize = 2 * ImGui.GetFrameHeight();
+        float rectSize = 1.5f * ImGui.GetFrameHeight();
         float tableAreaSize = 4 * rectSize + 3 * TableGridGapSize;
         float rectX, rectY;
         int particleTypeId;
@@ -188,7 +188,7 @@ public class ParticleTypePopupPickerView : IGuiView
                         style.FrameRounding,
                         HoveredHighlightBorderThickness);
 
-                    ImGui.SetTooltip($"Type_{particleTypeId + 1}");
+                    ImGui.SetTooltip($"Type {particleTypeId + 1}");
 
                     if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
                     {

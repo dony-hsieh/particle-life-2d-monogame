@@ -1,6 +1,7 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using ParticleLife2D.Core.MouseTool;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
 
@@ -18,11 +19,11 @@ public class MouseToolView : IGuiView
 
     private readonly MouseToolInfo[] _mouseToolInfos = [
         new MouseToolInfo(MouseToolType.None, "None"),
-        new MouseToolInfo(MouseToolType.ParticleAttractor, "Particle Attractor"),
-        new MouseToolInfo(MouseToolType.ParticleRepeller, "Particle Repeller"),
-        new MouseToolInfo(MouseToolType.ParticleTypeBrush, "Particle Type Brush"),
-        new MouseToolInfo(MouseToolType.ParticleBrush, "Particle Brush"),
-        new MouseToolInfo(MouseToolType.ParticleEraser, "Particle Eraser")
+        new MouseToolInfo(MouseToolType.ParticleAttractor, $"{(char)Icon.ZoomInMap} Particle Attractor"),
+        new MouseToolInfo(MouseToolType.ParticleRepeller, $"{(char)Icon.ZoomOutMap} Particle Repeller"),
+        new MouseToolInfo(MouseToolType.ParticleTypeBrush, $"{(char)Icon.FormatPaint} Particle Type Brush"),
+        new MouseToolInfo(MouseToolType.ParticleBrush, $"{(char)Icon.Brush} Particle Brush"),
+        new MouseToolInfo(MouseToolType.ParticleEraser, $"{(char)Icon.InkEraser} Particle Eraser")
     ];
 
     private int _selectedToolInfoIndex;
@@ -51,7 +52,7 @@ public class MouseToolView : IGuiView
     {
         GetCurrentStates();
 
-        // Mouse tool radio buttons
+        // Mouse tool combo box
         if (ImGui.BeginCombo("Active Tool", _mouseToolInfos[_selectedToolInfoIndex].Name))
         {
             bool isSelected;
@@ -92,6 +93,9 @@ public class MouseToolView : IGuiView
             {
                 _presenter.ParticleTypeBrushTool.UseFilter = _useTypeFilter;
             }
+            ImGui.SetItemTooltip(
+                "This option converts particles matching the\n"
+                + "'Filter' color into the 'Target' color.");
 
             if (_useTypeFilter)
             {

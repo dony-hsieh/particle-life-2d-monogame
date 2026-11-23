@@ -120,8 +120,7 @@ public class App : GameCore
         services.AddSingleton(provider => new Camera2D(
             graphicsDevice: provider.GetRequiredService<GraphicsDevice>(),
             minZoom: 0.1f,
-            maxZoom: 10.0f,
-            zoomSensitivity: 0.2f));
+            maxZoom: 10.0f));
         services.AddSingleton<ICamera2D>(provider => provider.GetRequiredService<Camera2D>());
 
         // World cursor
@@ -216,6 +215,9 @@ public class App : GameCore
                 _camera.SetHardPosition(new XnaVector2(_space.Width * 0.5f, _space.Height * 0.5f));
                 _camera.SetHardZoom(0.45f);
             });
+
+        _commandHandler.AddCommandAction<ResetCameraSettingsCommand>(
+            command => _camera.ResetSettings());
 
         _commandHandler.AddCommandAction<ChangeCameraSettingsCommand>(
             command =>

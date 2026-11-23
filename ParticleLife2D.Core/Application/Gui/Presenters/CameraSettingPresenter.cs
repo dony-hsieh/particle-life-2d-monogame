@@ -28,6 +28,11 @@ public class CameraSettingPresenter
         _appCommandSender.Send(new ResetCameraViewportCommand());
     }
 
+    public void ResetCameraSettings()
+    {
+        _appCommandSender.Send(new ResetCameraSettingsCommand());
+    }
+
     public void ChangeCameraSettings(float zoomSensitivity,
                                      float zoomSmoothness,
                                      float panningSmoothness)

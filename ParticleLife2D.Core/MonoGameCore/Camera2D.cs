@@ -44,7 +44,7 @@ public class Camera2D : ICamera2D
     public float MinZoom => _minZoom;
     public float MaxZoom => _maxZoom;
 
-    public Camera2D(GraphicsDevice graphicsDevice, float minZoom, float maxZoom, float zoomSensitivity)
+    public Camera2D(GraphicsDevice graphicsDevice, float minZoom, float maxZoom)
     {
         if (minZoom > maxZoom)
         {
@@ -57,7 +57,7 @@ public class Camera2D : ICamera2D
         _zoom = 1.0f;
         _minZoom = minZoom;
         _maxZoom = maxZoom;
-        ZoomSensitivity = zoomSensitivity;
+        ZoomSensitivity = 0.2f;
         ZoomSmoothness = 0.8621f;
         PanningSmoothness = 0.8621f;
         TargetZoom = 1.0f;
@@ -174,6 +174,16 @@ public class Camera2D : ICamera2D
     public void ZoomOut(int amount = 1)
     {
         TargetZoom /= (float)Math.Pow(1.0f + _zoomSensitivity, Math.Max(amount, 1));
+    }
+
+    /// <summary>
+    /// Set ZoomSensitivity, ZoomSmoothness, and PanningSmoothness properties to default value.
+    /// </summary>
+    public void ResetSettings()
+    {
+        ZoomSensitivity = 0.2f;
+        ZoomSmoothness = 0.8621f;
+        PanningSmoothness = 0.8621f;
     }
 
     private static float ComputeLerpAmount(float smoothness, float dt)

@@ -88,10 +88,11 @@ public class ParticleSettingView : IGuiView
             _presenter.RandomizeParticleTypeColors();
         }
         ImGui.Spacing();
+
         // Particle type color editor
         for (int i = 0; i < _particleTypeColors.Length; i++)
         {
-            if (ImGui.ColorEdit4($"Type_{i + 1}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
+            if (ImGui.ColorEdit4($"Type {i + 1}", ref _particleTypeColors[i], ImGuiColorEditFlags.NoAlpha))
             {
                 _presenter.ChangeParticleTypeColor(i, in _particleTypeColors[i]);
             }

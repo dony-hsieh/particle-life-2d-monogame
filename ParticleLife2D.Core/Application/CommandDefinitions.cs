@@ -11,6 +11,7 @@ public sealed record ChangePartitioningGridVisibleCommand(bool Visible) : IComma
 
 // Camera
 public sealed record ResetCameraViewportCommand : ICommand;
+public sealed record ResetCameraSettingsCommand : ICommand;
 public sealed record ChangeCameraSettingsCommand(
     float ZoomSensitivity,
     float ZoomSmoothness,

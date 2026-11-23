@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -195,16 +196,16 @@ public class ControlWindowView : IGuiView
         {
             if (ImGui.BeginMenu("File"))
             {
-                if (ImGui.MenuItem("Load Snapshot"))
+                if (ImGui.MenuItem($"{(char)Icon.FileOpen} Load Snapshot"))
                 {
                     _snapshotZipLoaderView.RequestOpen();
                 }
-                if (ImGui.MenuItem("Save Snapshot"))
+                if (ImGui.MenuItem($"{(char)Icon.Save} Save Snapshot"))
                 {
                     _snapshotZipSaverView.RequestOpen();
                 }
                 ImGui.Separator();
-                if (ImGui.MenuItem("Exit"))
+                if (ImGui.MenuItem($"{(char)Icon.Close} Exit"))
                 {
                     _presenter.RequestExitingApplication();
                 }
@@ -214,11 +215,11 @@ public class ControlWindowView : IGuiView
 
             if (ImGui.BeginMenu("View"))
             {
-                if (ImGui.MenuItem("Show Wrold Border", _spaceBorderVisible))
+                if (ImGui.MenuItem($"{(char)Icon.CheckBoxOutlineBlank} Show Wrold Border", _spaceBorderVisible))
                 {
                     _presenter.ChangeSpaceBorderVisible(!_spaceBorderVisible);
                 }
-                if (ImGui.MenuItem("Show Partitioning Grid", _partitioningGridVisible))
+                if (ImGui.MenuItem($"{(char)Icon.Grid4x4} Show Partitioning Grid", _partitioningGridVisible))
                 {
                     _presenter.ChangePartitioningGridVisible(!_partitioningGridVisible);
                 }

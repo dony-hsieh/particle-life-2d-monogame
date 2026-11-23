@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -65,7 +66,7 @@ public abstract class RuleTableViewBase : IGuiView
             bottomRight = new NumVector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"Type_{row + 1}");
+                ImGui.SetTooltip($"Type {row + 1}");
             }
         }
 
@@ -86,7 +87,7 @@ public abstract class RuleTableViewBase : IGuiView
             bottomRight = new NumVector2(rectX + rectSize, rectY + rectSize);
             if (ImGui.IsMouseHoveringRect(topLeft, bottomRight))
             {
-                ImGui.SetTooltip($"Type_{col + 1}");
+                ImGui.SetTooltip($"Type {col + 1}");
             }
         }
 
@@ -141,7 +142,7 @@ public abstract class RuleTableViewBase : IGuiView
                     }
 
                     // The tip of value
-                    ImGui.SetTooltip($"{row + 1} -> {col + 1}\n{_presenter.GetRuleValue(row, col):F3}");
+                    ImGui.SetTooltip($"{row + 1} {(char)Icon.ArrowRightAlt} {col + 1}\n{_presenter.GetRuleValue(row, col):F3}");
 
                     hoveredRow = row;
                     hoveredCol = col;
@@ -189,7 +190,7 @@ public abstract class RuleTableViewBase : IGuiView
         ImGui.Text(SliderLabel);
         ImGui.BeginDisabled(_selectedRow == -1 || _selectedColumn == -1);
         bool isRuleValueChanged = ImGui.SliderFloat(
-            $"({_selectedRow + 1} -> {_selectedColumn + 1})##RuleValueSlider",
+            $"({_selectedRow + 1} {(char)Icon.ArrowRightAlt} {_selectedColumn + 1})##RuleValueSlider",
             ref _selectedRuleValue,
             _presenter.LowerBound,
             _presenter.UpperBound,

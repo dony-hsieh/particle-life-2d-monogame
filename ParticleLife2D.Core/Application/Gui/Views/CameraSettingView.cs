@@ -21,9 +21,16 @@ public class CameraSettingView : IGuiView
         GetCurrentStates();
 
         // Reset camera viewport
-        if (ImGui.Button("Reset Camera View"))
+        if (ImGui.Button("Reset View"))
         {
             _presenter.ResetCameraViewport();
+        }
+
+        // Reset camera settings
+        ImGui.SameLine();
+        if (ImGui.Button("Reset Settings"))
+        {
+            _presenter.ResetCameraSettings();
         }
 
         // Zoom sensitivity
