@@ -17,11 +17,11 @@ public class AboutView : IGuiView
         new ThirdPartyInfo(
             "ImGui Renderer Code",
             "MIT",
-            "Copyright (C) 2022 Juna Meinhold."),
+            "Copyright (C) 2022 Juna Meinhold"),
         new ThirdPartyInfo(
             "Noto Sans Font",
             "OFL-1.1",
-            "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)."),
+            "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"),
         new ThirdPartyInfo(
             "Noto Sans CJK (HK, SC, TC, JP, KR) Fonts",
             "OFL-1.1",
@@ -34,14 +34,18 @@ public class AboutView : IGuiView
 
     private bool _isOpen;
 
+    /// <summary>
+    /// Control the open status of AboutView.
+    /// </summary>
+    public bool IsOpen
+    {
+        get => _isOpen;
+        set => _isOpen = value;
+    }
+
     public AboutView()
     {
         _isOpen = false;
-    }
-
-    public void Open()
-    {
-        _isOpen = true;
     }
 
     public bool Render()

@@ -342,8 +342,6 @@ public class App : GameCore
 
         // Initialize control window
         _controlWindowView = _serviceProvider.GetRequiredService<ControlWindowView>();
-        _controlWindowView.WindowSize = new NumVector2(500, GraphicsDevice.Viewport.Height);
-        _controlWindowView.WindowPosition = new NumVector2(GraphicsDevice.Viewport.Width - _controlWindowView.WindowSize.X, 0);
     }
 
     protected override void LoadContent()

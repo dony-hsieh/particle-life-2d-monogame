@@ -20,12 +20,14 @@ public class ControlWindowView : IGuiView
     private readonly SnapshotZipLoaderView _snapshotZipLoaderView;
     private readonly SnapshotZipSaverView _snapshotZipSaverView;
 
+    private NumVector2 _windowPos;
+    private NumVector2 _windowSize;
+    private float _windowWidth;
     private bool _spaceBorderVisible;
     private bool _partitioningGridVisible;
+    private bool _isWindowResizingH;
 
     public string WindowTitle { get; set; } = "Control Panel";
-    public NumVector2 WindowPosition { get; set; } = new NumVector2(0);
-    public NumVector2 WindowSize { get; set; } = new NumVector2(300);
 
     public ControlWindowView(ControlWindowPresenter presenter,
                              SimulationSettingView simulationSettingView,
@@ -60,6 +62,11 @@ public class ControlWindowView : IGuiView
         _densityWeightTableView.SliderLabel = "Density Weight";
 
         _infoOverlayView.OverlayWindowId = "InfoOverlayWindow";
+
+        _windowWidth = 500;
+        _spaceBorderVisible = false;
+        _partitioningGridVisible = false;
+        _isWindowResizingH = false;
     }
 
     public bool Render()
@@ -76,64 +83,23 @@ public class ControlWindowView : IGuiView
 
         GetCurrentStates();
 
-        ImGui.SetNextWindowPos(WindowPosition, ImGuiCond.Once);
-        ImGui.SetNextWindowSize(WindowSize, ImGuiCond.Once);
-        ImGui.SetNextWindowSizeConstraints(new NumVector2(300), new NumVector2(ImGui.GETFLTMAX()));
-
+        NumVector2 viewport = ImGui.GetMainViewport().WorkSize;
+        _windowPos = new(viewport.X - _windowWidth, 0);
+        _windowSize = new(_windowWidth, viewport.Y);
         ImGuiWindowFlags windowFlags = ImGuiWindowFlags.MenuBar
             | ImGuiWindowFlags.HorizontalScrollbar
             | ImGuiWindowFlags.NoResize
             | ImGuiWindowFlags.NoMove;
+
+        ImGui.SetNextWindowPos(_windowPos, ImGuiCond.Always);
+        ImGui.SetNextWindowSize(_windowSize, ImGuiCond.Always);
+        ImGui.SetNextWindowSizeConstraints(new NumVector2(300), new NumVector2(ImGui.GETFLTMAX()));
+
         ImGui.Begin(WindowTitle, windowFlags);
 
-        // Menu bar
-        if (ImGui.BeginMenuBar())
-        {
-            if (ImGui.BeginMenu("File"))
-            {
-                if (ImGui.MenuItem("Load Snapshot"))
-                {
-                    _snapshotZipLoaderView.RequestOpen();
-                }
-                if (ImGui.MenuItem("Save Snapshot"))
-                {
-                    _snapshotZipSaverView.RequestOpen();
-                }
-                ImGui.Separator();
-                if (ImGui.MenuItem("Exit"))
-                {
-                    _presenter.RequestExitingApplication();
-                }
+        RenderLeftResizingGrip();
 
-                ImGui.EndMenu();
-            }
-
-            if (ImGui.BeginMenu("View"))
-            {
-                if (ImGui.MenuItem("Show Wrold Border", _spaceBorderVisible))
-                {
-                    _presenter.ChangeSpaceBorderVisible(!_spaceBorderVisible);
-                }
-                if (ImGui.MenuItem("Show Partitioning Grid", _partitioningGridVisible))
-                {
-                    _presenter.ChangePartitioningGridVisible(!_partitioningGridVisible);
-                }
-
-                ImGui.EndMenu();
-            }
-
-            if (ImGui.BeginMenu("Help"))
-            {
-                if (ImGui.MenuItem("About"))
-                {
-                    _aboutView.Open();
-                }
-
-                ImGui.EndMenu();
-            }
-
-            ImGui.EndMenuBar();
-        }
+        RenderMenuBar();
 
         // Simulation settings
         if (ImGui.CollapsingHeader("Simulation Settings", ImGuiTreeNodeFlags.DefaultOpen))
@@ -221,5 +187,104 @@ public class ControlWindowView : IGuiView
     {
         _spaceBorderVisible = _presenter.SpaceBorderVisible;
         _partitioningGridVisible = _presenter.PartitioningGridVisible;
+    }
+
+    private void RenderMenuBar()
+    {
+        if (ImGui.BeginMenuBar())
+        {
+            if (ImGui.BeginMenu("File"))
+            {
+                if (ImGui.MenuItem("Load Snapshot"))
+                {
+                    _snapshotZipLoaderView.RequestOpen();
+                }
+                if (ImGui.MenuItem("Save Snapshot"))
+                {
+                    _snapshotZipSaverView.RequestOpen();
+                }
+                ImGui.Separator();
+                if (ImGui.MenuItem("Exit"))
+                {
+                    _presenter.RequestExitingApplication();
+                }
+
+                ImGui.EndMenu();
+            }
+
+            if (ImGui.BeginMenu("View"))
+            {
+                if (ImGui.MenuItem("Show Wrold Border", _spaceBorderVisible))
+                {
+                    _presenter.ChangeSpaceBorderVisible(!_spaceBorderVisible);
+                }
+                if (ImGui.MenuItem("Show Partitioning Grid", _partitioningGridVisible))
+                {
+                    _presenter.ChangePartitioningGridVisible(!_partitioningGridVisible);
+                }
+
+                ImGui.EndMenu();
+            }
+
+            if (ImGui.BeginMenu("Help"))
+            {
+                if (ImGui.MenuItem("About", _aboutView.IsOpen))
+                {
+                    _aboutView.IsOpen = !_aboutView.IsOpen;
+                }
+
+                ImGui.EndMenu();
+            }
+
+            ImGui.EndMenuBar();
+        }
+    }
+
+    private void RenderLeftResizingGrip()
+    {
+        NumVector2 gripBottomRight = new(_windowPos.X + 4, _windowPos.Y + _windowSize.Y);
+        bool isGripHovered = ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(_windowPos, gripBottomRight);
+
+        // Check resizing status
+        if (isGripHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        {
+            _isWindowResizingH = true;
+        }
+        if (!ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        {
+            _isWindowResizingH = false;
+        }
+
+        // Draw grip line
+        if (isGripHovered || _isWindowResizingH)
+        {
+            ImGuiStylePtr style = ImGui.GetStyle();
+            uint gripColor = _isWindowResizingH
+                ? ImGui.ColorConvertFloat4ToU32(style.Colors[(int)ImGuiCol.ResizeGripActive])
+                : ImGui.ColorConvertFloat4ToU32(style.Colors[(int)ImGuiCol.ResizeGripHovered]);
+
+            ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
+            ImGui.GetWindowDrawList().AddLine(
+                new NumVector2(_windowPos.X + 1, _windowPos.Y),
+                new NumVector2(_windowPos.X + 1, _windowPos.Y + _windowSize.Y),
+                gripColor,
+                2.0f);
+        }
+
+        // Change window width
+        if (_isWindowResizingH)
+        {
+            float maxWidth = ImGui.GetMainViewport().WorkSize.X;
+            _windowWidth -= ImGui.GetIO().MouseDelta.X;
+
+            if (_windowWidth < 300.0f)
+            {
+                _windowWidth = 300.0f;
+            }
+            else if (_windowWidth > maxWidth)
+            {
+                _windowWidth = maxWidth;
+            }
+        }
     }
 }
