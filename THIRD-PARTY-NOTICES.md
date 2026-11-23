@@ -28,7 +28,7 @@ This project uses static font **Noto Sans** for the main GUI font.
 - **Files**: `ParticleLife2D.Content/Assets/Fonts/NotoSans/NotoSans-Medium.ttf`
 - **Source**: https://fonts.google.com/noto/specimen/Noto+Sans
 - **Copyright**: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
-- **License**: [OFL-1.1](#ofl-1.1-license-text)
+- **License**: [OFL-1.1](#ofl-11-license-text)
 
 ### Noto Sans CJK (HK, SC, TC, JP, KR)
 
@@ -47,7 +47,7 @@ This project uses following static fonts for the support of displaying CJK chara
     - https://fonts.google.com/noto/specimen/Noto+Sans+JP
     - https://fonts.google.com/noto/specimen/Noto+Sans+KR
 - **Copyright**: Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
-- **License**: [OFL-1.1](#ofl-1.1-license-text)
+- **License**: [OFL-1.1](#ofl-11-license-text)
 
 ### Material Symbols
 
@@ -61,7 +61,7 @@ to include only the required glyphs for this project.**
     - Modified: `ParticleLife2D.Content/Assets/Fonts/MaterialSymbols/MaterialSymbolsSharp_static.ttf`
 - **Source**: https://github.com/google/material-design-icons
 - **Copyright**: Copyright 2026 Google LLC. All Rights Reserved.
-- **License**: [Apache-2.0](#apache-2.0-license-text)
+- **License**: [Apache-2.0](#apache-20-license-text)
 
 ## License Texts
 
