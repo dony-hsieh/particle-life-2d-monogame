@@ -1,7 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
 
-namespace ParticleLife2D.Core.Extensions;
+namespace ParticleLife2D.Core.Simulation.Extensions;
 
 public static class RandomExtensions
 {

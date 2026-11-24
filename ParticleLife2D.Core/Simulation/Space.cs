@@ -1,9 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using ParticleLife2D.Core.Command;
-using ParticleLife2D.Core.Extensions;
 using ParticleLife2D.Core.Simulation.Collections;
-using ParticleLife2D.Core.Simulation.DataGenerators;
+using ParticleLife2D.Core.Simulation.Extensions;
 using ParticleLife2D.Core.Simulation.Types;
 using System;
 using System.Collections.Generic;
@@ -54,12 +53,6 @@ public class Space : ISpaceState
     private ParticleEraser _particleEraser = new(Vector2.Zero, 0.0f);
     private List<int> _extendedNeighboringCells = new(32);
 
-    // Random generators
-    private ParticleTypeGenerator _particleTypeGenerator;
-    private ParticleGenerator _particleGenerator;
-    private RuleTableGenerator _ruleTableGenerator;
-    private DensityWeightGenerator _densityWeightGenerator;
-
     // Space states
     public int Width => _width;
     public int Height => _height;
@@ -87,22 +80,17 @@ public class Space : ISpaceState
         _halfHeight = _height / 2;
         _fixedSimulationTimeStep = options.FixedSimulationTimeStep;
 
-        _particleTypeGenerator = new ParticleTypeGenerator();
-        _particleGenerator = new ParticleGenerator();
-        _ruleTableGenerator = new RuleTableGenerator();
-        _densityWeightGenerator = new DensityWeightGenerator();
-
-        _particleTypes = _particleTypeGenerator.CreateWithRandomColor(options.ParticleTypeNumber);
-        _particles = _particleGenerator.CreateRandomParticles(_particleTypes, options.ParticleNumber, _width, _height);
+        _particleTypes = ParticleTypeCollection.CreateWithRandomColor(options.ParticleTypeNumber);
+        _particles = List<Particle>.CreateRandomParticles(options.ParticleNumber, _particleTypes.Count, _width, _height);
         _minInteractionRadii = new RuleTableFloat(options.ParticleTypeNumber, 20.0f, 40.0f);
         _maxInteractionRadii = new RuleTableFloat(options.ParticleTypeNumber, 60.0f, 80.0f);
         _attractionFactors = new RuleTableFloat(options.ParticleTypeNumber, -1.0f, 1.0f);
         _densityWeights = new RuleTableFloat(options.ParticleTypeNumber, 0.0f, 1.0f);
 
-        _ruleTableGenerator.RandomizeValues(_minInteractionRadii);
-        _ruleTableGenerator.RandomizeValues(_maxInteractionRadii);
-        _ruleTableGenerator.RandomizeValues(_attractionFactors);
-        _densityWeightGenerator.CreateDefault(_densityWeights);
+        _minInteractionRadii.RandomizeValues();
+        _maxInteractionRadii.RandomizeValues();
+        _attractionFactors.RandomizeValues();
+        _densityWeights.DiagonallyFill(1.0f, 0.5f);
 
         _uniformGrid = new UniformGrid(_width, _height, _maxInteractionRadii.UpperBound, options.ParticleNumber);
 
@@ -464,10 +452,10 @@ public class Space : ISpaceState
             command => ((RuleTableFloat)command.RuleTable).Fill(command.RuleValue));
 
         _commandHandler.AddCommandAction<RandomizeParticleTypeColorsCommand>(
-            command => _particleTypeGenerator.RandomizeColors(_particleTypes));
+            command => _particleTypes.RandomizeColors());
 
         _commandHandler.AddCommandAction<RandomizeRuleTableCommand>(
-            command => _ruleTableGenerator.RandomizeValues((RuleTableFloat)command.RuleTable));
+            command => ((RuleTableFloat)command.RuleTable).RandomizeValues());
 
         _commandHandler.AddCommandAction<ChangeRuleValueBoundsCommand>(
             command =>
@@ -478,7 +466,7 @@ public class Space : ISpaceState
             });
 
         _commandHandler.AddCommandAction<ResetDensityWeightsCommand>(
-            command => _densityWeightGenerator.CreateDefault(_densityWeights));
+            command => _densityWeights.DiagonallyFill(1.0f, 0.5f));
 
         _commandHandler.AddCommandAction<ChangeDensityThresholdsCommand>(
             command =>
@@ -491,7 +479,7 @@ public class Space : ISpaceState
             command => _pendingManualSimulationSteps += command.Number);
 
         _commandHandler.AddCommandAction<RandomizeParticlesCommand>(
-            command => _particleGenerator.RandomizeParticles(_particleTypes, _particles, _width, _height));
+            command => _particles.RandomizeParticles(_particleTypes.Count, _width, _height));
 
         _commandHandler.AddCommandAction<ApplyParticleAttractorCommand>(
             command =>
@@ -527,13 +515,13 @@ public class Space : ISpaceState
         _attractionFactors.Resize(_attractionFactors.FieldCount + 1);
         _densityWeights.Resize(_densityWeights.FieldCount + 1);
 
-        _ruleTableGenerator.RandomizeExtendedSpace(_minInteractionRadii, 1);
-        _ruleTableGenerator.RandomizeExtendedSpace(_maxInteractionRadii, 1);
-        _ruleTableGenerator.RandomizeExtendedSpace(_attractionFactors, 1);
-        _densityWeightGenerator.CreateDefault(_densityWeights);
+        _minInteractionRadii.RandomizeExtendedSpace(1);
+        _maxInteractionRadii.RandomizeExtendedSpace(1);
+        _attractionFactors.RandomizeExtendedSpace(1);
+        _densityWeights.DiagonallyFill(1.0f, 0.5f);
 
         // Reassign the type id of particles
-        _particleGenerator.ReassignParticleTypeIds(_particles, _particleTypes);
+        _particles.ReassignParticleTypeIds(_particleTypes.Count);
     }
 
     private void RemoveParticleType()
@@ -547,7 +535,7 @@ public class Space : ISpaceState
         _densityWeights.Resize(_densityWeights.FieldCount - 1);
 
         // Reassign the type id of particles
-        _particleGenerator.ReassignParticleTypeIds(_particles, _particleTypes);
+        _particles.ReassignParticleTypeIds(_particleTypes.Count);
     }
 
     private void AddParticles(int number)
