@@ -11,22 +11,37 @@ public class UniformGrid : IReadOnlyUniformGrid
     private float _cellSize;
     private int _yCellCount;
     private int _xCellCount;
+    private int _maxCellParticleCount;
 
-    private int[] _particleIndices;  // 儲存所有粒子的索引 (照所屬 cell index 順序排序)
-    private int[] _cellParticleCounts;  // 儲存每個網格包含的粒子數量
+    /// <summary>按照 Cell Index 順序儲存每個 Cell 包含的粒子的索引。</summary>
+    private int[] _particleIndices;
+    /// <summary>儲存每個 Cell 包含的粒子數量，相當於每個 Cell 在 _particleIndices 陣列中的區段長度。</summary>
+    private int[] _cellParticleCounts;
+    /// <summary>儲存每個 Cell 在 _particleIndices 中的區段起始索引。</summary>
+    private int[] _cellBeginIndices;
 
-    private int[] _cellBeginIndices;  // 儲存每個網格在 _particleIndices 中的區段起始索引
-    private int[] _cellIndices;  // 暫存所有粒子的對應網格索引 (_cellIndices[i] = cellIndex of particles[i])
-    private int[] _insertionIndices;  // 暫存每個網格的插入索引，用來將粒子放到所屬網格在 _particleIndices 中劃分的區間
+    /// <summary>暫存所有粒子的對應網格索引。</summary>
+    /// <remarks>_particleCellIndices[i] = The cell index of particles[i]</remarks>
+    private int[] _particleCellIndices;
+    /// <summary>暫存每個網格的插入索引，用來將粒子放到所屬 Cell 在 _particleIndices 陣列中劃分的區間。</summary>
+    private int[] _insertionIndices;
 
-    private int[] _neighborIndicies;  // 儲存所有網格的相鄰 3x3 區域的網格索引
-    private int[] _cellNeighborCounts;  // 儲存每個網格的相鄰 3x3 區域的網格數量 (不計入 WrappedBoundary 模式的循環邊界)
-    private int[] _neighborBeginIndices;  // 儲存每個網格在 _neighborIndicies 中的區段起始索引
+    /// <summary>儲存所有 Cell 以自身為中心相鄰 3x3 區域的 Cell Index。</summary>
+    /// <remarks>
+    /// 每個 Cell 的區段長度固定為 <b>N + M = 9</b>，其中前 N 個元素為直接相鄰的 Cell Indices，後 M 個元素為循環相鄰的 Cell Indices。<br/>
+    /// 數值 N 會被直接儲存在 _cellNeighborCounts 陣列中。
+    /// </remarks>
+    private int[] _neighborIndicies;
+    /// <summary>儲存每個 Cell 以自身為中心直接相鄰 3x3 區域的 Cell 數量 (不計入 WrappedBoundary 模式的循環邊界)。</summary>
+    private int[] _cellNeighborCounts;
+    /// <summary>儲存每個 Cell 在 _neighborIndicies 陣列中的區段起始索引。</summary>
+    private int[] _neighborBeginIndices;
 
     public int CellCount => _yCellCount * _xCellCount;
     public int YCellCount => _yCellCount;
     public int XCellCount => _xCellCount;
     public float CellSize => _cellSize;
+    public int MaxCellParticleCount => _maxCellParticleCount;
 
     public UniformGrid(int spaceWidth, int spaceHeight, float cellSize, int particleCount)
     {
@@ -38,15 +53,15 @@ public class UniformGrid : IReadOnlyUniformGrid
         _cellSize = cellSize;
         _spaceWidth = spaceWidth;
         _spaceHeight = spaceHeight;
+        _yCellCount = (int)Math.Ceiling(spaceHeight / _cellSize);
+        _xCellCount = (int)Math.Ceiling(spaceWidth / _cellSize);
+        _maxCellParticleCount = 0;
 
         // ====== 與粒子數量相關的容器 ======
         _particleIndices = new int[particleCount];
-        _cellIndices = new int[particleCount];
+        _particleCellIndices = new int[particleCount];
 
         // ====== 與網格數量相關的容器 ======
-        _yCellCount = (int)Math.Ceiling(spaceHeight / _cellSize);
-        _xCellCount = (int)Math.Ceiling(spaceWidth / _cellSize);
-
         _cellParticleCounts = new int[CellCount];
         _cellBeginIndices = new int[CellCount];
         _insertionIndices = new int[CellCount];
@@ -67,11 +82,12 @@ public class UniformGrid : IReadOnlyUniformGrid
         int cx, cy, particleIndex, cellIndex, insertionIndex;
         Particle p;
 
-        // Reset _cellCounts
+        // Reset the particle count of every cell
         for (int i = 0; i < CellCount; i++)
         {
             _cellParticleCounts[i] = 0;
         }
+        _maxCellParticleCount = 0;
 
         // Compute the cell index of every particle
         for (particleIndex = 0; particleIndex < particles.Count; particleIndex++)
@@ -83,13 +99,13 @@ public class UniformGrid : IReadOnlyUniformGrid
             if (cx >= 0 && cx < _xCellCount && cy >= 0 && cy < _yCellCount)
             {
                 cellIndex = cy * _xCellCount + cx;
-                _cellIndices[particleIndex] = cellIndex;  // Save the cell of particle
+                _particleCellIndices[particleIndex] = cellIndex;  // Save the cell index where the particle at
                 _cellParticleCounts[cellIndex]++;  // Accumulate the number of particles in the cell
             }
             else
             {
                 // The particle is out of uniform grid
-                _cellIndices[particleIndex] = -1;
+                _particleCellIndices[particleIndex] = -1;
             }
         }
 
@@ -100,12 +116,18 @@ public class UniformGrid : IReadOnlyUniformGrid
             _insertionIndices[cellIndex] = insertionIndex;  // The start index of the cell
             _cellBeginIndices[cellIndex] = insertionIndex;  // The start index of the cell (readonly)
             insertionIndex += _cellParticleCounts[cellIndex];  // Move insertion_index forward by cell_count
+
+            // Find the maximum particle count
+            if (_cellParticleCounts[cellIndex] > _maxCellParticleCount)
+            {
+                _maxCellParticleCount = _cellParticleCounts[cellIndex];
+            }
         }
 
         // Put every particle index into the segment of the cell in _particleIndices
         for (particleIndex = 0; particleIndex < particles.Count; particleIndex++)
         {
-            cellIndex = _cellIndices[particleIndex];
+            cellIndex = _particleCellIndices[particleIndex];
             if (cellIndex == -1) { continue; }
 
             _particleIndices[_insertionIndices[cellIndex]] = particleIndex;
@@ -113,6 +135,30 @@ public class UniformGrid : IReadOnlyUniformGrid
         }
     }
 
+    /// <summary>
+    /// Gets the number of particles of all cells.
+    /// </summary>
+    public ReadOnlySpan<int> GetCellParticleCounts()
+    {
+        return _cellParticleCounts.AsSpan();
+    }
+
+    /// <summary>
+    /// Gets the number of particles of the specific cell.
+    /// </summary>
+    public int GetCellParticleCount(int cellIndex)
+    {
+        if (cellIndex < 0 || cellIndex >= CellCount)
+        {
+            return 0;
+        }
+
+        return _cellParticleCounts[cellIndex];
+    }
+
+    /// <summary>
+    /// Gets the particle indices of the specific cell.
+    /// </summary>
     public ReadOnlySpan<int> GetParticleIndices(int cellIndex)
     {
         if (cellIndex < 0 || cellIndex >= CellCount)
@@ -124,13 +170,11 @@ public class UniformGrid : IReadOnlyUniformGrid
     }
 
     /// <summary>
-    /// Get the neighboring cells (3x3 range) of the specific cell.
+    /// Gets the 3x3 cell area centered around the specific cell.
     /// </summary>
-    /// <param name="cellIndex">Center cell of the 3x3 range.</param>
     /// <returns>
-    /// The indices of the neighboring cells.
+    /// The cell indices in the 3x3 cell area.
     /// </returns>
-    /// <exception cref="ArgumentException"></exception>
     public ReadOnlySpan<int> GetNeighboringCells(int cellIndex, bool wrappedBoundary)
     {
         if (cellIndex < 0 || cellIndex >= CellCount)
@@ -147,23 +191,12 @@ public class UniformGrid : IReadOnlyUniformGrid
         return _neighborIndicies.AsSpan(_neighborBeginIndices[cellIndex], _cellNeighborCounts[cellIndex]);
     }
 
-    public int GetParticleCountOfCell(int cellIndex)
-    {
-        if (cellIndex < 0 || cellIndex >= CellCount)
-        {
-            return 0;
-        }
-
-        return _cellParticleCounts[cellIndex];
-    }
-
     /// <summary>
-    /// Get the neighboring cells [(2L+1)x(2L+1) range] of the specific cell.
+    /// Gets the <b>(2L+1)x(2L+1)</b> cell area centered around the specific cell.<br/>
     /// </summary>
     /// <param name="cellIndex">The index of the center cell.</param>
     /// <param name="layer">The search range for neighboring cells. This value cannot be less than 1.</param>
-    /// <param name="container">An integer list that is used to store the indices of extended neighboring cells,</param>
-    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <param name="container">An integer list used to store the indices of the cell area.</param>
     public void GetExtendedNeighboringCells(int cellIndex, int layer, List<int> container)
     {
         if (cellIndex < 0 || cellIndex >= CellCount)
@@ -193,19 +226,14 @@ public class UniformGrid : IReadOnlyUniformGrid
         }
     }
 
-    public int GetCellBySpacePosition(float x, float y)
-    {
-        int cx = (int)Math.Floor(x / _cellSize);
-        int cy = (int)Math.Floor(y / _cellSize);
-
-        if (cx >= 0 && cx < _xCellCount && cy >= 0 && cy < _yCellCount)
-        {
-            return cy * _xCellCount + cx;
-        }
-
-        return -1;
-    }
-
+    /// <summary>
+    /// Gets the cell area which can cover the given circular range.
+    /// </summary>
+    /// <param name="x">The x-coordinate of the center of the circle.</param>
+    /// <param name="y">The y-coordinate of the center of the circle.</param>
+    /// <param name="radius">The radius of the circle.</param>
+    /// <param name="container">An integer list used to store the indices of the cell area.</param>
+    /// <returns>True if the position of the circle is in the range of the uniform grid. Otherwise false.</returns>
     public bool GetCellsWithCircleRange(float x, float y, float radius, List<int> container)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(radius, 1.0f);
@@ -248,6 +276,19 @@ public class UniformGrid : IReadOnlyUniformGrid
         _cellSize = cellSize;
     }
 
+    private int GetCellBySpacePosition(float x, float y)
+    {
+        int cx = (int)Math.Floor(x / _cellSize);
+        int cy = (int)Math.Floor(y / _cellSize);
+
+        if (cx >= 0 && cx < _xCellCount && cy >= 0 && cy < _yCellCount)
+        {
+            return cy * _xCellCount + cx;
+        }
+
+        return -1;
+    }
+
     private void EnsureSufficientCapacity(int particleCount)
     {
         if (particleCount <= _particleIndices.Length) { return; }
@@ -256,7 +297,7 @@ public class UniformGrid : IReadOnlyUniformGrid
         while (particleCount > capacity) { capacity *= 2; }
 
         _particleIndices = new int[capacity];
-        _cellIndices = new int[capacity];
+        _particleCellIndices = new int[capacity];
     }
 
     private void FindNeighbors()

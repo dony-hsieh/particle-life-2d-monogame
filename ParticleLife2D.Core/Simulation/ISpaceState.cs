@@ -28,4 +28,6 @@ public interface ISpaceState
     public IReadOnlyRuleTableFloat DensityWeights { get; }
 
     public IReadOnlyUniformGrid UniformGrid { get; }
+    public IReadOnlyUniformGridBatching UniformGridBatching { get; }
+    public int UGParallelBatchSize { get; }
 }

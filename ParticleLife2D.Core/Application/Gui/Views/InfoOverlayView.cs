@@ -15,6 +15,7 @@ public class InfoOverlayView : IGuiView
 
     private bool _showFpsDetails;
     private bool _showMouseDetails;
+    private bool _showUniformGridDetails;
 
     public string OverlayWindowId { get; set; } = "InfoOverlay";
 
@@ -28,6 +29,7 @@ public class InfoOverlayView : IGuiView
 
         _showFpsDetails = false;
         _showMouseDetails = false;
+        _showUniformGridDetails = false;
     }
 
     public bool Render()
@@ -53,6 +55,7 @@ public class InfoOverlayView : IGuiView
         ImGui.BeginDisabled(!_isOverlayOpen);
         ImGui.Checkbox("Show FPS Details", ref _showFpsDetails);
         ImGui.Checkbox("Show Mouse Details", ref _showMouseDetails);
+        ImGui.Checkbox("Show Uniform Grid Details", ref _showUniformGridDetails);
         ImGui.EndDisabled();
 
         return false;
@@ -109,6 +112,11 @@ public class InfoOverlayView : IGuiView
                     _showMouseDetails = !_showMouseDetails;
                 }
 
+                if (ImGui.MenuItem("Show Uniform Grid Details", _showUniformGridDetails))
+                {
+                    _showUniformGridDetails = !_showUniformGridDetails;
+                }
+
                 ImGui.Separator();
 
                 if (ImGui.MenuItem("Hide"))
@@ -144,6 +152,14 @@ public class InfoOverlayView : IGuiView
                     XnaVector2 worldPos = _presenter.MouseWorldPosition;
                     RenderInfoTableRow("Mouse Screen Pos:", $"({screenPos.X:F0}, {screenPos.Y:F0})");
                     RenderInfoTableRow("Mouse World Pos:", $"({worldPos.X:F0}, {worldPos.Y:F0})");
+                }
+
+                if (_showUniformGridDetails)
+                {
+                    RenderInfoTableEmptyRow();
+
+                    RenderInfoTableRow("Max Particle Density:", $"{_presenter.MaxCellParticleCount} / cell");
+                    RenderInfoTableRow("UG Batch Count", _presenter.UGParallelBatchCount.ToString());
                 }
 
                 ImGui.EndTable();

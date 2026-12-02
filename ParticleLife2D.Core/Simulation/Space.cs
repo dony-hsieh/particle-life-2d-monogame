@@ -6,6 +6,7 @@ using ParticleLife2D.Core.Simulation.Extensions;
 using ParticleLife2D.Core.Simulation.Types;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace ParticleLife2D.Core.Simulation;
 
@@ -27,6 +28,8 @@ public class Space : ISpaceState
 
     // Space partition
     private UniformGrid _uniformGrid;
+    private UniformGridBatching _uniformGridBatching;
+    private int _ugParallelBatchSize = 12;
 
     // Rule tables
     private RuleTableFloat _minInteractionRadii;
@@ -70,6 +73,8 @@ public class Space : ISpaceState
     public IReadOnlyRuleTableFloat AttractionFactors => _attractionFactors;
     public IReadOnlyRuleTableFloat DensityWeights => _densityWeights;
     public IReadOnlyUniformGrid UniformGrid => _uniformGrid;
+    public IReadOnlyUniformGridBatching UniformGridBatching => _uniformGridBatching;
+    public int UGParallelBatchSize => _ugParallelBatchSize;
 
     public Space(SpaceOptions options,
                  [FromKeyedServices(CommandHandlerServiceKey.Space)] ICommandHandler commandHandler)
@@ -93,6 +98,7 @@ public class Space : ISpaceState
         _densityWeights.DiagonallyFill(1.0f, 0.5f);
 
         _uniformGrid = new UniformGrid(_width, _height, _maxInteractionRadii.UpperBound, options.ParticleNumber);
+        _uniformGridBatching = new UniformGridBatching(_uniformGrid.CellCount, 16);
 
         _commandHandler = commandHandler;
         ConfigureCommandActions();
@@ -191,6 +197,7 @@ public class Space : ISpaceState
 
             // Partition with the position of particles
             _uniformGrid.Partition(_particles);
+            _uniformGridBatching.CreateBatches(_uniformGrid, _ugParallelBatchSize, _uniformGrid.MaxCellParticleCount);
 
             // Update accelerations and velocities
             UpdatePhysics(scaledDt);
@@ -222,89 +229,100 @@ public class Space : ISpaceState
 
     private void UpdatePhysics(float dt)
     {
-        float dx, dy, accX, accY, force;
-        float distance, distanceSquared;
-        float minInteractionRadius, maxInteractionRadius, attractionFactor;
-        float localDensity, densityRegulationFactor;
-        ReadOnlySpan<int> neighboringCells;
-        Particle p1, p2;
-
-        for (int cellIndex = 0; cellIndex < _uniformGrid.CellCount; cellIndex++)
+        Parallel.For(0, _uniformGridBatching.BatchCount, batchIndex =>
         {
-            if (_uniformGrid.GetParticleCountOfCell(cellIndex) == 0) { continue; }
+            float dx, dy, accX, accY, force;
+            float distance, distanceSquared;
+            float minInteractionRadius, maxInteractionRadius, attractionFactor;
+            float localDensity, densityRegulationFactor;
+            ReadOnlySpan<int> neighboringCells;
+            Particle p1, p2;
 
-            // Get neighboring cells of current cell
-            neighboringCells = _uniformGrid.GetNeighboringCells(cellIndex, _wrappedBoundary);
-
-            // Traverse particles of current cell
-            foreach (int pIndex1 in _uniformGrid.GetParticleIndices(cellIndex))
+            foreach (int cellIndex in _uniformGridBatching.GetCellIndices(batchIndex))
             {
-                p1 = _particles[pIndex1];
-                accX = 0.0f;
-                accY = 0.0f;
-                localDensity = 0.0f;
-
-                // Compute density regulation factor according to local densities of last frame
-                densityRegulationFactor = ComputeDensityRegulationFactor(p1.LocalDensity);
-
-                // Traverse neighboring cells of current cell
-                foreach (int nbrCellIndex in neighboringCells)
+                if (_uniformGrid.GetCellParticleCount(cellIndex) == 0)
                 {
-                    // Traverse particles in current neighboring cell
-                    foreach (int pIndex2 in _uniformGrid.GetParticleIndices(nbrCellIndex))
-                    {
-                        if (pIndex2 == pIndex1) { continue; }
-
-                        p2 = _particles[pIndex2];
-                        dx = p2.Position.X - p1.Position.X;
-                        dy = p2.Position.Y - p1.Position.Y;
-
-                        // Ensure nearest distance between p1 and p2 even in wrapped boundary space
-                        if (_wrappedBoundary)
-                        {
-                            if (dx > _halfWidth) { dx -= _width; }
-                            else if (dx < -_halfWidth) { dx += _width; }
-                            if (dy > _halfHeight) { dy -= _height; }
-                            else if (dy < -_halfHeight) { dy += _height; }
-                        }
-
-                        distanceSquared = dx * dx + dy * dy;
-                        maxInteractionRadius = _maxInteractionRadii[p1.TypeId, p2.TypeId];
-
-                        // Accumulate accelerations
-                        if (distanceSquared <= maxInteractionRadius * maxInteractionRadius)
-                        {
-                            // The distance cannot be zero
-                            distance = Math.Max((float)Math.Sqrt(distanceSquared), float.Epsilon);
-                            minInteractionRadius = _minInteractionRadii[p1.TypeId, p2.TypeId];
-                            attractionFactor = _attractionFactors[p1.TypeId, p2.TypeId];
-
-                            // Apply repulsion density factor
-                            if (attractionFactor > 0.0f)
-                            {
-                                attractionFactor *= densityRegulationFactor;
-                            }
-
-                            // Compute force and acceleration 
-                            force = ComputeForce(distance, attractionFactor, minInteractionRadius, maxInteractionRadius);
-                            accX += force * dx / distance;
-                            accY += force * dy / distance;
-
-                            // Accumulate local density
-                            localDensity += (1.0f - distance / maxInteractionRadius) * _densityWeights[p1.TypeId, p2.TypeId];
-                        }
-                    }
+                    continue;
                 }
 
-                // Compute new velocity
-                p1.Velocity = new Vector2(
-                    (1.0f - _velocityDecayRatio) * p1.Velocity.X + accX * dt,
-                    (1.0f - _velocityDecayRatio) * p1.Velocity.Y + accY * dt);
+                // Get neighboring cells of current cell
+                neighboringCells = _uniformGrid.GetNeighboringCells(cellIndex, _wrappedBoundary);
 
-                // Update local density smoothly
-                p1.LocalDensity = p1.LocalDensity * 0.2f + localDensity * 0.8f;
+                // Traverse particles of current cell
+                foreach (int pIndex1 in _uniformGrid.GetParticleIndices(cellIndex))
+                {
+                    p1 = _particles[pIndex1];
+                    accX = 0.0f;
+                    accY = 0.0f;
+                    localDensity = 0.0f;
+
+                    // Compute density regulation factor according to local densities of last frame
+                    densityRegulationFactor = ComputeDensityRegulationFactor(p1.LocalDensity);
+
+                    // Traverse neighboring cells of current cell
+                    foreach (int nbrCellIndex in neighboringCells)
+                    {
+                        // Traverse particles in current neighboring cell
+                        foreach (int pIndex2 in _uniformGrid.GetParticleIndices(nbrCellIndex))
+                        {
+                            if (pIndex2 == pIndex1)
+                            {
+                                continue;
+                            }
+
+                            p2 = _particles[pIndex2];
+                            dx = p2.Position.X - p1.Position.X;
+                            dy = p2.Position.Y - p1.Position.Y;
+
+                            // Ensure nearest distance between p1 and p2 even in wrapped boundary space
+                            if (_wrappedBoundary)
+                            {
+                                if (dx > _halfWidth) { dx -= _width; }
+                                else if (dx < -_halfWidth) { dx += _width; }
+                                if (dy > _halfHeight) { dy -= _height; }
+                                else if (dy < -_halfHeight) { dy += _height; }
+                            }
+
+                            distanceSquared = dx * dx + dy * dy;
+                            maxInteractionRadius = _maxInteractionRadii[p1.TypeId, p2.TypeId];
+
+                            // Accumulate accelerations
+                            if (distanceSquared <= maxInteractionRadius * maxInteractionRadius)
+                            {
+                                // The distance cannot be zero
+                                distance = Math.Max((float)Math.Sqrt(distanceSquared), float.Epsilon);
+                                minInteractionRadius = _minInteractionRadii[p1.TypeId, p2.TypeId];
+                                attractionFactor = _attractionFactors[p1.TypeId, p2.TypeId];
+
+                                // Apply repulsion density factor
+                                if (attractionFactor > 0.0f)
+                                {
+                                    attractionFactor *= densityRegulationFactor;
+                                }
+
+                                // Compute force and acceleration 
+                                force = ComputeForce(
+                                    distance, attractionFactor, minInteractionRadius, maxInteractionRadius);
+                                accX += force * dx / distance;
+                                accY += force * dy / distance;
+
+                                // Accumulate local density
+                                localDensity +=
+                                    (1.0f - distance / maxInteractionRadius) * _densityWeights[p1.TypeId, p2.TypeId];
+                            }
+                        }
+                    }
+
+                    // Compute new velocity
+                    p1.Velocity = new Vector2(
+                        (1.0f - _velocityDecayRatio) * p1.Velocity.X + accX * dt,
+                        (1.0f - _velocityDecayRatio) * p1.Velocity.Y + accY * dt);
+
+                    // Update local density smoothly
+                    p1.LocalDensity = p1.LocalDensity * 0.2f + localDensity * 0.8f;
+                }
             }
-        }
+        });
     }
 
     private void UpdateAttractorPhysics()
@@ -503,6 +521,9 @@ public class Space : ISpaceState
             });
 
         _commandHandler.AddCommandAction<ApplyParticleBrushCommand>(ApplyParticleBrush);
+
+        _commandHandler.AddCommandAction<ChangeUGParallelBatchSize>(
+            command => _ugParallelBatchSize = Math.Clamp(command.UGParallelBatchSize, 1, 32));
     }
 
     private void AddParticleType()

@@ -21,11 +21,13 @@ public class ControlWindowView : IGuiView
     private readonly SnapshotZipLoaderView _snapshotZipLoaderView;
     private readonly SnapshotZipSaverView _snapshotZipSaverView;
 
+    private bool _spaceBorderVisible;
+    private bool _partitioningGridVisible;
+    private int _ugParallelBatchSize;
+
     private NumVector2 _windowPos;
     private NumVector2 _windowSize;
     private float _windowWidth;
-    private bool _spaceBorderVisible;
-    private bool _partitioningGridVisible;
     private bool _isWindowResizingH;
 
     public string WindowTitle { get; set; } = "Control Panel";
@@ -179,6 +181,13 @@ public class ControlWindowView : IGuiView
         }
         ImGui.Spacing();
 
+        if (ImGui.CollapsingHeader("Misc. Settings"))
+        {
+            ImGui.Spacing();
+            RenderMiscSettings();
+        }
+        ImGui.Spacing();
+
         ImGui.End();
 
         return false;
@@ -188,6 +197,7 @@ public class ControlWindowView : IGuiView
     {
         _spaceBorderVisible = _presenter.SpaceBorderVisible;
         _partitioningGridVisible = _presenter.PartitioningGridVisible;
+        _ugParallelBatchSize = _presenter.UGParallelBatchSize;
     }
 
     private void RenderMenuBar()
@@ -287,5 +297,26 @@ public class ControlWindowView : IGuiView
                 _windowWidth = maxWidth;
             }
         }
+    }
+
+    private void RenderMiscSettings()
+    {
+        if (ImGui.Checkbox($"{(char)Icon.CheckBoxOutlineBlank} Show Wrold Border", ref _spaceBorderVisible))
+        {
+            _presenter.ChangeSpaceBorderVisible(_spaceBorderVisible);
+        }
+
+        if (ImGui.Checkbox($"{(char)Icon.Grid4x4} Show Partitioning Grid", ref _partitioningGridVisible))
+        {
+            _presenter.ChangePartitioningGridVisible(_partitioningGridVisible);
+        }
+
+        if (ImGui.SliderInt("UG Parallel Batch Size", ref _ugParallelBatchSize, 1, 32, ImGuiSliderFlags.AlwaysClamp))
+        {
+            _presenter.ChangeUGParallelBatchSize(_ugParallelBatchSize);
+        }
+        ImGui.SetItemTooltip(
+            "[Uniform Grid Parallel Batch Size] - This is an experimental setting.\n"
+            + "Usually, you don't need to adjust it, unless you encounter performance issues.");
     }
 }

@@ -69,3 +69,6 @@ public sealed record ApplyParticleBrushCommand(
     float EffectRadius,
     int ParticleNumber,
     int TargetParticleType) : ICommand;
+
+// UniformGrid
+public sealed record ChangeUGParallelBatchSize(int UGParallelBatchSize) : ICommand;
