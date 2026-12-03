@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
 
@@ -21,7 +22,7 @@ public class DensityWeightTableView : RuleTableViewBase
 
         // Reset button
         ImGui.SameLine();
-        if (ImGui.Button("Reset"))
+        if (ImGui.Button($"{(char)Icon.Refresh} Reset"))
         {
             _presenter.ResetDensityWeights();
         }

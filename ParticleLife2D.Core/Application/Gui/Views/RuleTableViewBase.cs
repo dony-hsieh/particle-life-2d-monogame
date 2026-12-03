@@ -213,7 +213,7 @@ public abstract class RuleTableViewBase : IGuiView
         ImGui.Spacing();
 
         // Randomizing button
-        if (ImGui.Button("Randomize Rule Table"))
+        if (ImGui.Button($"{(char)Icon.Shuffle} Randomize Rule Table"))
         {
             _presenter.RandomizeRuleTable();
         }

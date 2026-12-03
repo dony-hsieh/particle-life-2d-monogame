@@ -2,6 +2,7 @@
 using ParticleLife2D.Core.Application.Gui.ErrorRendering;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using System.IO;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -206,7 +207,7 @@ public class SnapshotZipSaverView : IGuiView
         // Save button
         NumVector2 btnSize = new((ImGui.GetContentRegionAvail().X - style.ItemSpacing.X) * 0.5f, 0);
         ImGui.BeginDisabled(!isSnapshotNameValid || !containsAnyExportingFile || _savingWorkRequested);
-        if (ImGui.Button("Save", btnSize))
+        if (ImGui.Button($"{(char)Icon.Save} Save", btnSize))
         {
             /*
              * The saving work is actually activated on the next rendering.
@@ -225,7 +226,7 @@ public class SnapshotZipSaverView : IGuiView
 
         // Cancel button
         ImGui.SameLine();
-        if (ImGui.Button("Cancel", btnSize))
+        if (ImGui.Button($"{(char)Icon.Close} Cancel", btnSize))
         {
             ClosePopupWindow();
         }

@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 using NumVector4 = System.Numerics.Vector4;
 
@@ -26,7 +27,7 @@ public class ParticleSettingView : IGuiView
         NumVector2 amountBtnSize = ImGui.CalcTextSize("+-000") + 2 * ImGui.GetStyle().FramePadding;
 
         // Randomize particles button
-        if (ImGui.Button("Randomize Particles"))
+        if (ImGui.Button($"{(char)Icon.Shuffle} Randomize Particles"))
         {
             _presenter.RandomizeParticles();
         }
@@ -83,7 +84,7 @@ public class ParticleSettingView : IGuiView
         ImGui.SeparatorText("Type Color");
 
         // Randomize colors button
-        if (ImGui.Button("Randomize Colors"))
+        if (ImGui.Button($"{(char)Icon.Shuffle} Randomize Colors"))
         {
             _presenter.RandomizeParticleTypeColors();
         }

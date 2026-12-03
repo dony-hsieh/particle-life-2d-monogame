@@ -225,6 +225,10 @@ public class ControlWindowView : IGuiView
 
             if (ImGui.BeginMenu("View"))
             {
+                if (ImGui.MenuItem($"{(char)Icon.VitalSigns} Show Info Overlay", _infoOverlayView.ShowOverlay))
+                {
+                    _infoOverlayView.ShowOverlay = !_infoOverlayView.ShowOverlay;
+                }
                 if (ImGui.MenuItem($"{(char)Icon.CheckBoxOutlineBlank} Show Wrold Border", _spaceBorderVisible))
                 {
                     _presenter.ChangeSpaceBorderVisible(!_spaceBorderVisible);
@@ -239,7 +243,7 @@ public class ControlWindowView : IGuiView
 
             if (ImGui.BeginMenu("Help"))
             {
-                if (ImGui.MenuItem("About", _aboutView.IsOpen))
+                if (ImGui.MenuItem($"{(char)Icon.Description} About", _aboutView.IsOpen))
                 {
                     _aboutView.IsOpen = !_aboutView.IsOpen;
                 }

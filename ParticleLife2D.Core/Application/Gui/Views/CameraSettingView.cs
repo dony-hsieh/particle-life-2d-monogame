@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
 
@@ -21,14 +22,14 @@ public class CameraSettingView : IGuiView
         GetCurrentStates();
 
         // Reset camera viewport
-        if (ImGui.Button("Reset View"))
+        if (ImGui.Button($"{(char)Icon.Refresh} Reset View"))
         {
             _presenter.ResetCameraViewport();
         }
 
         // Reset camera settings
         ImGui.SameLine();
-        if (ImGui.Button("Reset Settings"))
+        if (ImGui.Button($"{(char)Icon.Refresh} Reset Settings"))
         {
             _presenter.ResetCameraSettings();
         }

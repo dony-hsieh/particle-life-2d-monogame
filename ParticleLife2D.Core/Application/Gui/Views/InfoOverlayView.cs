@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 using XnaVector2 = Microsoft.Xna.Framework.Vector2;
 
@@ -18,6 +19,11 @@ public class InfoOverlayView : IGuiView
     private bool _showUniformGridDetails;
 
     public string OverlayWindowId { get; set; } = "InfoOverlay";
+    public bool ShowOverlay
+    {
+        get => _isOverlayOpen;
+        set => _isOverlayOpen = value;
+    }
 
     public InfoOverlayView(InfoOverlayPresenter presenter)
     {
@@ -42,7 +48,7 @@ public class InfoOverlayView : IGuiView
 
         ImGui.BeginDisabled(!_isOverlayOpen);
         ImGui.Checkbox("Movable", ref _isOverlayMovable);
-        if (ImGui.Button("Reset Overlay Position"))
+        if (ImGui.Button($"{(char)Icon.Refresh} Reset Overlay Position"))
         {
             _resetOverlayPosition = true;
         }

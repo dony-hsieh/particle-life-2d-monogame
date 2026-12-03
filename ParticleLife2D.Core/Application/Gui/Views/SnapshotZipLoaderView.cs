@@ -3,6 +3,7 @@ using ParticleLife2D.Core.Application.Gui.ErrorRendering;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using ParticleLife2D.Core.FileIO.FileModels;
 using System.Collections.Generic;
+using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 
 namespace ParticleLife2D.Core.Application.Gui.Views;
@@ -199,13 +200,13 @@ public class SnapshotZipLoaderView : IGuiView
         ImGui.SameLine();
         ImGui.BeginGroup();
         // Refresh button
-        if (ImGui.Button("Refresh", groupButtonSize))
+        if (ImGui.Button($"{(char)Icon.Refresh} Refresh", groupButtonSize))
         {
             Refresh();
         }
         // Load button
         ImGui.BeginDisabled(_selectedIndex == -1 || _loadingWorkRequested);
-        if (ImGui.Button("Load", groupButtonSize))
+        if (ImGui.Button($"{(char)Icon.FileOpen} Load", groupButtonSize))
         {
             /*
              * The loading work is actually activated on the next rendering.
@@ -217,7 +218,7 @@ public class SnapshotZipLoaderView : IGuiView
         }
         ImGui.EndDisabled();
         // Cancel button
-        if (ImGui.Button("Cancel", groupButtonSize))
+        if (ImGui.Button($"{(char)Icon.Close} Cancel", groupButtonSize))
         {
             ClosePopupWindow();
         }
