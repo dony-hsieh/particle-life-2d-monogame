@@ -5,6 +5,10 @@ You can define rules for the interactions between different types of particles a
 observe the complex, orderly, and almost lifelike patterns that emerge from these
 interactions.
 
+The particle simulation of this project is currently performed on the CPU entirely, without GPU-accelerated computation.
+As a result, performance may become CPU-bound, particularly with a large number of particles being densely clustered.
+Actual performance depends on hardware specifications and simulation settings.
+
 ## Screenshot
 
 ![Particle Life 2D Screenshot](docs/images/screenshot_1.jpg)
@@ -20,27 +24,27 @@ interactions.
 
 This project consists of the following four sub-projects:
 
-- `ParticleLife2D.Content`:
+- `ParticleLife2D.Content`
 
-	A MonoGame Content Builder project migrated from the legacy MGCB workflow.
+    A MonoGame Content Builder project migrated from the legacy MGCB workflow.
     It was created using the `mgcb` template by following the guide
     [**Content Builder, Part 4: Migrating from MGCB**](https://docs.monogame.net/articles/getting_started/content_pipeline/content_builder/migrating_from_mgcb.html).
 
-- `ParticleLife2D.Core`:
+- `ParticleLife2D.Core`
 
-	Contains the core application logic, simulation system, and shared components.
+    Contains the core application logic, simulation system, and shared components.
 
-- `ParticleLife2D.DesktopGL`:
+- `ParticleLife2D.DesktopGL`
 
-	The DesktopGL platform implementation, which uses OpenGL as its graphics backend.
-	MonoGame DesktopGL platform supports **Windows (8.1+)**, **macOS (Catalina 10.15+)** and **Linux (64bit-only)**.
-	Learn more from [MonoGame Supported Platforms](https://docs.monogame.net/articles/getting_started/platforms.html#desktopgl).
+    The DesktopGL platform implementation, which uses OpenGL as its graphics backend.
+    MonoGame DesktopGL platform supports **Windows (8.1+)**, **macOS (Catalina 10.15+)** and **Linux (64bit-only)**.
+    Learn more from [MonoGame Supported Platforms](https://docs.monogame.net/articles/getting_started/platforms.html#desktopgl).
 
-- `ParticleLife2D.WindowsDX`:
+- `ParticleLife2D.WindowsDX`
 
-	The WindowsDX platform implementation, which uses DirectX as its graphics backend.
-	MonoGame WindowsDX platform supports **Windows (8.1+)** only.
-	Learn more from [MonoGame Supported Platforms](https://docs.monogame.net/articles/getting_started/platforms.html#windowsdx).
+    The WindowsDX platform implementation, which uses DirectX as its graphics backend.
+    MonoGame WindowsDX platform supports **Windows (8.1+)** only.
+    Learn more from [MonoGame Supported Platforms](https://docs.monogame.net/articles/getting_started/platforms.html#windowsdx).
 
 ## Build & Run
 
@@ -48,53 +52,51 @@ You can follow the steps to build and run this application from source.
 
 1. **Prerequisites**
 
-	- .NET SDK 10.0
-	- Git
+    - .NET SDK 10.0
+    - Git
 
 2. **Clone this repository**
 
-	```bash
-	git clone https://github.com/dony-hsieh/particle-life-2d-monogame.git
-	cd particle-life-2d-monogame
-	```
+    ```bash
+    git clone https://github.com/dony-hsieh/particle-life-2d-monogame.git
+    cd particle-life-2d-monogame
+    ```
 
 3. **Build**
 
-	- **Build the solution**
+    - **Build the solution**
 
-		```bash
-		dotnet build ParticleLife2D.slnx -c Release
-		```
+        ```bash
+        dotnet build ParticleLife2D.slnx -c Release
+        ```
 
-	- **Build for specific platform**
+    - **Build for specific platform**
+                                                                                    
+        If you want to build a specific platform project, you have to build the `ParticleLife2D.Content` first:
 
-	    If you want to build a specific platform project, you must build the `ParticleLife2D.Content` first:
+        ```bash
+        dotnet build ParticleLife2D.Content/ParticleLife2D.Content.csproj -c Release
+        ```
 
-		```bash
-		dotnet build ParticleLife2D.Content/ParticleLife2D.Content.csproj -c Release
-		```
+        Then you can do:
 
-	    Then you can do:
-
-		```bash
-		# Build for DesktopGL (OpenGL) platform
-		dotnet build ParticleLife2D.DesktopGL/ParticleLife2D.DesktopGL.csproj -c Release
-
-		# Build for WindowsDX (DirectX) platform
-		dotnet build ParticleLife2D.WindowsDX/ParticleLife2D.WindowsDX.csproj -c Release
-		```
+        ```bash
+        dotnet build ParticleLife2D.DesktopGL/ParticleLife2D.DesktopGL.csproj -c Release
+        ```
+        ```bash
+        dotnet build ParticleLife2D.WindowsDX/ParticleLife2D.WindowsDX.csproj -c Release
+        ```
 
 4. **Run**
 
-	Run the desired platform project:
+    Run the desired platform project:
 
-	```bash
-	# DesktopGL
-	dotnet run --project ParticleLife2D.DesktopGL/ParticleLife2D.DesktopGL.csproj -c Release
-
-	# WindowsDX
-	dotnet run --project ParticleLife2D.WindowsDX/ParticleLife2D.WindowsDX.csproj -c Release
-	```
+    ```bash
+    dotnet run --project ParticleLife2D.DesktopGL/ParticleLife2D.DesktopGL.csproj -c Release
+    ```
+    ```bash
+    dotnet run --project ParticleLife2D.WindowsDX/ParticleLife2D.WindowsDX.csproj -c Release
+    ```
 
 ## License
 
