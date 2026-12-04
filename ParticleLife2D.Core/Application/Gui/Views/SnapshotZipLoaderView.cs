@@ -147,7 +147,7 @@ public class SnapshotZipLoaderView : IGuiView
         ImGui.SetNextWindowSize(windowSize, ImGuiCond.Appearing);
         ImGui.SetNextWindowPos(windowPosition, ImGuiCond.Appearing);
         ImGui.SetNextWindowSizeConstraints(new NumVector2(300), new NumVector2(ImGui.GETFLTMAX()));
-        if (ImGui.BeginPopupModal(PopupWindowId, ref _isOpen))
+        if (ImGui.BeginPopupModal(PopupWindowId, ref _isOpen, ImGuiWindowFlags.NoSavedSettings))
         {
             // Can close the modal with escape key
             if (ImGui.IsKeyPressed(ImGuiKey.Escape))

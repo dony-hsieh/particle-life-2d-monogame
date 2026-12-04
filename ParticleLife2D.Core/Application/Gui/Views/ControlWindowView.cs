@@ -87,10 +87,11 @@ public class ControlWindowView : IGuiView
         GetCurrentStates();
 
         NumVector2 viewport = ImGui.GetMainViewport().WorkSize;
-        _windowPos = new(viewport.X - _windowWidth, 0);
-        _windowSize = new(_windowWidth, viewport.Y);
-        ImGuiWindowFlags windowFlags = ImGuiWindowFlags.MenuBar
+        _windowPos = new NumVector2(viewport.X - _windowWidth, 0);
+        _windowSize = new NumVector2(_windowWidth, viewport.Y);
+        ImGuiWindowFlags windowFlags = ImGuiWindowFlags.NoSavedSettings
             | ImGuiWindowFlags.HorizontalScrollbar
+            | ImGuiWindowFlags.MenuBar
             | ImGuiWindowFlags.NoResize
             | ImGuiWindowFlags.NoMove;
 
@@ -113,7 +114,7 @@ public class ControlWindowView : IGuiView
         ImGui.Spacing();
 
         // Mouse tool settings
-        if (ImGui.CollapsingHeader("Mouse Tool", ImGuiTreeNodeFlags.DefaultOpen))
+        if (ImGui.CollapsingHeader("Mouse Tool"))
         {
             ImGui.Spacing();
             _mouseToolView.Render();
@@ -129,7 +130,7 @@ public class ControlWindowView : IGuiView
         ImGui.Spacing();
 
         // Rule table settings (attraction factor, interaction radius)
-        if (ImGui.CollapsingHeader("Rule Settings"))
+        if (ImGui.CollapsingHeader("Rule Settings", ImGuiTreeNodeFlags.DefaultOpen))
         {
             ImGui.Spacing();
             if (ImGui.BeginTabBar("Tab"))

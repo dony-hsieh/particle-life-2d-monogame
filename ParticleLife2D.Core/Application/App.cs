@@ -252,6 +252,13 @@ public class App : GameCore
         ImGuiIOPtr io = ImGui.GetIO();
         ImGuiStylePtr style = ImGui.GetStyle();
 
+        unsafe
+        {
+            // Disable the outputs of ImGui ini file and log file
+            io.IniFilename = null;
+            io.LogFilename = null;
+        }
+
         // Enable keyboard navigation
         io.ConfigFlags |= ImGuiConfigFlags.NavEnableKeyboard;
 

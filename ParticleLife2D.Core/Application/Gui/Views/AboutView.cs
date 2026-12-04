@@ -55,7 +55,7 @@ public class AboutView : IGuiView
             return false;
         }
 
-        ImGuiWindowFlags flags = ImGuiWindowFlags.NoCollapse;
+        ImGuiWindowFlags flags = ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoCollapse;
         NumVector2 viewport = ImGui.GetMainViewport().WorkSize;
         NumVector2 windowSize = new(720, 480);
         
@@ -64,6 +64,7 @@ public class AboutView : IGuiView
         ImGui.SetNextWindowPos(
             new NumVector2(0.5f * (viewport.X - windowSize.X), 0.5f * (viewport.Y - windowSize.Y)),
             ImGuiCond.Appearing);
+
         if (ImGui.Begin("About Particle Life 2D", ref _isOpen, flags))
         {
             ImGui.Text("Particle Life 2D (MonoGame)");
@@ -79,7 +80,7 @@ public class AboutView : IGuiView
             ImGui.Spacing();
 
             ImGui.Text("Copyright (C) 2026 Dony Hsieh.");
-            ImGui.Text("Licensed under the Apache License, Version 2.0.");
+            ImGui.Text("Licensed under the Apache License, Version 2.0 .");
             ImGui.Spacing();
 
             ImGui.PushStyleVarX(ImGuiStyleVar.SeparatorTextAlign, 0.5f);
@@ -93,8 +94,8 @@ public class AboutView : IGuiView
                 info = _thirdPartyCLInfos[i];
                 ImGui.Spacing();
                 ImGui.BulletTextWrapped("•", info.Name);
-                ImGui.BulletTextWrapped("    ◦", info.Copyright);
-                ImGui.BulletTextWrapped("    ◦", $"License under the {info.License} license.");
+                ImGui.BulletTextWrapped("  ◦", info.Copyright);
+                ImGui.BulletTextWrapped("  ◦", $"License under the {info.License} license.");
                 ImGui.Spacing();
                 ImGui.Separator();
             }
