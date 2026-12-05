@@ -1,5 +1,5 @@
 ﻿using Hexa.NET.ImGui;
-using ParticleLife2D.Core.Application.Gui.ErrorRendering;
+using ParticleLife2D.Core.Application.Gui.ErrorViews;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using ParticleLife2D.Core.FileIO.FileModels;
 using System.Collections.Generic;
@@ -12,7 +12,6 @@ public class SnapshotZipLoaderView : IGuiView
 {
     private readonly SnapshotZipLoaderPresenter _presenter;
     private readonly string _loadingDirectoryPathTemplate;
-    private readonly ErrorRenderer _errorRenderer;
 
     private bool _isOpen;
     private bool _shouldOpen;
@@ -26,10 +25,10 @@ public class SnapshotZipLoaderView : IGuiView
     private int _previewWorkUpdatedId;
     private SnapshotIOWorkStatus _loadingWorkStatus;
     private IReadOnlyList<SnapshotZipFileInfo> _snapshotFileInfos;
-    private ErrorRenderingInfo? _listingErrorInfo;
-    private ErrorRenderingInfo? _previewErrorInfo;
-    private ErrorRenderingInfo? _loadingErrorInfo;
-    private ErrorRenderingInfo[]? _validationErrorInfos;
+    private ErrorViewInfo? _listingErrorInfo;
+    private ErrorViewInfo? _previewErrorInfo;
+    private ErrorViewInfo? _loadingErrorInfo;
+    private ErrorViewInfo[]? _validationErrorInfos;
 
     private string _loadingDirectoryPath;
     private int _selectedIndex;
@@ -50,7 +49,6 @@ public class SnapshotZipLoaderView : IGuiView
          * {0} => Directory path.
          */
         _loadingDirectoryPathTemplate = "From \"{0}\"";
-        _errorRenderer = new ErrorRenderer();
 
         _isOpen = false;
         _shouldOpen = false;
@@ -314,7 +312,7 @@ public class SnapshotZipLoaderView : IGuiView
         // Try to render errors of listing work
         if (_listingErrorInfo is not null)
         {
-            _errorRenderer.RenderSingle("ListingError", _listingErrorInfo);
+            ErrorView.RenderSingleError("ListingError", _listingErrorInfo);
             noErrors = false;
             ImGui.Spacing();
         }
@@ -322,7 +320,7 @@ public class SnapshotZipLoaderView : IGuiView
         // Try to render errors of preview work
         if (_previewErrorInfo is not null)
         {
-            _errorRenderer.RenderSingle("PreviewError", _previewErrorInfo);
+            ErrorView.RenderSingleError("PreviewError", _previewErrorInfo);
             noErrors = false;
             ImGui.Spacing();
         }
@@ -337,25 +335,25 @@ public class SnapshotZipLoaderView : IGuiView
     {
         if (_loadingErrorInfo is not null)
         {
-            _errorRenderer.RenderSingle("LoadingError", _loadingErrorInfo);
+            ErrorView.RenderSingleError("LoadingError", _loadingErrorInfo);
             ImGui.Spacing();
         }
 
         if (_validationErrorInfos is not null)
         {
-            TreeNodeOpenFlag openFlag = TreeNodeOpenFlag.None;
+            ErrorGroupOpenFlag openFlag = ErrorGroupOpenFlag.None;
 
             if (ImGui.Button("Extend All"))
             {
-                openFlag = TreeNodeOpenFlag.ExtendAll;
+                openFlag = ErrorGroupOpenFlag.ExtendAll;
             }
             ImGui.SameLine();
             if (ImGui.Button("Fold All"))
             {
-                openFlag = TreeNodeOpenFlag.FoldAll;
+                openFlag = ErrorGroupOpenFlag.FoldAll;
             }
 
-            _errorRenderer.RenderCollection("Validation Errors", _validationErrorInfos, openFlag);
+            ErrorView.RenderMultipleErrors("Validation Errors", _validationErrorInfos, openFlag);
             ImGui.Spacing();
         }
     }

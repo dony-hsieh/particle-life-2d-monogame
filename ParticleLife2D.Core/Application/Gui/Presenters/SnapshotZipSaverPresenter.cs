@@ -1,4 +1,4 @@
-﻿using ParticleLife2D.Core.Application.Gui.ErrorRendering;
+﻿using ParticleLife2D.Core.Application.Gui.ErrorViews;
 using ParticleLife2D.Core.Command;
 using ParticleLife2D.Core.FileIO.Results;
 using System;
@@ -31,14 +31,14 @@ public class SnapshotZipSaverPresenter
         InvalidFileNameChars = Path.GetInvalidFileNameChars();
     }
 
-    public ErrorRenderingInfo? GetSavingErrorInfo()
+    public ErrorViewInfo? GetSavingErrorInfo()
     {
         if (_snapshotIOState.SavingError is not FileIOError savingError)
         {
             return null;
         }
 
-        return ErrorRenderingInfo.Create(savingError);
+        return ErrorViewInfo.Create(savingError);
     }
 
     public void RequestSavingSnapshot(string snapshotName,

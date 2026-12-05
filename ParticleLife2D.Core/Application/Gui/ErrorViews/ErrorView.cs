@@ -1,18 +1,20 @@
 ﻿using Hexa.NET.ImGui;
 
-namespace ParticleLife2D.Core.Application.Gui.ErrorRendering;
+namespace ParticleLife2D.Core.Application.Gui.ErrorViews;
 
-public enum TreeNodeOpenFlag
+public enum ErrorGroupOpenFlag
 {
     None,
     ExtendAll,
     FoldAll
 }
 
-public class ErrorRenderer
+public class ErrorView
 {
-    /// <summary>Render with a single error template.</summary>
-    public void RenderSingle(string id, in ErrorRenderingInfo info)
+    /// <summary>Render a single error view as a CollapsingHeader.</summary>
+    /// <param name="id">The ID of the CollapsingHeader.</param>
+    /// <param name="info">A single ErrorViewInfo.</param>
+    public static void RenderSingleError(string id, in ErrorViewInfo info)
     {
         if (ImGui.CollapsingHeader($"{info.Title}##{id}", ImGuiTreeNodeFlags.DefaultOpen))
         {
@@ -26,22 +28,28 @@ public class ErrorRenderer
         }
     }
 
-    /// <summary>Render with an error collection template.</summary>
-    public void RenderCollection(string header,
-                                 ErrorRenderingInfo[] infos,
-                                 TreeNodeOpenFlag treeNodeOpenFlag = TreeNodeOpenFlag.None)
+    /// <summary>
+    /// Render a group of error views in a CollapsingHeader.
+    /// The items in the error group will be rendered as TreeNodes under the CollapsingHeader.
+    /// </summary>
+    /// <param name="header">The caption displayed on the CollapsingHeader.</param>
+    /// <param name="infos">An ErrorViewInfo collection.</param>
+    /// <param name="flag">The flag that can control the open states of the error group.</param>
+    public static void RenderMultipleErrors(string header,
+                                            ErrorViewInfo[] infos,
+                                            ErrorGroupOpenFlag flag = ErrorGroupOpenFlag.None)
     {
         if (ImGui.CollapsingHeader(header, ImGuiTreeNodeFlags.DefaultOpen))
         {
             int idCounter = 1;
-            foreach (ErrorRenderingInfo info in infos)
+            foreach (ErrorViewInfo info in infos)
             {
-                switch (treeNodeOpenFlag)
+                switch (flag)
                 {
-                    case TreeNodeOpenFlag.ExtendAll:
+                    case ErrorGroupOpenFlag.ExtendAll:
                         ImGui.SetNextItemOpen(true);
                         break;
-                    case TreeNodeOpenFlag.FoldAll:
+                    case ErrorGroupOpenFlag.FoldAll:
                         ImGui.SetNextItemOpen(false);
                         break;
                     default:
@@ -62,7 +70,7 @@ public class ErrorRenderer
         }
     }
 
-    private void RenderErrorDetailTable(string tableId, ErrorDetail[] details)
+    private static void RenderErrorDetailTable(string tableId, ErrorDetailItem[] details)
     {
         if (ImGui.BeginTable(tableId, 2, ImGuiTableFlags.Borders))
         {

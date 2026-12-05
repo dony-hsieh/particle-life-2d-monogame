@@ -1,4 +1,4 @@
-﻿using ParticleLife2D.Core.Application.Gui.ErrorRendering;
+﻿using ParticleLife2D.Core.Application.Gui.ErrorViews;
 using ParticleLife2D.Core.Application.SnapshotTools.Results;
 using ParticleLife2D.Core.Command;
 using ParticleLife2D.Core.FileIO.FileModels;
@@ -42,47 +42,47 @@ public class SnapshotZipLoaderPresenter
         _snapshotIOState = snapshotIOState;
     }
 
-    public ErrorRenderingInfo? GetListingErrorInfo()
+    public ErrorViewInfo? GetListingErrorInfo()
     {
         if (_snapshotIOState.ListingError is not FileIOError listingError)
         {
             return null;
         }
 
-        return ErrorRenderingInfo.Create(listingError);
+        return ErrorViewInfo.Create(listingError);
     }
 
-    public ErrorRenderingInfo? GetPreviewErrorInfo()
+    public ErrorViewInfo? GetPreviewErrorInfo()
     {
         if (_snapshotIOState.PreviewError is not FileIOError previewError)
         {
             return null;
         }
 
-        return ErrorRenderingInfo.Create(previewError);
+        return ErrorViewInfo.Create(previewError);
     }
 
-    public ErrorRenderingInfo? GetLoadingErrorInfo()
+    public ErrorViewInfo? GetLoadingErrorInfo()
     {
         if (_snapshotIOState.LoadingError is not FileIOError loadingError)
         {
             return null;
         }
 
-        return ErrorRenderingInfo.Create(loadingError);
+        return ErrorViewInfo.Create(loadingError);
     }
 
-    public ErrorRenderingInfo[]? GetValidationErrorInfos()
+    public ErrorViewInfo[]? GetValidationErrorInfos()
     {
         if (_snapshotIOState.ValidationErrors is not IReadOnlyList<SnapshotValidationError> validationErrors)
         {
             return null;
         }
 
-        ErrorRenderingInfo[] infos = new ErrorRenderingInfo[validationErrors.Count];
+        ErrorViewInfo[] infos = new ErrorViewInfo[validationErrors.Count];
         for (int i = 0; i < validationErrors.Count; i++)
         {
-            infos[i] = ErrorRenderingInfo.Create(validationErrors[i]);
+            infos[i] = ErrorViewInfo.Create(validationErrors[i]);
         }
 
         return infos;

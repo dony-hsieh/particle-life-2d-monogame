@@ -1,5 +1,5 @@
 ﻿using Hexa.NET.ImGui;
-using ParticleLife2D.Core.Application.Gui.ErrorRendering;
+using ParticleLife2D.Core.Application.Gui.ErrorViews;
 using ParticleLife2D.Core.Application.Gui.Presenters;
 using System.IO;
 using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
@@ -11,7 +11,6 @@ public class SnapshotZipSaverView : IGuiView
 {
     private readonly SnapshotZipSaverPresenter _presenter;
     private readonly string _savingFilepathTemplate;
-    private readonly ErrorRenderer _errorRenderer;
 
     private bool _isOpen;
     private bool _shouldOpen;
@@ -20,7 +19,7 @@ public class SnapshotZipSaverView : IGuiView
     private bool _savingWorkRequested;
 
     private SnapshotIOWorkStatus _savingWorkStatus;
-    private ErrorRenderingInfo? _savingErrorInfo;
+    private ErrorViewInfo? _savingErrorInfo;
     private string _snapshotNameBuf;
     private string _snapshotDescriptionBuf;
     private bool _containsRuleParameter;
@@ -41,7 +40,6 @@ public class SnapshotZipSaverView : IGuiView
         _savingFilepathTemplate = $"Will save to \"{_presenter.SnapshotDirectoryPath}"
             + Path.DirectorySeparatorChar
             + "{0}.zip\"";
-        _errorRenderer = new ErrorRenderer();
 
         _isOpen = false;
         _shouldOpen = false;
@@ -262,7 +260,7 @@ public class SnapshotZipSaverView : IGuiView
     {
         if (_savingErrorInfo is not null)
         {
-            _errorRenderer.RenderSingle("SavingError", _savingErrorInfo);
+            ErrorView.RenderSingleError("SavingError", _savingErrorInfo);
         }
     }
 
