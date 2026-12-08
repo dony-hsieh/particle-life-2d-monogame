@@ -585,10 +585,8 @@ public class App : GameCore
     {
         if (_snapshotZipSaver.CanSaveNextSnapshot)
         {
-            SnapshotModelConverter converter = new();
             ManifestJson manifest = new()
             {
-                Version = "1",
                 Name = command.SnapshotName,
                 Description = command.SnapshotDescription,
                 ContainedFilename = new ContainedFilenameJson()
@@ -598,7 +596,7 @@ public class App : GameCore
                     ParticleSnapshot = command.ContainsParticleSnapshot ? "ParticleSnapshot.csv" : null
                 }
             };
-            SnapshotZip snapshot = converter.ToSnapshotZip(_space, manifest);
+            SnapshotZip snapshot = SnapshotModelConverter.ToSnapshotZip(_space, manifest);
 
             // Ensure the snapshot directory exists
             Directory.CreateDirectory(AppDataPaths.SnapshotDirectory);
@@ -628,8 +626,6 @@ public class App : GameCore
         _snapshotIOState.LoadingError = null;
 
         SnapshotZip snapshotZip = result.Value!;
-        SnapshotValidator validator = new();
-        SnapshotModelConverter converter = new();
 
         /*
          * Assign fixed value bounds to AttractionFactors and DensityWeights rule tables.
@@ -641,7 +637,7 @@ public class App : GameCore
         snapshotZip.RuleParameter?.DensityWeights.UpperBound = 1.0f;
 
         // Validate SnapshotZip
-        SnapshotValidationResult vdResult = validator.Validate(snapshotZip);
+        SnapshotValidationResult vdResult = SnapshotValidator.Validate(snapshotZip);
         if (!vdResult.IsValid)
         {
             _snapshotIOState.LoadingWorkStatus = SnapshotIOWorkStatus.Failed;
@@ -655,7 +651,7 @@ public class App : GameCore
         }
 
         // Apply to simulation
-        SimSnapshot simSnapshot = converter.ToSimSnapshot(snapshotZip);
+        SimSnapshot simSnapshot = SnapshotModelConverter.ToSimSnapshot(snapshotZip);
         _space.ApplySnapshot(simSnapshot); 
     }
 

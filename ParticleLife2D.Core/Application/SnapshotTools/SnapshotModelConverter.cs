@@ -9,7 +9,7 @@ namespace ParticleLife2D.Core.Application.SnapshotTools;
 
 public class SnapshotModelConverter
 {
-    public SnapshotZip ToSnapshotZip(ISpaceState space, ManifestJson manifest)
+    public static SnapshotZip ToSnapshotZip(ISpaceState space, ManifestJson manifest)
     {
         SnapshotZip snapshot = new()
         {
@@ -33,7 +33,7 @@ public class SnapshotModelConverter
         return snapshot;
     }
 
-    public SimSnapshot ToSimSnapshot(SnapshotZip snapshotZip)
+    public static SimSnapshot ToSimSnapshot(SnapshotZip snapshotZip)
     {
         SimSnapshot simSnapshot = new();
 
@@ -73,7 +73,7 @@ public class SnapshotModelConverter
         return simSnapshot;
     }
 
-    private RuleParameterJson ToRuleParameterJson(ISpaceState space)
+    private static RuleParameterJson ToRuleParameterJson(ISpaceState space)
     {
         return new RuleParameterJson()
         {
@@ -107,7 +107,7 @@ public class SnapshotModelConverter
         };
     }
 
-    private RuleTableFloat ToRuleTableFloat(RuleTableJson ruleTableJson)
+    private static RuleTableFloat ToRuleTableFloat(RuleTableJson ruleTableJson)
     {
         RuleTableFloat ruleTableFloat = new(
             ruleTableJson.ValueMatrix.GetLength(0),
@@ -119,7 +119,7 @@ public class SnapshotModelConverter
         return ruleTableFloat;
     }
 
-    private SimulationSettingJson ToSimulationSettingJson(ISpaceState space)
+    private static SimulationSettingJson ToSimulationSettingJson(ISpaceState space)
     {
         return new SimulationSettingJson()
         {
@@ -130,7 +130,7 @@ public class SnapshotModelConverter
         };
     }
 
-    private List<ParticleCsv> ToParticleCsvList(ISpaceState space)
+    private static List<ParticleCsv> ToParticleCsvList(ISpaceState space)
     {
         List<ParticleCsv> particleCsvs = new(space.Particles.Count);
 
@@ -150,7 +150,7 @@ public class SnapshotModelConverter
         return particleCsvs;
     }
 
-    private List<Particle> ToParticleList(List<ParticleCsv> particleCsvs)
+    private static List<Particle> ToParticleList(List<ParticleCsv> particleCsvs)
     {
         List<Particle> particles = new(particleCsvs.Count);
         Particle p;
@@ -171,7 +171,7 @@ public class SnapshotModelConverter
         return particles;
     }
 
-    private ColorJson[] ToColorJsonArray(Color[] colors)
+    private static ColorJson[] ToColorJsonArray(Color[] colors)
     {
         ColorJson[] colorJsons = new ColorJson[colors.Length];
 
@@ -189,7 +189,7 @@ public class SnapshotModelConverter
         return colorJsons;
     }
 
-    private Color[] ToColorArray(ColorJson[] colorJsons)
+    private static Color[] ToColorArray(ColorJson[] colorJsons)
     {
         Color[] colors = new Color[colorJsons.Length];
 

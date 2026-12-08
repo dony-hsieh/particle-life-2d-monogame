@@ -6,7 +6,7 @@ namespace ParticleLife2D.Core.Application.SnapshotTools;
 
 public class SnapshotValidator
 {
-    public SnapshotValidationResult Validate(SnapshotZip snapshotZip)
+    public static SnapshotValidationResult Validate(SnapshotZip snapshotZip)
     {
         List<SnapshotValidationError> errors = [];
 
@@ -35,8 +35,8 @@ public class SnapshotValidator
         return SnapshotValidationResult.Invalid(errors);
     }
 
-    private void ValidateSimulationSetting(SimulationSettingJson simulationSetting,
-                                           List<SnapshotValidationError> errorContainer)
+    private static void ValidateSimulationSetting(SimulationSettingJson simulationSetting,
+                                                  List<SnapshotValidationError> errorContainer)
     {
         string propertyPrefix = nameof(SnapshotZip.SimulationSetting);
 
@@ -68,8 +68,8 @@ public class SnapshotValidator
         }
     }
 
-    private void ValidateRuleParameter(RuleParameterJson ruleParameter,
-                                       List<SnapshotValidationError> errorContainer)
+    private static void ValidateRuleParameter(RuleParameterJson ruleParameter,
+                                              List<SnapshotValidationError> errorContainer)
     {
         string propertyPrefix = nameof(SnapshotZip.RuleParameter);
 
@@ -178,10 +178,10 @@ public class SnapshotValidator
         }
     }
 
-    private void ValidateRuleTable(RuleTableJson ruleTable,
-                                   string ruleTablePropertyName,
-                                   int typeColorArrayLength,
-                                   List<SnapshotValidationError> errorContainer)
+    private static void ValidateRuleTable(RuleTableJson ruleTable,
+                                          string ruleTablePropertyName,
+                                          int typeColorArrayLength,
+                                          List<SnapshotValidationError> errorContainer)
     {
         float lowerBound = (float)ruleTable.LowerBound!;
         float upperBound = (float)ruleTable.UpperBound!;
@@ -244,9 +244,9 @@ public class SnapshotValidator
         }
     }
 
-    private void ValidateParticleSnapshot(List<ParticleCsv> particles,
-                                          int typeColorArrayLength,
-                                          List<SnapshotValidationError> errorContainer)
+    private static void ValidateParticleSnapshot(List<ParticleCsv> particles,
+                                                 int typeColorArrayLength,
+                                                 List<SnapshotValidationError> errorContainer)
     {
         List<int> errorIndices = [];
         List<int> errorTypeIds = [];
