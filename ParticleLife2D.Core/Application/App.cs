@@ -167,6 +167,7 @@ public class App : GameCore
         services.AddTransient<MouseToolPresenter>();
         services.AddTransient<CameraSettingPresenter>();
         services.AddTransient<InfoOverlayPresenter>();
+        services.AddTransient<AboutPresenter>();
 
         // Gui views
         services.AddTransient<ControlWindowView>();

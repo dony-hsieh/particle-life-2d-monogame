@@ -1,4 +1,5 @@
 ﻿using Hexa.NET.ImGui;
+using ParticleLife2D.Core.Application.Gui.Presenters;
 using ParticleLife2D.Core.Extensions;
 using NumVector2 = System.Numerics.Vector2;
 
@@ -6,31 +7,9 @@ namespace ParticleLife2D.Core.Application.Gui.Views;
 
 public class AboutView : IGuiView
 {
-    private readonly struct ThirdPartyInfo(string name, string license, string copyright)
-    {
-        public string Name { get; } = name;
-        public string License { get; } = license;
-        public string Copyright { get; } = copyright;
-    }
-
-    private readonly ThirdPartyInfo[] _thirdPartyCLInfos = [
-        new ThirdPartyInfo(
-            "ImGui Renderer Code",
-            "MIT",
-            "Copyright (C) 2022 Juna Meinhold"),
-        new ThirdPartyInfo(
-            "Noto Sans Font",
-            "OFL-1.1",
-            "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"),
-        new ThirdPartyInfo(
-            "Noto Sans CJK (HK, SC, TC, JP, KR) Fonts",
-            "OFL-1.1",
-            "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"),
-        new ThirdPartyInfo(
-            "Material Symbols Font (Subset)",
-            "Apache-2.0",
-            "Copyright 2026 Google LLC. All Rights Reserved.")
-    ];
+    private readonly AboutPresenter _presenter;
+    private readonly string _appVersionText;
+    private readonly string _appLicenseText;
 
     private bool _isOpen;
 
@@ -43,8 +22,12 @@ public class AboutView : IGuiView
         set => _isOpen = value;
     }
 
-    public AboutView()
+    public AboutView(AboutPresenter presenter)
     {
+        _presenter = presenter;
+        _appVersionText = $"Version: {_presenter.AppVersion}";
+        _appLicenseText = $"Licensed under the {_presenter.AppLicense} license.";
+
         _isOpen = false;
     }
 
@@ -67,35 +50,38 @@ public class AboutView : IGuiView
 
         if (ImGui.Begin("About Particle Life 2D", ref _isOpen, flags))
         {
-            ImGui.Text("Particle Life 2D (MonoGame)");
-            ImGui.TextLinkOpenURL(
-                "Github",
-                "https://github.com/dony-hsieh/particle-life-2d-monogame");
+            ImGui.Text(_presenter.AppProductName);
+            ImGui.TextLinkOpenURL("Github", _presenter.ProjectUrl);
             ImGui.Spacing();
 
             ImGui.Separator();
             ImGui.Spacing();
 
-            ImGui.Text("Version: dev");
+            ImGui.Text(_appVersionText);
             ImGui.Spacing();
 
-            ImGui.Text("Copyright (C) 2026 Dony Hsieh.");
-            ImGui.Text("Licensed under the Apache License, Version 2.0 .");
+            ImGui.Text(_presenter.AppCopyright);
+            ImGui.Text(_appLicenseText);
             ImGui.Spacing();
 
             ImGui.PushStyleVarX(ImGuiStyleVar.SeparatorTextAlign, 0.5f);
-            ImGui.SeparatorText("Third-Party Notices");
+            ImGui.SeparatorText("Third-Party Components");
             ImGui.PopStyleVar();
 
-            // Third-party notices
-            ThirdPartyInfo info;
-            for (int i = 0; i < _thirdPartyCLInfos.Length; i++)
+            ImGui.PushTextWrapPos(0);
+            ImGui.TextDisabled(
+                "This application uses following third-party components, "
+                + "please refer to the THIRD-PARTY-NOTICES.md file for more details.");
+            ImGui.PopTextWrapPos();
+
+            // Third-party components
+            var infos = _presenter.ThirdPartyComponentInfos;
+            for (int i = 0; i < infos.Length; i++)
             {
-                info = _thirdPartyCLInfos[i];
                 ImGui.Spacing();
-                ImGui.BulletTextWrapped("•", info.Name);
-                ImGui.BulletTextWrapped("  ◦", info.Copyright);
-                ImGui.BulletTextWrapped("  ◦", $"License under the {info.License} license.");
+                ImGui.BulletTextWrapped("•", infos[i].Name);
+                ImGui.BulletTextWrapped("  ◦", infos[i].Copyright);
+                ImGui.BulletTextWrapped("  ◦", infos[i].License);
                 ImGui.Spacing();
                 ImGui.Separator();
             }
