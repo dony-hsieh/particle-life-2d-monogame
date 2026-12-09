@@ -21,7 +21,7 @@
     <PackageReference Include="MonoGame.Tool.Dxc" Version="1.9.2607.*" />
     <PackageReference Include="MonoGame.Tool.FFmpeg" Version="7.0.0.*" />
     <PackageReference Include="MonoGame.Tool.FFprobe" Version="7.0.0.*" />
-    <PackageReference Include="AssimpNetter" Version="6.0.5.0" ExcludeAssets="native;build" />
+    <PackageReference Include="AssimpNetter" Version="6.0.6" ExcludeAssets="native;build" />
     <PackageReference Include="MonoGame.Library.Assimp" Version="6.0.5.1" />
   </ItemGroup>
 </Project>
