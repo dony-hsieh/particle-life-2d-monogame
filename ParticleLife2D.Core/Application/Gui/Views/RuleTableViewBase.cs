@@ -1,5 +1,6 @@
 ﻿using Hexa.NET.ImGui;
 using ParticleLife2D.Core.Application.Gui.Presenters;
+using System;
 using Icon = ParticleLife2D.Core.Application.Gui.MaterialSymbolsSharpFont;
 using NumVector2 = System.Numerics.Vector2;
 
@@ -39,10 +40,22 @@ public abstract class RuleTableViewBase : IGuiView
 
         ImGuiStylePtr style = ImGui.GetStyle();
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
+
         NumVector2 layoutCursor = ImGui.GetCursorScreenPos();
-        NumVector2 tableSize = new(ImGui.CalcItemWidth());
         int fieldCount = _presenter.FieldCount;
-        float rectSize = (tableSize.X - fieldCount * TableGridGapSize) / (fieldCount + 1);
+        float minRectSize = ImGui.GetFrameHeight();
+
+        /*
+         * Predict the rect size with ImGui.CalcItemWidth() first,
+         * then calculate the real table size.
+         * 
+         * The rect size will be clamped between 1 to 1.5 times the ImGui.GetFrameHeight().
+         */
+        float rectSize = Math.Clamp(
+            (ImGui.CalcItemWidth() - fieldCount * TableGridGapSize) / (fieldCount + 1),
+            minRectSize,
+            1.5f * minRectSize);
+        NumVector2 tableSize = new(rectSize * (fieldCount + 1) + fieldCount * TableGridGapSize);
         float fieldCircleRadius = rectSize * 0.5f * 0.8f;
 
         int row, col;
