@@ -55,7 +55,10 @@ You can follow the steps to build and run this application from source.
     - .NET SDK 10.0
     - Git
 
-2. **Clone this repository**
+2. **Get source code**
+    
+    You can get the source code for a particular version from [Releases](https://github.com/dony-hsieh/particle-life-2d-monogame/releases)
+    page, or just clone this repository.
 
     ```bash
     git clone https://github.com/dony-hsieh/particle-life-2d-monogame.git
